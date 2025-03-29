@@ -3,17 +3,28 @@
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Filters } from "@/components/filters/Filters";
-import { ListingsGrid } from "@/components/listings/ListingGrid";
+import { ListingTabView } from "@/components/listings/ListingTabView";
 import { Footer } from "@/components/layout/Footer";
-import { FilterValues } from "@/types";
+import { FilterValues, Listing } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import useListings from "@/hooks/useListings";
 
 export default function Home() {
-  const { filteredListings, isLoading, error, filterListings, fetchListings } =
-    useListings();
+  const {
+    filteredListings,
+    isLoading,
+    error,
+    filterListings,
+    fetchListings,
+  }: {
+    filteredListings: Listing[];
+    isLoading: boolean;
+    error: string | null;
+    filterListings: (filters: FilterValues, searchTerm?: string) => void;
+    fetchListings: (forceRefresh?: boolean) => Promise<Listing[]>;
+  } = useListings();
 
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -55,7 +66,7 @@ export default function Home() {
   };
 
   const handleRefresh = () => {
-    fetchListings();
+    fetchListings(true); // Force refresh when clicking refresh button
   };
 
   return (
@@ -107,7 +118,7 @@ export default function Home() {
                   </Button>
                 </div>
               ) : (
-                <ListingsGrid
+                <ListingTabView
                   listings={filteredListings}
                   isLoading={isLoading}
                   onRefresh={handleRefresh}

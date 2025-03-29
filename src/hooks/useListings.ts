@@ -1,18 +1,30 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Listing, FilterValues } from "@/types";
+import { Listing, FilterValues, ListingIntent } from "@/types";
+
+// Define the return type for the hook
+interface UseListingsReturn {
+  listings: Listing[];
+  filteredListings: Listing[];
+  isLoading: boolean;
+  error: string | null;
+  fetchListings: (forceRefresh?: boolean) => Promise<Listing[]>;
+  filterListings: (filters: FilterValues, searchTerm?: string) => void;
+  lastFetchTime: number;
+  getTimeSinceLastFetch: () => string;
+}
 
 // CACHING LOGIC HERE
 const LISTINGS_CACHE_KEY = "casava-listings-cache";
-const CACHE_DURATION = 6 * 60 * 60 * 1000; // 6 hours in milliseconds
+const CACHE_DURATION = 6 * 60 * 60 * 0; // 6 hours in milliseconds
 
 interface CachedListingsData {
   timestamp: number;
   listings: Listing[];
 }
 
-export default function useListings() {
+export default function useListings(): UseListingsReturn {
   const [listings, setListings] = useState<Listing[]>([]);
   const [filteredListings, setFilteredListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -66,7 +78,7 @@ export default function useListings() {
   };
 
   // Fetch listings from API
-  const fetchListings = async (forceRefresh = false) => {
+  const fetchListings = async (forceRefresh = false): Promise<Listing[]> => {
     setIsLoading(true);
     setError(null);
 
@@ -98,11 +110,24 @@ export default function useListings() {
 
       const data = await response.json();
 
+      // Set default intent for backward compatibility
+      const processedData = data.map((listing: Listing) => {
+        if (!listing.intent) {
+          // If intent isn't set, use property_type to make a good guess
+          if (listing.property_type.includes("Wanted")) {
+            return { ...listing, intent: ListingIntent.LOOKING };
+          } else {
+            return { ...listing, intent: ListingIntent.OFFERING };
+          }
+        }
+        return listing;
+      });
+
       // Save to cache and update state
-      saveToCache(data);
-      setListings(data);
-      setFilteredListings(data);
-      return data;
+      saveToCache(processedData);
+      setListings(processedData);
+      setFilteredListings(processedData);
+      return processedData;
     } catch (err) {
       console.error("Error fetching listings:", err);
       setError("Failed to load listings. Please try again later.");
@@ -113,12 +138,20 @@ export default function useListings() {
   };
 
   // Filter listings based on criteria
-  const filterListings = (filters: FilterValues, searchTerm: string = "") => {
+  const filterListings = (
+    filters: FilterValues,
+    searchTerm: string = ""
+  ): void => {
     setIsLoading(true);
 
     // Simulate API request delay
     setTimeout(() => {
       const filtered = listings.filter((listing) => {
+        // Filter by intent
+        if (filters.intent && listing.intent !== filters.intent) {
+          return false;
+        }
+
         // Filter by city
         if (
           filters.city &&
@@ -171,7 +204,7 @@ export default function useListings() {
 
         // Filter by keywords
         if (filters.keywords && listing.description) {
-          const keywords = filters.keywords.toLowerCase().split(/\s+/);
+          const keywords = filters.keywords.toLowerCase().split(/\s*,\s*/);
           const matches = keywords.some((keyword) =>
             listing.description?.toLowerCase().includes(keyword)
           );

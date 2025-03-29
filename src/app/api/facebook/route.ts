@@ -14,10 +14,7 @@ export async function GET() {
     // onyl get posts that seem to be housing-related
     const housingPosts = filterHousingPosts(posts);
 
-    // Limit to 8 posts
-    const limitedPosts = housingPosts.slice(0, 8);
-
-    return NextResponse.json(limitedPosts);
+    return NextResponse.json(housingPosts);
   } catch (error) {
     console.error("Error in Facebook posts endpoint:", error);
     return NextResponse.json(

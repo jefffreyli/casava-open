@@ -7,7 +7,8 @@ import { PriceFilter } from "./PriceFilter";
 import { DateFilter } from "./DateFilter";
 import { RoomFilter } from "./RoomFilter";
 import { KeywordFilter } from "./KeywordFilters";
-import { FilterValues, City } from "@/types";
+import { IntentFilter } from "./IntentFilter";
+import { FilterValues, City, ListingIntent } from "@/types";
 
 interface FiltersProps {
   onFilterChange: (filters: FilterValues) => void;
@@ -23,6 +24,7 @@ const defaultFilters: FilterValues = {
   bedrooms: "",
   bathrooms: "",
   keywords: "",
+  intent: undefined, // No default intent filter
 };
 
 export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
@@ -55,6 +57,12 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     updateFilterCount({ ...filters, keywords });
   };
 
+  // New handler for intent filter
+  const handleIntentChange = (intent: ListingIntent | undefined) => {
+    setFilters((prev) => ({ ...prev, intent }));
+    updateFilterCount({ ...filters, intent });
+  };
+
   const updateFilterCount = (newFilters: FilterValues) => {
     let count = 0;
 
@@ -78,6 +86,9 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
 
     // Count keywords
     if (newFilters.keywords) count++;
+
+    // Count intent
+    if (newFilters.intent) count++;
 
     setFilterCount(count);
   };
@@ -124,6 +135,12 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* New Intent Filter */}
+            <IntentFilter
+              selectedIntent={filters.intent}
+              onChange={handleIntentChange}
+            />
+
             <CityFilter
               selectedCity={filters.city}
               onChange={handleCityChange}
@@ -186,6 +203,11 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
       </CardHeader>
       <CardContent className="p-2">
         <form onSubmit={handleSubmit} className="space-y-2">
+          {/* New Intent Filter */}
+          <IntentFilter
+            selectedIntent={filters.intent}
+            onChange={handleIntentChange}
+          />
           <CityFilter selectedCity={filters.city} onChange={handleCityChange} />
           <PriceFilter
             minPrice={filters.priceMin}

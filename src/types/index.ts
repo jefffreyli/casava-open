@@ -1,4 +1,11 @@
+// src/types/index.ts
+
 // Shared types for the application
+
+export enum ListingIntent {
+  OFFERING = "OFFERING",
+  LOOKING = "LOOKING",
+}
 
 export interface Listing {
   id: string;
@@ -21,6 +28,7 @@ export interface Listing {
   security_deposit?: string;
   user_name?: string;
   post_id?: string;
+  intent: ListingIntent; // New field to track if the listing is offering or looking for housing
   // Added to support direct access to original Facebook attachments
   attachments?: Array<{
     __typename?: string;
@@ -98,7 +106,7 @@ export const CITIES: City[] = [
 ];
 
 export interface FilterValues {
-  city: City; // Changed from string to City type
+  city: City;
   priceMin: number;
   priceMax: number;
   startDate: string;
@@ -106,6 +114,7 @@ export interface FilterValues {
   bedrooms: string;
   bathrooms: string;
   keywords: string;
+  intent?: ListingIntent; // Add intent to filter values
 }
 
 export const BEDROOM_OPTIONS = ["1", "2", "3", "4+"];

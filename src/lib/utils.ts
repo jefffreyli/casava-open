@@ -32,13 +32,13 @@ export function formatDate(dateString: string): string {
 }
 
 /**
- * Calculates the relative time from a post date
+ * Calculates the relative time from a post date string
  */
 export function calculateRelativeTime(postTimeString: string): string {
   if (!postTimeString) return "Unknown time";
 
   try {
-    // Handle Facebook dates which often come in ISO format
+    // Handle Facebook dates which come in ISO format
     const postTime = new Date(postTimeString);
     if (isNaN(postTime.getTime())) {
       console.error("Invalid date format:", postTimeString);
@@ -50,24 +50,22 @@ export function calculateRelativeTime(postTimeString: string): string {
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
     const diffMinutes = Math.floor(diffTime / (1000 * 60));
-    const diffMonths = Math.floor(diffDays / 30);
 
     if (diffMinutes < 60) {
-      return diffMinutes <= 1 ? "1 minute ago" : `${diffMinutes} minutes ago`;
+      return diffMinutes === 0 ? "Just now" : `${diffMinutes} min ago`;
     } else if (diffHours < 24) {
-      return diffHours === 1 ? "1 hour ago" : `${diffHours} hours ago`;
-    } else if (diffDays === 1) {
-      return "1 day ago";
+      return `${diffHours} hr ago`;
     } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
+      return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
     } else if (diffDays < 30) {
       const weeks = Math.floor(diffDays / 7);
-      return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
-    } else if (diffMonths < 12) {
-      return diffMonths === 1 ? "1 month ago" : `${diffMonths} months ago`;
+      return `${weeks} week${weeks === 1 ? "" : "s"} ago`;
+    } else if (diffDays < 365) {
+      const months = Math.floor(diffDays / 30);
+      return `${months} month${months === 1 ? "" : "s"} ago`;
     } else {
-      const years = Math.floor(diffMonths / 12);
-      return years === 1 ? "1 year ago" : `${years} years ago`;
+      const years = Math.floor(diffDays / 365);
+      return `${years} year${years === 1 ? "" : "s"} ago`;
     }
   } catch (error) {
     console.error("Error calculating relative time:", error);
