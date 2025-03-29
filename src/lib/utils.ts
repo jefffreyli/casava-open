@@ -15,39 +15,63 @@ export function cn(...inputs: ClassValue[]) {
 export function formatDate(dateString: string): string {
   if (!dateString) return "Not specified";
 
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year:
-      date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-  });
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Invalid date";
+
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year:
+        date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+    });
+  } catch (error) {
+    console.error("Error formatting date:", error);
+    return "Date error";
+  }
 }
 
 /**
  * Calculates the relative time from a post date
  */
 export function calculateRelativeTime(postTimeString: string): string {
-  if (!postTimeString) return "Date unknown";
+  if (!postTimeString) return "Unknown time";
 
-  const postTime = new Date(postTimeString);
-  const now = new Date();
+  try {
+    // Handle Facebook dates which often come in ISO format
+    const postTime = new Date(postTimeString);
+    if (isNaN(postTime.getTime())) {
+      console.error("Invalid date format:", postTimeString);
+      return "Unknown time";
+    }
 
-  const diffTime = Math.abs(now.getTime() - postTime.getTime());
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+    const now = new Date();
+    const diffTime = Math.abs(now.getTime() - postTime.getTime());
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+    const diffMinutes = Math.floor(diffTime / (1000 * 60));
+    const diffMonths = Math.floor(diffDays / 30);
 
-  if (diffHours < 24) {
-    return diffHours <= 1 ? "Just now" : `${diffHours}h ago`;
-  } else if (diffDays === 1) {
-    return "Yesterday";
-  } else if (diffDays < 7) {
-    return `${diffDays}d ago`;
-  } else if (diffDays < 30) {
-    const weeks = Math.floor(diffDays / 7);
-    return `${weeks}w ago`;
-  } else {
-    return `${formatDate(postTimeString)}`;
+    if (diffMinutes < 60) {
+      return diffMinutes <= 1 ? "1 minute ago" : `${diffMinutes} minutes ago`;
+    } else if (diffHours < 24) {
+      return diffHours === 1 ? "1 hour ago" : `${diffHours} hours ago`;
+    } else if (diffDays === 1) {
+      return "1 day ago";
+    } else if (diffDays < 7) {
+      return `${diffDays} days ago`;
+    } else if (diffDays < 30) {
+      const weeks = Math.floor(diffDays / 7);
+      return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+    } else if (diffMonths < 12) {
+      return diffMonths === 1 ? "1 month ago" : `${diffMonths} months ago`;
+    } else {
+      const years = Math.floor(diffMonths / 12);
+      return years === 1 ? "1 year ago" : `${years} years ago`;
+    }
+  } catch (error) {
+    console.error("Error calculating relative time:", error);
+    return "Unknown time";
   }
 }
 

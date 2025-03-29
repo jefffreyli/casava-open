@@ -2,12 +2,60 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    domains: [
-      "placehold.co",
-      "kgip.com",
-      "example.com",
-      "encrypted-tbn0.gstatic.com",
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**.fbcdn.net",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "**.facebook.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "scontent.f*.fna.fbcdn.net",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "scontent-*.fna.fbcdn.net",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "external-*.xx.fbcdn.net",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "scontent.fgyn22-1.fna.fbcdn.net",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "placehold.co",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "kgip.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "example.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "encrypted-tbn0.gstatic.com",
+        pathname: "**",
+      },
     ],
+    unoptimized: true,
+    domains: ["fbcdn.net", "facebook.com", "fna.fbcdn.net", "fbcdn.com"],
   },
 };
 

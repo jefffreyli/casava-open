@@ -8,9 +8,9 @@ export function Header() {
         {/* Left section with logo */}
         <div className="flex items-center">
           <Link href="/" className="flex items-center">
-            <span className="text-2xl font-bold">
-              <span className="text-[#D84A05]">Casava</span>
-              <span className="text-[#FD8633]">.</span>
+            <span className="text-3xl font-bold">
+              <span className="text-primary">Casava</span>
+              <span className="text-secondary">.</span>
             </span>
           </Link>
         </div>
@@ -20,13 +20,13 @@ export function Header() {
           <Button
             variant="outline"
             size="sm"
-            className="font-semibold text-[#D84A05] border-[#D84A05]"
+            className="font-semibold text-primary border-primary"
           >
             <Link href="/signin">Sign In</Link>
           </Button>
           <Button
             size="sm"
-            className="font-semibold bg-[#D84A05] text-white hover:bg-[#B53D04]"
+            className="font-semibold bg-primary text-white hover:bg-[#B53D04]"
           >
             <Link href="/signup">Sign Up</Link>
           </Button>

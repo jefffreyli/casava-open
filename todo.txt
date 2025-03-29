@@ -1,0 +1,7 @@
+- middleware for API
+- sign in page
+- sign up page
+- filters not working, independent actions occurring
+- NLP sucks
+
+-- actually I think we might need a model
