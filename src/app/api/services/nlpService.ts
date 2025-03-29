@@ -19,7 +19,7 @@ export async function processFacebookPost(
       id: post.id,
       post_url: post.url,
       user_name: post.user?.name,
-      post_time: post.date,
+      post_time: post.date || post.time,
       description: post.text,
       post_id: post.id,
     };

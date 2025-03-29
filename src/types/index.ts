@@ -59,6 +59,7 @@ export interface FacebookPost {
     profilePic?: string;
   };
   date: string;
+  time?: string;
   url: string;
   text: string;
   attachments?: Array<{
