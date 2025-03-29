@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* Color palette - Casava colors */
+  --color-primary: #dd4d00; /* Darker Orange */
+  --color-primary-dark: #b83d00;
+  --color-primary-light: #ff6c2c;
+
+  /* Neutrals */
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+
+  /* Fonts */
+  --font-primary: "Poppins", sans-serif;
+  --font-mono: monospace;
+
+  /* Border radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-full: 9999px;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 antialiased;
+    font-family: "Poppins", sans-serif;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-dark hover:text-white;
+  }
+
+  .btn-secondary {
+    @apply bg-primary-light text-white hover:bg-primary hover:text-white;
+  }
+
+  .btn-outline {
+    @apply bg-white text-gray-900 border border-primary hover:bg-gray-50 hover:text-gray-900;
+  }
+
+  .card {
+    @apply bg-white rounded-md border border-gray-200 transition-colors;
+  }
+
+  .filter-section {
+    @apply mb-4 border-b border-gray-200 pb-4 last:border-b-0 last:mb-0;
+  }
+
+  .filter-title {
+    @apply text-sm font-medium text-gray-700 mb-2;
+  }
+
+  .casava-heading {
+    @apply text-3xl md:text-4xl font-bold text-center text-primary mb-6;
+  }
+
+  .badge-custom {
+    @apply font-medium text-xs px-3 py-1 rounded-md;
+  }
+}
+
+:root {
+  --radius: 0.5rem;
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+
+  /* Primary color - Darker Orange #dd4d00 */
+  --primary: oklch(0.62 0.22 40.6);
+  --primary-foreground: oklch(0.985 0 0);
+
+  /* Secondary color - Light orange #ff6c2c */
+  --secondary: oklch(0.68 0.18 40);
+  --secondary-foreground: oklch(0.985 0 0);
+
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  --destructive: oklch(0.577 0.245 27.325);
+
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+
+  /* Primary color - Darker Orange */
+  --primary: oklch(0.62 0.22 40.6);
+  --primary-foreground: oklch(0.145 0 0);
+
+  /* Secondary color - Light orange */
+  --secondary: oklch(0.68 0.18 40);
+  --secondary-foreground: oklch(0.985 0 0);
+
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  /* Add pointer cursor to all buttons and interactive elements */
+  button,
+  a,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+  font-family: var(--font-sans);
+}

@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { IBM_Plex_Sans } from "next/font/google";
+
+export const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+  weight: ["100", "200", "300", "400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "Casava - Find Your Perfect Sublet",
+  description: "Browse and filter sublet listings in top cities across the US",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body className={`${ibmPlexSans.variable} font-sans`}>{children}</body>
+    </html>
+  );
+}

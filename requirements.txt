@@ -1,0 +1,12 @@
+# DO not use react.fc
+# Make all types in a separate file
+# Modularize code if it's more than 300 lines long.
+
+# npx shadcn@latest add {componentName}
+
+# there is no more tailwind.config.js in tailwind 4.
+# import react, do not use react.{hook}
+
+# absolutely NO drop shadows or blurs.
+
+# if you import from react, from "react", use "use client"
