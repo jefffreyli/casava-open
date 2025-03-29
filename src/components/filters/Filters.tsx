@@ -7,7 +7,6 @@ import { PriceFilter } from "./PriceFilter";
 import { DateFilter } from "./DateFilter";
 import { RoomFilter } from "./RoomFilter";
 import { KeywordFilter } from "./KeywordFilters";
-import { IntentFilter } from "./IntentFilter";
 import { FilterValues, City, ListingIntent } from "@/types";
 
 interface FiltersProps {
@@ -135,12 +134,6 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* New Intent Filter */}
-            <IntentFilter
-              selectedIntent={filters.intent}
-              onChange={handleIntentChange}
-            />
-
             <CityFilter
               selectedCity={filters.city}
               onChange={handleCityChange}
@@ -203,11 +196,6 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
       </CardHeader>
       <CardContent className="p-2">
         <form onSubmit={handleSubmit} className="space-y-2">
-          {/* New Intent Filter */}
-          <IntentFilter
-            selectedIntent={filters.intent}
-            onChange={handleIntentChange}
-          />
           <CityFilter selectedCity={filters.city} onChange={handleCityChange} />
           <PriceFilter
             minPrice={filters.priceMin}
