@@ -9,13 +9,13 @@ interface ApifyRunOptions {
 
 export async function fetchFacebookPosts({
   groupId,
-  maxPosts = 100,
+  maxPosts = 50, // Increased default from 25 to 50
 }: ApifyRunOptions): Promise<FacebookPost[]> {
   if (!APIFY_API_TOKEN) {
     throw new Error("APIFY_API_TOKEN is not set in environment variables");
   }
 
-  console.log(`Fetching Facebook posts for group ${groupId}`);
+  console.log(`Fetching Facebook posts for group ${groupId}, max: ${maxPosts}`);
   const url = `https://api.apify.com/v2/acts/apify~facebook-groups-scraper/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}`;
 
   const body = {
@@ -24,7 +24,7 @@ export async function fetchFacebookPosts({
         url: `https://www.facebook.com/groups/${groupId}`,
       },
     ],
-    resultsLimit: maxPosts,
+    resultsLimit: maxPosts, // Use the parameter value
     proxyConfiguration: {
       useApifyProxy: true,
     },

@@ -18,7 +18,7 @@ export async function fetchCraigslistListings({
   location = "seattle",
   searchTerm = "sublet",
   category = "hhh", // housing
-  maxListings = 25, // Increase to get many more results
+  maxListings = 35, // Updated default to match our target
   searchDistance = 6.1,
 }: ApifyCraigslistOptions): Promise<CraigslistListing[]> {
   if (!APIFY_API_TOKEN) {
@@ -26,7 +26,7 @@ export async function fetchCraigslistListings({
   }
 
   console.log(
-    `Fetching Craigslist listings for ${location} with search term "${searchTerm}"`
+    `Fetching Craigslist listings for ${location} with search term "${searchTerm}", max: ${maxListings}`
   );
 
   // Use the exact URL as specified
@@ -38,7 +38,7 @@ export async function fetchCraigslistListings({
   const body = {
     urls: [{ url: searchUrl }],
     paginationEnabled: true, // Enable pagination to get more results
-    maxResults: maxListings,
+    maxResults: maxListings, // Set the maximum number of results to fetch
     proxyConfiguration: {
       useApifyProxy: true,
     },

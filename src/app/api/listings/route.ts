@@ -5,52 +5,42 @@ import { fetchCraigslistListings } from "../services/craigslistService";
 import { extractListings, filterHousingPosts } from "../utils/listingExtractor";
 import { Listing, ListingSource } from "@/types";
 
-// not sure if this actually does anything since mostly managed by hook
+// Cache duration: 6 hours
 const SIX_HOURS_IN_SECONDS = 6 * 60 * 60;
+
+// Total target listings count
+const TARGET_LISTINGS_COUNT = 70;
 
 // RESPONSE CACHES HERE
 export const revalidate = SIX_HOURS_IN_SECONDS;
 
 export async function GET() {
   try {
-    // Fetch both Facebook and Craigslist listings concurrently
-    const [facebookListings, craigslistListings] = await Promise.allSettled([
-      fetchFacebookListingsData(),
-      fetchCraigslistListingsData(),
-    ]);
+    // First, fetch Facebook listings
+    console.log("Starting sequential fetch - Facebook first");
+    const facebookListings = await fetchFacebookListingsData();
+    console.log(`Fetched ${facebookListings.length} Facebook listings`);
 
-    // Handle results from both platforms
-    let combinedListings: Listing[] = [];
+    // Determine how many Craigslist listings to fetch to reach our target
+    const craigslistListingsNeeded = Math.max(
+      0,
+      TARGET_LISTINGS_COUNT - facebookListings.length
+    );
+    console.log(
+      `Need ${craigslistListingsNeeded} Craigslist listings to reach target of ${TARGET_LISTINGS_COUNT}`
+    );
 
-    // Add Facebook listings if successful
-    if (facebookListings.status === "fulfilled") {
-      combinedListings = [...facebookListings.value];
-      console.log(`Added ${facebookListings.value.length} Facebook listings`);
-    } else {
-      console.error(
-        "Error fetching Facebook listings:",
-        facebookListings.reason
-      );
-    }
+    // Then fetch Craigslist listings
+    const craigslistListings = await fetchCraigslistListingsData(
+      craigslistListingsNeeded
+    );
+    console.log(`Fetched ${craigslistListings.length} Craigslist listings`);
 
-    // Add Craigslist listings if successful
-    if (craigslistListings.status === "fulfilled") {
-      // Slice to limit to a reasonable number that matches our requirements
-      const limitedCraigslistListings = craigslistListings.value.slice(
-        0,
-        152 - combinedListings.length
-      );
-      combinedListings = [...combinedListings, ...limitedCraigslistListings];
-      console.log(
-        `Added ${limitedCraigslistListings.length} Craigslist listings`
-      );
-    } else {
-      console.error(
-        "Error fetching Craigslist listings:",
-        craigslistListings.reason
-      );
-    }
-
+    // Combine the listings
+    let combinedListings: Listing[] = [
+      ...facebookListings,
+      ...craigslistListings,
+    ];
     console.log(`Total combined listings: ${combinedListings.length}`);
 
     // Sort all listings by post time (newest first)
@@ -86,7 +76,7 @@ async function fetchFacebookListingsData(): Promise<Listing[]> {
   console.log("Fetching listings from Facebook group");
   const posts = await fetchFacebookPosts({
     groupId: "577160885692636",
-    maxPosts: 25,
+    maxPosts: 50, // Increased to get more potential posts
   });
 
   console.log(
@@ -113,13 +103,21 @@ async function fetchFacebookListingsData(): Promise<Listing[]> {
 
 /**
  * Helper function to fetch Craigslist listings
+ * @param maxListings Maximum number of listings to fetch
  */
-async function fetchCraigslistListingsData(): Promise<Listing[]> {
-  console.log("Fetching listings from Craigslist");
+async function fetchCraigslistListingsData(
+  maxListings: number = 35
+): Promise<Listing[]> {
+  if (maxListings <= 0) {
+    console.log("No Craigslist listings needed, skipping fetch");
+    return [];
+  }
+
+  console.log(`Fetching up to ${maxListings} listings from Craigslist`);
   const listings = await fetchCraigslistListings({
     location: "seattle",
     searchTerm: "sublet",
-    maxListings: 100,
+    maxListings: maxListings,
   });
 
   console.log(`Successfully fetched ${listings.length} Craigslist listings`);
