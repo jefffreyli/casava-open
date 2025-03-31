@@ -1,5 +1,5 @@
 import React from "react";
-import { Listing } from "@/types";
+import { Listing, ListingSource } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -11,7 +11,9 @@ import {
   ExternalLink,
   User,
   X,
+  Globe,
 } from "lucide-react";
+import { FacebookLogo } from "@phosphor-icons/react/dist/ssr";
 import { formatDate, calculateRelativeTime } from "@/lib/utils";
 
 interface AnimatedPanelProps {
@@ -44,7 +46,12 @@ export function AnimatedPanel({
     contact_info,
     security_deposit,
     user_name,
+    source,
+    title,
   } = listing;
+
+  // Determine if listing is from Craigslist
+  const isFromCraigslist = source === ListingSource.CRAIGSLIST;
 
   // Fix 2: Format post time as relative time
   const timeAgo = React.useMemo(() => {
@@ -100,6 +107,31 @@ export function AnimatedPanel({
             <X className="h-3 w-3" />
           </Button>
         </div>
+
+        {/* Source indicator */}
+        <div className="mb-3">
+          <div
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs ${
+              isFromCraigslist
+                ? "bg-purple-100 text-purple-700"
+                : "bg-blue-100 text-blue-700"
+            }`}
+          >
+            {isFromCraigslist ? (
+              <Globe className="h-3 w-3" />
+            ) : (
+              <FacebookLogo size={12} weight="fill" />
+            )}
+            <span>{isFromCraigslist ? "Craigslist" : "Facebook"}</span>
+          </div>
+        </div>
+
+        {/* Title for Craigslist listings */}
+        {title && (
+          <div className="mb-3">
+            <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
+          </div>
+        )}
 
         <div className="space-y-4 text-sm">
           {/* Property Info */}

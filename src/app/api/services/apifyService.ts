@@ -9,7 +9,7 @@ interface ApifyRunOptions {
 
 export async function fetchFacebookPosts({
   groupId,
-  maxPosts = 8,
+  maxPosts = 100,
 }: ApifyRunOptions): Promise<FacebookPost[]> {
   if (!APIFY_API_TOKEN) {
     throw new Error("APIFY_API_TOKEN is not set in environment variables");

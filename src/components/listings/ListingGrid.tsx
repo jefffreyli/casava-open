@@ -91,9 +91,9 @@ export function ListingsGrid({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {onRefresh && (
+          {/* {onRefresh && (
             <RefreshButton onClick={onRefresh} isLoading={isLoading} />
-          )}
+          )} */}
           <span className="text-sm font-medium text-gray-600">Sort by:</span>
           <Select
             defaultValue={sortBy}

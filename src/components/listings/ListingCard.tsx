@@ -1,17 +1,23 @@
 // src/components/listings/ListingCard.tsx
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { Listing, ListingIntent } from "@/types";
+import { Listing, ListingIntent, ListingSource } from "@/types";
 import {
   formatCurrency,
   truncateText,
   calculateRelativeTime,
 } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import {
+  FacebookLogo,
+  Info,
+  MagnifyingGlass,
+} from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { AnimatedPanel } from "./AnimatedPanel";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
+import CompareButton from "../ui/compare-button";
+import useComparisonStore from "@/hooks/useComparisonStore";
 
 interface ListingCardProps {
   listing: Listing;
@@ -44,13 +50,24 @@ export function ListingCard({
     post_time,
     description,
     user_name,
+    title,
     attachments,
     intent,
+    source,
   } = listing;
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
   const isExpanded = expandedId === id;
+  const { isSelected, toggle } = useComparisonStore();
+
+  const getFirstName = (fullName: string | undefined): string => {
+    if (!fullName) return "User";
+
+    // Split the name by spaces and take the first part
+    const nameParts = fullName.trim().split(/\s+/);
+    return nameParts[0] || "User";
+  };
 
   // Extract images from listing data
   useEffect(() => {
@@ -242,6 +259,10 @@ export function ListingCard({
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
 
+  // Determine source for display
+  const isFromCraigslist = source === ListingSource.CRAIGSLIST;
+  const isFromFacebook = source === ListingSource.FACEBOOK || !source; // Default to Facebook if not specified
+
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
     ? "bg-blue-50 border-blue-200"
@@ -255,18 +276,27 @@ export function ListingCard({
     ? "bg-blue-100 border border-blue-300 text-blue-700"
     : "bg-primary/10 border border-primary text-primary";
 
+  // Source badge style
+  const sourceBadgeStyle = isFromCraigslist
+    ? "bg-purple-100 border border-purple-300 text-purple-700"
+    : "bg-blue-100 border border-blue-300 text-blue-700";
+
   // Customize display text based on intent
-  const titleText = isLookingForHousing
-    ? `${user_name || "User"} looking in ${displayLocation.split(",")[0]}`
-    : property_type.toLowerCase().includes("studio")
-    ? `Studio in ${displayLocation.split(",")[0]}`
-    : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
-        bathrooms ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}` : ""
-      } in ${displayLocation.split(",")[0]}`;
+  const titleText =
+    title ||
+    (isLookingForHousing
+      ? `${user_name || "User"} looking in ${displayLocation.split(",")[0]}`
+      : property_type.toLowerCase().includes("studio")
+      ? `Studio in ${displayLocation.split(",")[0]}`
+      : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
+          bathrooms
+            ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
+            : ""
+        } in ${displayLocation.split(",")[0]}`);
 
   const badgeText = isLookingForHousing
     ? "Looking for Housing"
-    : `Posted by ${user_name || "User"}`;
+    : `Posted by ${getFirstName(user_name) || "User"}`;
 
   const badgeIcon = isLookingForHousing ? (
     <MagnifyingGlass size={14} weight="fill" />
@@ -275,7 +305,7 @@ export function ListingCard({
   );
 
   return (
-    <div className="relative">
+    <div className="relative border border-2 duration-200 ease-in-out hover:border-primary rounded-xl ">
       {/* Card itself stays the same whether expanded or not */}
       <div
         className={`${cardStyle} rounded-xl overflow-hidden transition-all duration-300 h-full flex flex-col`}
@@ -355,7 +385,16 @@ export function ListingCard({
             </div>
           )}
 
-          {/* Intent badge */}
+          {/* Source badge - top left */}
+          <div className="absolute top-2 left-2">
+            <span
+              className={`${sourceBadgeStyle} px-2 py-1 rounded-full text-xs font-bold`}
+            >
+              {isFromCraigslist ? "Craigslist" : "Facebook"}
+            </span>
+          </div>
+
+          {/* Intent badge - top right */}
           {isLookingForHousing && (
             <div className="absolute top-2 right-2 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
               Housing Wanted
@@ -431,22 +470,30 @@ export function ListingCard({
 
           {/* Bottom section with badge and toggle button */}
           <div className="mt-auto">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between flex-col items-start space-y-2">
+              <div className="flex items-center gap-2 justify-between w-full">
+                <CompareButton
+                  listing={listing}
+                  isSelected={isSelected(listing.id)}
+                  onToggle={toggle}
+                  className="text-xs"
+                />
+
+                <Button
+                  onClick={handleToggleExpand}
+                  variant="outline"
+                  size="icon"
+                  className="rounded-full h-8 w-8 duration-200 flex items-center justify-center border border-gray-200"
+                >
+                  <Info className="h-4 w-4 text-gray-600" />
+                </Button>
+              </div>
               <div
                 className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
               >
                 {badgeIcon}
                 <span>{badgeText}</span>
               </div>
-
-              <Button
-                onClick={handleToggleExpand}
-                variant="outline"
-                size="icon"
-                className="rounded-full h-8 w-8 duration-200 flex items-center justify-center border border-gray-200"
-              >
-                <Plus className="h-4 w-4 text-gray-600" />
-              </Button>
             </div>
           </div>
         </div>

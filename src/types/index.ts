@@ -7,6 +7,11 @@ export enum ListingIntent {
   LOOKING = "LOOKING",
 }
 
+export enum ListingSource {
+  FACEBOOK = "facebook",
+  CRAIGSLIST = "craigslist",
+}
+
 export interface Listing {
   id: string;
   price: string | number;
@@ -28,7 +33,9 @@ export interface Listing {
   security_deposit?: string;
   user_name?: string;
   post_id?: string;
-  intent: ListingIntent; // New field to track if the listing is offering or looking for housing
+  intent: ListingIntent;
+  source?: ListingSource; // Track source platform
+  title?: string; // Added for Craigslist listings which have titles
   // Added to support direct access to original Facebook attachments
   attachments?: Array<{
     __typename?: string;
@@ -48,6 +55,18 @@ export interface Listing {
   }>;
 }
 
+// Type for Facebook-specific listings
+export interface FacebookListing extends Listing {
+  source: ListingSource.FACEBOOK;
+}
+
+// Type for Craigslist-specific listings
+export interface CraigslistListing extends Listing {
+  source: ListingSource.CRAIGSLIST;
+  title: string; // Craigslist listings always have a title
+}
+
+// Original Facebook API response format
 export interface FacebookPost {
   facebookUrl: string;
   id: string;
@@ -80,6 +99,38 @@ export interface FacebookPost {
   }>;
   likesCount?: number;
   commentsCount?: number;
+}
+
+// Craigslist API response format
+export interface CraigslistPost {
+  id: string;
+  url: string;
+  title: string;
+  datetime: string;
+  location: string;
+  category: string;
+  price: string;
+  label: string;
+  longitude?: string;
+  latitude?: string;
+  mapAccuracy?: string;
+  post: string;
+  notices?: string[];
+  pics?: string[];
+  amenities?: string[];
+  bedrooms?: string;
+  bathrooms?: string;
+  space?: string;
+  availableFrom?: string;
+  rentPeriod?: string;
+  phoneNumbers?: string[];
+  address?: {
+    postalCode: string;
+    street: string;
+    city: string;
+    region: string;
+    country: string;
+  };
 }
 
 // Define City as a union type of specific city names
@@ -115,7 +166,8 @@ export interface FilterValues {
   bedrooms: string;
   bathrooms: string;
   keywords: string;
-  intent?: ListingIntent; // Add intent to filter values
+  intent?: ListingIntent;
+  source?: ListingSource;
 }
 
 export const BEDROOM_OPTIONS = ["1", "2", "3", "4+"];
@@ -127,4 +179,13 @@ export interface ProcessedListing {
   data?: Listing;
   rawText: string;
   error?: string;
+}
+
+// Stats for reporting
+export interface ListingStats {
+  totalCount: number;
+  facebookCount: number;
+  craigslistCount: number;
+  offeringCount: number;
+  lookingCount: number;
 }

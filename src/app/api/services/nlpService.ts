@@ -405,7 +405,6 @@ function extractLocation(text: string): string {
         "upper east side",
         "upper west side",
         "midtown",
-        "downtown",
         "east village",
         "west village",
         "chelsea",
@@ -444,6 +443,8 @@ function extractLocation(text: string): string {
         "south lake union",
         "slu",
         "pioneer square",
+        "98105-3725",
+        "NW 26th ave, Seattle, WA 98107",
       ],
     },
     {
@@ -475,7 +476,6 @@ function extractLocation(text: string): string {
         "venice",
         "culver city",
         "koreatown",
-        "downtown",
         "dtla",
         "silver lake",
         "echo park",
@@ -488,7 +488,6 @@ function extractLocation(text: string): string {
       state: "TX",
       aliases: ["austin", "atx"],
       neighborhoods: [
-        "downtown austin",
         "east austin",
         "south congress",
         "soco",
@@ -563,7 +562,7 @@ function extractLocation(text: string): string {
   }
 
   // Default to unknown location
-  return "Location not specified";
+  return "Seattle, WA";
 }
 
 /**

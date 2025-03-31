@@ -151,6 +151,42 @@ export function filterHousingPosts(posts: FacebookPost[]): FacebookPost[] {
     "selling furniture",
     "seeking advice",
     "question about",
+    "I have compiled a list of sponsored",
+  ];
+
+  // Add array of exclusion phrases that indicate non-housing posts
+  const exclusionPhrases = [
+    "looking for recommendations",
+    "anyone know a good",
+    "need a plumber",
+    "need a locksmith",
+    "lost my keys",
+    "lost my wallet",
+    "found a",
+    "pet sitting",
+    "dog walker",
+    "car for sale",
+    "selling my car",
+    "moving sale",
+    "garage sale",
+    "yard sale",
+    "estate sale",
+    "community event",
+    "meetup",
+    "restaurant recommendation",
+    "food delivery",
+    "anyone tried",
+    "job opening",
+    "hiring",
+    "employment",
+    "internship",
+    "scholarship",
+    "fundraiser",
+    "donation",
+    "in memoriam",
+    "petition",
+    "protest",
+    "rally",
   ];
 
   // Get only housing-related posts
@@ -163,9 +199,17 @@ export function filterHousingPosts(posts: FacebookPost[]): FacebookPost[] {
       return false;
     }
 
+    // Check exclusion phrases
+    if (
+      exclusionPhrases.some((phrase) => text.includes(phrase.toLowerCase()))
+    ) {
+      console.log(`Post ${post.id} excluded due to exclusion phrases`);
+      return false;
+    }
+
     // Check for housing keywords and price pattern
     const hasHousingKeywords = housingKeywords.some((keyword) =>
-      text.includes(keyword)
+      text.includes(keyword.toLowerCase())
     );
     const hasPricePattern = /\$\d+/.test(text);
 

@@ -1,15 +1,17 @@
 "use client";
-
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Filters } from "@/components/filters/Filters";
 import { ListingTabView } from "@/components/listings/ListingTabView";
 import { Footer } from "@/components/layout/Footer";
+import { ListingComparison } from "@/components/ListingComparison";
+import { ComparisonBar } from "@/components/ComparisonBar";
 import { FilterValues, Listing } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search } from "lucide-react";
+import { Search, BarChart2 } from "lucide-react";
 import useListings from "@/hooks/useListings";
+import useComparisonStore from "@/hooks/useComparisonStore";
 
 export default function Home() {
   const {
@@ -26,8 +28,12 @@ export default function Home() {
     fetchListings: (forceRefresh?: boolean) => Promise<Listing[]>;
   } = useListings();
 
+  // Get the comparison count - just to re-render when it changes
+  const { count } = useComparisonStore();
+
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [showComparison, setShowComparison] = useState<boolean>(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -69,6 +75,19 @@ export default function Home() {
     fetchListings(true); // Force refresh when clicking refresh button
   };
 
+  // Show comparison view if toggled
+  if (showComparison) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <main className="flex-grow bg-gray-50">
+          <ListingComparison onClose={() => setShowComparison(false)} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -76,20 +95,32 @@ export default function Home() {
       <main className="flex-grow bg-gray-50">
         <div className="w-full bg-white border-b py-4 mb-6">
           <div className="max-w-7xl px-4 mx-auto">
-            <form
-              onSubmit={handleSearch}
-              className="flex ml-auto mr-0 gap-2 max-w-2xl"
-            >
-              <Input
-                placeholder="Search by location, description, or property type..."
-                className="flex-grow"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              <Button type="submit" className="bg-primary">
-                <Search className="h-4 w-4 mr-1" /> Search
+            <div className="flex justify-between items-center">
+              <form
+                onSubmit={handleSearch}
+                className="flex gap-2 w-full max-w-[500px]"
+              >
+                <Input
+                  placeholder="Search by location, description, or property type..."
+                  className="flex-grow"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                <Button type="submit" className="bg-primary">
+                  <Search className="h-4 w-4 mr-1" /> Search
+                </Button>
+              </form>
+
+              <Button
+                onClick={() => setShowComparison(true)}
+                variant="outline"
+                className="ml-4 flex items-center gap-1 border-primary text-primary"
+                disabled={count < 2}
+              >
+                <BarChart2 className="h-4 w-4" />
+                Compare ({count})
               </Button>
-            </form>
+            </div>
           </div>
         </div>
 
@@ -127,6 +158,9 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        {/* Comparison bar - only shows when items are selected */}
+        <ComparisonBar onCompare={() => setShowComparison(true)} />
       </main>
 
       <Footer />

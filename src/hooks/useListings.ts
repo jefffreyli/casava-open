@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Listing, FilterValues, ListingIntent } from "@/types";
+import { Listing, FilterValues, ListingIntent, ListingSource } from "@/types";
 
 // Define the return type for the hook
 interface UseListingsReturn {
@@ -13,11 +13,14 @@ interface UseListingsReturn {
   filterListings: (filters: FilterValues, searchTerm?: string) => void;
   lastFetchTime: number;
   getTimeSinceLastFetch: () => string;
+  totalCount: number;
+  facebookCount: number;
+  craigslistCount: number;
 }
 
 // CACHING LOGIC HERE
 const LISTINGS_CACHE_KEY = "casava-listings-cache";
-const CACHE_DURATION = 6 * 60 * 60 * 0; // 6 hours in milliseconds
+const CACHE_DURATION = 6 * 60 * 60 * 1000; // 6 hours in milliseconds
 
 interface CachedListingsData {
   timestamp: number;
@@ -30,6 +33,18 @@ export default function useListings(): UseListingsReturn {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [lastFetchTime, setLastFetchTime] = useState<number>(0);
+  const [facebookCount, setFacebookCount] = useState<number>(0);
+  const [craigslistCount, setCraigslistCount] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
+
+  // Sort listings by date (newest first)
+  const sortListingsByDate = (listingsToSort: Listing[]): Listing[] => {
+    return [...listingsToSort].sort((a, b) => {
+      const dateA = new Date(a.post_time).getTime();
+      const dateB = new Date(b.post_time).getTime();
+      return dateB - dateA; // Descending order (newest first)
+    });
+  };
 
   // Check if cache is still valid
   const isCacheValid = () => {
@@ -88,10 +103,13 @@ export default function useListings(): UseListingsReturn {
         console.log("Using cached listings");
         const cachedListings = getFromCache();
         if (cachedListings) {
-          setListings(cachedListings);
-          setFilteredListings(cachedListings);
+          // Make sure listings are sorted properly, even from cache
+          const sortedListings = sortListingsByDate(cachedListings);
+          processListingCounts(sortedListings);
+          setListings(sortedListings);
+          setFilteredListings(sortedListings);
           setIsLoading(false);
-          return cachedListings;
+          return sortedListings;
         }
       }
 
@@ -108,7 +126,7 @@ export default function useListings(): UseListingsReturn {
         throw new Error(`Failed to fetch listings: ${response.status}`);
       }
 
-      const data = await response.json();
+      const data: Listing[] = await response.json();
 
       // Set default intent for backward compatibility
       const processedData = data.map((listing: Listing) => {
@@ -123,11 +141,17 @@ export default function useListings(): UseListingsReturn {
         return listing;
       });
 
+      // The API is already sorting by date, but ensure it's sorted here as well
+      const sortedData = sortListingsByDate(processedData);
+
+      // Update listing counts
+      processListingCounts(sortedData);
+
       // Save to cache and update state
-      saveToCache(processedData);
-      setListings(processedData);
-      setFilteredListings(processedData);
-      return processedData;
+      saveToCache(sortedData);
+      setListings(sortedData);
+      setFilteredListings(sortedData);
+      return sortedData;
     } catch (err) {
       console.error("Error fetching listings:", err);
       setError("Failed to load listings. Please try again later.");
@@ -135,6 +159,21 @@ export default function useListings(): UseListingsReturn {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Process and set listing counts by source
+  const processListingCounts = (listingsData: Listing[]) => {
+    const fbCount = listingsData.filter(
+      (listing) => listing.source === ListingSource.FACEBOOK
+    ).length;
+
+    const clCount = listingsData.filter(
+      (listing) => listing.source === ListingSource.CRAIGSLIST
+    ).length;
+
+    setFacebookCount(fbCount);
+    setCraigslistCount(clCount);
+    setTotalCount(listingsData.length);
   };
 
   // Filter listings based on criteria
@@ -147,6 +186,11 @@ export default function useListings(): UseListingsReturn {
     // Simulate API request delay
     setTimeout(() => {
       const filtered = listings.filter((listing) => {
+        // Filter by source
+        if (filters.source && listing.source !== filters.source) {
+          return false;
+        }
+
         // Filter by intent
         if (filters.intent && listing.intent !== filters.intent) {
           return false;
@@ -156,7 +200,7 @@ export default function useListings(): UseListingsReturn {
         if (
           filters.city &&
           listing.location &&
-          !listing.location.includes(filters.city)
+          !listing.location.toLowerCase().includes(filters.city.toLowerCase())
         ) {
           return false;
         }
@@ -211,7 +255,7 @@ export default function useListings(): UseListingsReturn {
           if (!matches) return false;
         }
 
-        // Filter by search term
+        // Filter by search term - include title for Craigslist listings
         if (searchTerm) {
           const searchLower = searchTerm.toLowerCase();
           const inLocation = listing.location
@@ -222,8 +266,10 @@ export default function useListings(): UseListingsReturn {
           const inPropertyType = listing.property_type
             .toLowerCase()
             .includes(searchLower);
+          const inTitle =
+            listing.title?.toLowerCase().includes(searchLower) || false;
 
-          if (!inLocation && !inDescription && !inPropertyType) {
+          if (!inLocation && !inDescription && !inPropertyType && !inTitle) {
             return false;
           }
         }
@@ -231,7 +277,10 @@ export default function useListings(): UseListingsReturn {
         return true;
       });
 
-      setFilteredListings(filtered);
+      // Sort filtered results by post date
+      const sortedFiltered = sortListingsByDate(filtered);
+
+      setFilteredListings(sortedFiltered);
       setIsLoading(false);
     }, 500);
   };
@@ -267,5 +316,8 @@ export default function useListings(): UseListingsReturn {
     filterListings,
     lastFetchTime,
     getTimeSinceLastFetch,
+    totalCount,
+    facebookCount,
+    craigslistCount,
   };
 }

@@ -7,7 +7,7 @@ export async function GET() {
   try {
     // fetch 20 posts initially then filter to housing related ones
     const posts = await fetchFacebookPosts({
-      groupId: "I1895",
+      groupId: "577160885692636",
       maxPosts: 20,
     });
 
