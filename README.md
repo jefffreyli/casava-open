@@ -38,7 +38,7 @@ yarn build
 yarn start
 ```
 
-## Backend Requirements
+## Backend Structure
 
 1. **Data Collection Layer**: A scraper service that fetches listings from Facebook Groups and Craigslist through a CRON job of every x hours
 2. **Processing Layer**: LLM-powered NLP to parse and structure raw listing data

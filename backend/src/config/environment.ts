@@ -8,3 +8,6 @@
  * - Validation of required variables
  * - Default values for optional variables
  */
+export const environment = {
+  DATABASE_URL: process.env.DATABASE_URL || "",
+};

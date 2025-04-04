@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ListingSource {
+  facebook
+  craigslist
+}
+
+enum ListingIntent {
+  OFFERING
+  LOOKING
+}
+
+model Listing {
+  id                String        @id @default(cuid())
+  price             String
+  price_negotiable  Boolean?
+  property_type     String
+  bedrooms          Int?
+  bathrooms         Float?
+  location          String
+  available_from    String
+  available_until   String
+  utilities_included Boolean?
+  parking           Boolean?
+  gender_preference String?
+  post_time         String
+  post_url          String        @unique
+  image_url         String[]
+  description       String?
+  contact_info      String?
+  security_deposit  String?
+  user_name         String?
+  source            ListingSource @default(craigslist)
+  intent            ListingIntent @default(OFFERING)
+  attachments       Json?         // For storing complex Facebook attachment data
+  title             String?       // Added for Craigslist listings which have titles
+  
+  // Additional metadata fields
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
+  external_id       String?       // Original ID from the source platform
+  safety_score      Float?        // Score from safety evaluation
+}
+
+model Source {
+  id          String        @id @default(cuid())
+  type        ListingSource
+  name        String
+  url         String
+  group_id    String?       // For Facebook groups
+  max_posts   Int           @default(20)
+  city        String
+  last_scrape DateTime?
+}

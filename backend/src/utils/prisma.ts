@@ -1,9 +1,23 @@
-/**
- * Prisma client singleton.
- * Ensures a single Prisma client instance is used application-wide.
- * Manages connection lifecycle and provides query logging in development.
- *
- * Exports:
- * - prisma: The singleton PrismaClient instance
- * - disconnectPrisma: Function to close the connection
- */
+import { PrismaClient } from "@prisma/client";
+
+// PrismaClient is attached to the `global` object in development to prevent
+// exhausting your database connection limit.
+declare global {
+  var prisma: PrismaClient | undefined;
+}
+
+export const prisma =
+  global.prisma ||
+  new PrismaClient({
+    log:
+      process.env.NODE_ENV === "development"
+        ? ["query", "error", "warn"]
+        : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") global.prisma = prisma;
+
+// Handle connection cleanup
+process.on("beforeExit", async () => {
+  await prisma.$disconnect();
+});

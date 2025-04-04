@@ -10,24 +10,16 @@
             "id": "seattle_housing",
             "type": "group",
             "name": "Seattle Housing, Rooms, Apartments, Sublets",
-            "groupId": "577160885692636",
-            "url": "https://www.facebook.com/groups/577160885692636",
+            "groupId": "764724473644699",
+            "url": "https://www.facebook.com/groups/764724473644699/",
             "maxPosts": 20
           },
           {
-            "id": "seattle_university_housing",
+            "id": "seattle_summer_intern_housing",
             "type": "group",
-            "name": "University of Washington (UW) Housing",
-            "groupId": "1430252353956968",
-            "url": "https://www.facebook.com/groups/1430252353956968",
-            "maxPosts": 15
-          },
-          {
-            "id": "capitol_hill_housing",
-            "type": "group",
-            "name": "Capitol Hill Housing Seattle",
-            "groupId": "286605358059303",
-            "url": "https://www.facebook.com/groups/286605358059303",
+            "name": "Seattle Summer Intern Housing",
+            "groupId": "577160885692636",
+            "url": "https://www.facebook.com/groups/577160885692636/",
             "maxPosts": 15
           }
         ],
@@ -83,90 +75,6 @@
             "name": "NYC Sublets & Temporary",
             "url": "https://newyork.craigslist.org/search/sub",
             "maxPosts": 20,
-            "searchDistance": 5.0,
-            "searchQuery": "sublet"
-          }
-        ]
-      }
-    },
-    {
-      "id": "austin",
-      "name": "Austin",
-      "state": "TX",
-      "sources": {
-        "facebook": [
-          {
-            "id": "austin_housing",
-            "type": "group",
-            "name": "Austin Housing & Apartments",
-            "groupId": "175740359147300",
-            "url": "https://www.facebook.com/groups/175740359147300",
-            "maxPosts": 20
-          }
-        ],
-        "craigslist": [
-          {
-            "id": "austin_sublets",
-            "type": "sublets",
-            "name": "Austin Sublets & Temporary",
-            "url": "https://austin.craigslist.org/search/sub",
-            "maxPosts": 15,
-            "searchDistance": 10.0,
-            "searchQuery": "sublet"
-          }
-        ]
-      }
-    },
-    {
-      "id": "sf",
-      "name": "San Francisco",
-      "state": "CA",
-      "sources": {
-        "facebook": [
-          {
-            "id": "sf_housing",
-            "type": "group",
-            "name": "SF Housing, Rooms, Apartments, Sublets",
-            "groupId": "SFhousingrentalsale",
-            "url": "https://www.facebook.com/groups/SFhousingrentalsale",
-            "maxPosts": 20
-          }
-        ],
-        "craigslist": [
-          {
-            "id": "sf_sublets",
-            "type": "sublets",
-            "name": "SF Sublets & Temporary",
-            "url": "https://sfbay.craigslist.org/search/sub",
-            "maxPosts": 15,
-            "searchDistance": 5.0,
-            "searchQuery": "sublet"
-          }
-        ]
-      }
-    },
-    {
-      "id": "boston",
-      "name": "Boston",
-      "state": "MA",
-      "sources": {
-        "facebook": [
-          {
-            "id": "boston_housing",
-            "type": "group",
-            "name": "Boston Housing, Apartments, and Sublets",
-            "groupId": "673389662828291",
-            "url": "https://www.facebook.com/groups/673389662828291",
-            "maxPosts": 20
-          }
-        ],
-        "craigslist": [
-          {
-            "id": "boston_sublets",
-            "type": "sublets",
-            "name": "Boston Sublets & Temporary",
-            "url": "https://boston.craigslist.org/search/sub",
-            "maxPosts": 15,
             "searchDistance": 5.0,
             "searchQuery": "sublet"
           }
