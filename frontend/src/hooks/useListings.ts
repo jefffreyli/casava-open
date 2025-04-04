@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { Listing, FilterValues, ListingIntent, ListingSource } from "@/types";
 
-// Define the return type for the hook
 interface UseListingsReturn {
   listings: Listing[];
   filteredListings: Listing[];
@@ -20,7 +19,7 @@ interface UseListingsReturn {
 
 // CACHING LOGIC HERE
 const LISTINGS_CACHE_KEY = "casava-listings-cache";
-const CACHE_DURATION = 6 * 60 * 60 * 1000; // 6 hours in milliseconds
+const CACHE_DURATION = 6 * 60 * 60 * 100000; // 6 hours in milliseconds
 
 interface CachedListingsData {
   timestamp: number;
