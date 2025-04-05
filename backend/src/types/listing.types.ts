@@ -10,3 +10,110 @@
  * - ListingResponse: Formatted listing response
  * - ListingFilters: Query parameters for listing filtering
  */
+
+// Enumerate the possible listing sources
+export enum ListingSource {
+  FACEBOOK = 'facebook',
+  CRAIGSLIST = 'craigslist'
+}
+
+// Enumerate the possible listing intents
+export enum ListingIntent {
+  OFFERING = 'OFFERING',
+  LOOKING = 'LOOKING'
+}
+
+// Base interface for a listing
+export interface Listing {
+  id: string;
+  price: string;
+  price_negotiable?: boolean;
+  property_type: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  location: string;
+  available_from: string;
+  available_until: string;
+  utilities_included?: boolean;
+  parking?: boolean;
+  gender_preference?: string;
+  post_time: string;
+  post_url: string;
+  image_url: string[];
+  description?: string;
+  contact_info?: string;
+  security_deposit?: string;
+  user_name?: string;
+  source: ListingSource;
+  intent: ListingIntent;
+  attachments?: any;
+  title?: string;
+  created_at: Date;
+  updated_at: Date;
+  external_id?: string;
+  safety_score?: number;
+}
+
+// Data transfer object for creating a listing
+export interface ListingCreateDTO {
+  price: string;
+  price_negotiable?: boolean;
+  property_type: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  location: string;
+  available_from: string;
+  available_until: string;
+  utilities_included?: boolean;
+  parking?: boolean;
+  gender_preference?: string;
+  post_time: string;
+  post_url: string;
+  image_url: string[];
+  description?: string;
+  contact_info?: string;
+  security_deposit?: string;
+  user_name?: string;
+  source?: ListingSource;
+  intent?: ListingIntent;
+  attachments?: any;
+  title?: string;
+  external_id?: string;
+}
+
+// Data transfer object for updating a listing
+export interface ListingUpdateDTO {
+  price?: string;
+  price_negotiable?: boolean;
+  property_type?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  location?: string;
+  available_from?: string;
+  available_until?: string;
+  utilities_included?: boolean;
+  parking?: boolean;
+  gender_preference?: string;
+  image_url?: string[];
+  description?: string;
+  contact_info?: string;
+  security_deposit?: string;
+  user_name?: string;
+  safety_score?: number;
+}
+
+// Interface for filtering listings
+export interface ListingFilters {
+  price_min?: string;
+  price_max?: string;
+  property_type?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  location?: string;
+  available_from?: string;
+  available_until?: string;
+  utilities_included?: boolean;
+  parking?: boolean;
+  source?: ListingSource;
+  intent?: ListingIntent;
+}

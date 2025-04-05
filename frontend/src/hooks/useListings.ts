@@ -116,14 +116,16 @@ export default function useListings(): UseListingsReturn {
       console.log("Fetching fresh listings from API");
       const cacheControl = forceRefresh ? "no-cache" : "default";
 
-      const response = await fetch("/api/listings", {
+      // Updated API path to include version prefix
+      const response = await fetch("http://localhost:5000/api/v1/listings", {
         cache: cacheControl as RequestCache,
+        mode: 'cors', // Explicitly request CORS mode
+        credentials: 'omit', // Don't send cookies
+        headers: {
+          'Content-Type': 'application/json'
+        },
         next: { revalidate: forceRefresh ? 0 : CACHE_DURATION / 1000 },
       });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch listings: ${response.status}`);
-      }
 
       const data: Listing[] = await response.json();
 
