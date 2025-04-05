@@ -8,24 +8,20 @@
  * - Base path configuration for API versioning
  * - Health check and basic info endpoints
  */
-import { Router } from 'express';
-import listingRoutes from './listing.routes';
+import { Router } from "express";
+import listingRoutes from "./listing.routes";
 
 const router = Router();
 
-// API version prefix
-const API_VERSION = 'v1';
-
 // Register all route modules
-router.use(`/${API_VERSION}/listings`, listingRoutes);
+router.use(`/listings`, listingRoutes);
 
 // Default route for API information
-router.get('/', (req, res) => {
+router.get("/", (req, res) => {
   res.json({
-    name: 'Casava API',
-    version: API_VERSION,
-    documentation: '/api/docs',
-    status: 'available'
+    name: "Casava API",
+    documentation: "/api/docs",
+    status: "available",
   });
 });
 

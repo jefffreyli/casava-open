@@ -117,12 +117,12 @@ export default function useListings(): UseListingsReturn {
       const cacheControl = forceRefresh ? "no-cache" : "default";
 
       // Updated API path to include version prefix
-      const response = await fetch("http://localhost:5000/api/v1/listings", {
+      const response = await fetch("http://localhost:5000/listings", {
         cache: cacheControl as RequestCache,
-        mode: 'cors', // Explicitly request CORS mode
-        credentials: 'omit', // Don't send cookies
+        mode: "cors", // Explicitly request CORS mode
+        credentials: "omit", // Don't send cookies
         headers: {
-          'Content-Type': 'application/json'
+          "Content-Type": "application/json",
         },
         next: { revalidate: forceRefresh ? 0 : CACHE_DURATION / 1000 },
       });
