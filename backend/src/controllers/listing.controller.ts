@@ -17,6 +17,7 @@ import { NotFoundError, BadRequestError, ListingCreateDTO, ListingUpdateDTO } fr
 export const listingController = {
   // Get all listings with optional filtering
   async getAllListings(req: Request, res: Response, next: NextFunction) {
+    console.log('h');
     try {
       const filters = req.query;
       const listings = await listingService.findAll(filters);

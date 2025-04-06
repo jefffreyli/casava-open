@@ -117,7 +117,7 @@ export default function useListings(): UseListingsReturn {
       const cacheControl = forceRefresh ? "no-cache" : "default";
 
       // Updated API path to include version prefix
-      const response = await fetch("http://localhost:5000/listings", {
+      const response = await fetch("http://localhost:5000/api/listings", {
         cache: cacheControl as RequestCache,
         mode: "cors", // Explicitly request CORS mode
         credentials: "omit", // Don't send cookies
@@ -127,7 +127,8 @@ export default function useListings(): UseListingsReturn {
         next: { revalidate: forceRefresh ? 0 : CACHE_DURATION / 1000 },
       });
 
-      const data: Listing[] = await response.json();
+      const listingResponseData = await response.json();
+      const data: Listing[] = listingResponseData.data;
 
       // Set default intent for backward compatibility
       const processedData = data.map((listing: Listing) => {
