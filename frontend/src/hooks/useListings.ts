@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Listing, FilterValues, ListingIntent, ListingSource } from "@/types";
+import ScrapedListings from "@/lib/listings-data.json";
 
 interface UseListingsReturn {
   listings: Listing[];
@@ -25,6 +26,83 @@ interface CachedListingsData {
   timestamp: number;
   listings: Listing[];
 }
+
+interface CraigslistListing {
+  id: string;
+  url: string;
+  title: string;
+  datetime: string;
+  location: string;
+  category: string;
+  price: string;
+  label: string;
+  longitude?: string;
+  latitude?: string;
+  mapAccuracy?: string;
+  post: string;
+  notices: string[];
+  pics: string[];
+  amenities: string[];
+  bedrooms?: string;
+  bathrooms?: string;
+  space?: string;
+  availableFrom?: string;
+  rentPeriod?: string;
+  phoneNumbers: string[];
+  address?: {
+    postalCode?: string;
+    street?: string;
+    city?: string;
+    region?: string;
+    country?: string;
+  };
+}
+
+function convertCraigslistListings(craigslistListings: CraigslistListing[]): Listing[] {
+  console.log('parsing ' + craigslistListings.length + ' listings');
+  return craigslistListings.map((cl) => {
+    // Create a detailed address string if address components are available
+    let formattedLocation = cl.location;
+    if (cl.address) {
+      const addressParts = [
+        cl.address.street,
+        cl.address.city,
+        cl.address.region,
+        cl.address.postalCode,
+        cl.address.country
+      ].filter(Boolean); // Filter out undefined values
+      
+      if (addressParts.length > 0) {
+        formattedLocation = addressParts.join(", ");
+      }
+    }
+
+    return {
+      id: cl.id,
+      price: cl.price,
+      property_type: cl.category,
+      bedrooms:  cl.bedrooms ? parseInt(cl.bedrooms, 10) : undefined,
+      bathrooms:  cl.bathrooms ? parseFloat(cl.bathrooms) : undefined,
+      location: formattedLocation,
+      available_from: cl.availableFrom || cl.datetime,
+      available_until: "", // Not available in Craigslist data, set as empty
+      utilities_included: cl.amenities.some(a => 
+        a.toLowerCase().includes("utilities") && a.toLowerCase().includes("included")),
+      parking: cl.amenities.some(a => 
+        a.toLowerCase().includes("parking") || a.toLowerCase().includes("garage")),
+      post_time: cl.datetime,
+      post_url: cl.url,
+      image_url: cl.pics,
+      description: cl.post,
+      intent: ListingIntent.OFFERING, // Assume all Craigslist listings are offerings
+      source: ListingSource.CRAIGSLIST,
+      title: cl.title
+    };
+  });
+}
+
+const CRAIGSLIST_LISTINGS = convertCraigslistListings(ScrapedListings.craigslist);
+// console.log(CRAIGSLIST_LISTINGS);
 
 export default function useListings(): UseListingsReturn {
   const [listings, setListings] = useState<Listing[]>([]);
@@ -93,74 +171,88 @@ export default function useListings(): UseListingsReturn {
 
   // Fetch listings from API
   const fetchListings = async (forceRefresh = false): Promise<Listing[]> => {
-    setIsLoading(true);
-    setError(null);
 
-    try {
-      // Check cache first if not forcing refresh
-      if (!forceRefresh && isCacheValid()) {
-        console.log("Using cached listings");
-        const cachedListings = getFromCache();
-        if (cachedListings) {
-          // Make sure listings are sorted properly, even from cache
-          const sortedListings = sortListingsByDate(cachedListings);
-          processListingCounts(sortedListings);
-          setListings(sortedListings);
-          setFilteredListings(sortedListings);
-          setIsLoading(false);
-          return sortedListings;
-        }
-      }
+    // TEMPORARY CODE UNTIL CACHING SCRAPER IS ADDED
+    const sortedData = sortListingsByDate(CRAIGSLIST_LISTINGS);
 
-      // Cache is invalid or forceRefresh is true, fetch from API
-      console.log("Fetching fresh listings from API");
-      const cacheControl = forceRefresh ? "no-cache" : "default";
+    // Update listing counts
+    processListingCounts(sortedData);
 
-      // Updated API path to include version prefix
-      const response = await fetch("http://localhost:5000/api/listings", {
-        cache: cacheControl as RequestCache,
-        mode: "cors", // Explicitly request CORS mode
-        credentials: "omit", // Don't send cookies
-        headers: {
-          "Content-Type": "application/json",
-        },
-        next: { revalidate: forceRefresh ? 0 : CACHE_DURATION / 1000 },
-      });
+    // Save to cache and update state
+    saveToCache(sortedData);
+    setListings(sortedData);
+    setFilteredListings(sortedData);
+    setIsLoading(false);
+    return sortedData;
 
-      const listingResponseData = await response.json();
-      const data: Listing[] = listingResponseData.data;
+    // setIsLoading(true);
+    // setError(null);
 
-      // Set default intent for backward compatibility
-      const processedData = data.map((listing: Listing) => {
-        if (!listing.intent) {
-          // If intent isn't set, use property_type to make a good guess
-          if (listing.property_type.includes("Wanted")) {
-            return { ...listing, intent: ListingIntent.LOOKING };
-          } else {
-            return { ...listing, intent: ListingIntent.OFFERING };
-          }
-        }
-        return listing;
-      });
+    // try {
+    //   // Check cache first if not forcing refresh
+    //   if (!forceRefresh && isCacheValid()) {
+    //     console.log("Using cached listings");
+    //     const cachedListings = getFromCache();
+    //     if (cachedListings) {
+    //       // Make sure listings are sorted properly, even from cache
+    //       const sortedListings = sortListingsByDate(cachedListings);
+    //       processListingCounts(sortedListings);
+    //       setListings(sortedListings);
+    //       setFilteredListings(sortedListings);
+    //       setIsLoading(false);
+    //       return sortedListings;
+    //     }
+    //   }
 
-      // The API is already sorting by date, but ensure it's sorted here as well
-      const sortedData = sortListingsByDate(processedData);
+    //   // Cache is invalid or forceRefresh is true, fetch from API
+    //   console.log("Fetching fresh listings from API");
+    //   const cacheControl = forceRefresh ? "no-cache" : "default";
 
-      // Update listing counts
-      processListingCounts(sortedData);
+    //   // Updated API path to include version prefix
+    //   const response = await fetch("http://localhost:5000/api/listings", {
+    //     cache: cacheControl as RequestCache,
+    //     mode: "cors", // Explicitly request CORS mode
+    //     credentials: "omit", // Don't send cookies
+    //     headers: {
+    //       "Content-Type": "application/json",
+    //     },
+    //     next: { revalidate: forceRefresh ? 0 : CACHE_DURATION / 1000 },
+    //   });
 
-      // Save to cache and update state
-      saveToCache(sortedData);
-      setListings(sortedData);
-      setFilteredListings(sortedData);
-      return sortedData;
-    } catch (err) {
-      console.error("Error fetching listings:", err);
-      setError("Failed to load listings. Please try again later.");
-      return [];
-    } finally {
-      setIsLoading(false);
-    }
+    //   const listingResponseData = await response.json();
+    //   const data: Listing[] = listingResponseData.data;
+
+    //   // Set default intent for backward compatibility
+    //   const processedData = data.map((listing: Listing) => {
+    //     if (!listing.intent) {
+    //       // If intent isn't set, use property_type to make a good guess
+    //       if (listing.property_type.includes("Wanted")) {
+    //         return { ...listing, intent: ListingIntent.LOOKING };
+    //       } else {
+    //         return { ...listing, intent: ListingIntent.OFFERING };
+    //       }
+    //     }
+    //     return listing;
+    //   });
+
+    //   // The API is already sorting by date, but ensure it's sorted here as well
+    //   const sortedData = sortListingsByDate(processedData);
+
+    //   // Update listing counts
+    //   processListingCounts(sortedData);
+
+    //   // Save to cache and update state
+    //   saveToCache(sortedData);
+    //   setListings(sortedData);
+    //   setFilteredListings(sortedData);
+    //   return sortedData;
+    // } catch (err) {
+    //   console.error("Error fetching listings:", err);
+    //   setError("Failed to load listings. Please try again later.");
+    //   return [];
+    // } finally {
+    //   setIsLoading(false);
+    // }
   };
 
   // Process and set listing counts by source
