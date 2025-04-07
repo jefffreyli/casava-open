@@ -117,3 +117,80 @@ export interface ListingFilters {
   source?: ListingSource;
   intent?: ListingIntent;
 }
+
+export interface FacebookListing extends Listing {
+  source: ListingSource.FACEBOOK;
+}
+
+// Type for Craigslist-specific listings
+export interface CraigslistListing extends Listing {
+  source: ListingSource.CRAIGSLIST;
+  title: string; // Craigslist listings always have a title
+}
+
+// Original Facebook API response format
+export interface FacebookPost {
+  facebookUrl: string;
+  id: string;
+  feedbackId: string;
+  user: {
+    id: string;
+    name: string;
+    profileUrl?: string;
+    profilePic?: string;
+  };
+  date: string;
+  time?: string;
+  url: string;
+  text: string;
+  attachments?: Array<{
+    __typename?: string;
+    photo_image?: {
+      uri: string;
+      height: number;
+      width: number;
+    };
+    url?: string;
+    id?: string;
+    thumbnail?: string;
+    image?: {
+      uri: string;
+      height: number;
+      width: number;
+    };
+  }>;
+  likesCount?: number;
+  commentsCount?: number;
+}
+
+// Craigslist API response format
+export interface CraigslistPost {
+  id: string;
+  url: string;
+  title: string;
+  datetime: string;
+  location: string;
+  category: string;
+  price: string;
+  label: string;
+  longitude?: string;
+  latitude?: string;
+  mapAccuracy?: string;
+  post: string;
+  notices?: string[];
+  pics?: string[];
+  amenities?: string[];
+  bedrooms?: string;
+  bathrooms?: string;
+  space?: string;
+  availableFrom?: string;
+  rentPeriod?: string;
+  phoneNumbers?: string[];
+  address?: {
+    postalCode: string;
+    street: string;
+    city: string;
+    region: string;
+    country: string;
+  };
+}
