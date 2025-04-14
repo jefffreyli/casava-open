@@ -1,6 +1,8 @@
-import { Router, Request, Response } from "express";
+import { Router } from "express";
+import type { RequestHandler } from "express";
 import { z } from "zod";
-import prisma from "../config/database";
+import sheets from "../config/google-sheets";
+import logger from "../utils/logger";
 
 const router = Router();
 
@@ -10,36 +12,56 @@ const waitlistSchema = z.object({
   email: z.string().email("Invalid email address"),
 });
 
-router.post("/", async (req: Request, res: Response) => {
+const waitlistHandler: RequestHandler = async (req, res, next) => {
+  logger.info("Received waitlist request", {
+    method: req.method,
+    path: req.path,
+    body: req.body,
+  });
+
   try {
     const { firstName, lastName, email } = waitlistSchema.parse(req.body);
-
-    // Check if email already exists
-    const existingUser = await prisma.waitlist.findUnique({
-      where: { email },
+    logger.info("Processing waitlist submission", {
+      firstName,
+      lastName,
+      email,
     });
 
-    if (existingUser) {
-      return res.status(400).json({ error: "Email already registered" });
+    // Save to Google Sheets
+    const spreadsheetId = process.env.GOOGLE_SHEETS_ID;
+    const range = "Sheet1!A:D";
+
+    if (!spreadsheetId) {
+      logger.error("GOOGLE_SHEETS_ID is not set");
+      throw new Error("Google Sheets configuration is missing");
     }
 
-    // Insert new waitlist entry
-    await prisma.waitlist.create({
-      data: {
-        firstName,
-        lastName,
-        email,
+    logger.info("Appending to Google Sheets", { spreadsheetId, range });
+
+    await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range,
+      valueInputOption: "RAW",
+      requestBody: {
+        values: [[new Date().toISOString(), firstName, lastName, email]],
       },
     });
 
-    res.status(201).json({ message: "Successfully joined waitlist" });
+    logger.info("Successfully saved to Google Sheets");
+    res.status(201).json({
+      message: "Successfully joined waitlist",
+      data: { firstName, lastName, email },
+    });
   } catch (error) {
+    logger.error("Error in waitlist submission", { error });
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors[0].message });
+      res.status(400).json({ error: error.errors[0].message });
+      return;
     }
-    console.error("Error processing waitlist submission:", error);
     res.status(500).json({ error: "Internal server error" });
   }
-});
+};
+
+router.post("/", waitlistHandler);
 
 export default router;
