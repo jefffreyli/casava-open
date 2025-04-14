@@ -4,8 +4,6 @@ import { z } from 'zod';
 
 // Define validation schema
 const waitlistSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
 });
 
@@ -37,7 +35,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     
     // Validate form data
-    const { firstName, lastName, email } = waitlistSchema.parse(body);
+    const { email } = waitlistSchema.parse(body);
     
     // Initialize Google Sheets API
     const auth = getGoogleAuth();
@@ -52,7 +50,7 @@ export async function POST(request: NextRequest) {
       range,
       valueInputOption: 'RAW',
       requestBody: {
-        values: [[new Date().toISOString(), firstName, lastName, email]],
+        values: [[new Date().toISOString(), email]],
       },
     });
     
