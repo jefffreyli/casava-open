@@ -31,13 +31,15 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps) {
     setError(null);
 
     try {
-      const response = await fetch("/api/waitlist", {
+      const response = await fetch("http://localhost:3001/api/waitlist", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(formData),
       });
+
+      console.log("Response:", response);
 
       if (!response.ok) {
         const data = await response.json();
