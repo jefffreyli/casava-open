@@ -37,7 +37,7 @@ export default function Home() {
   const [showComparison, setShowComparison] = useState<boolean>(false);
 
   useEffect(() => {
-    redirect("/"); // TODO: Uncomment during development
+    // redirect("/"); // TODO: Uncomment during development
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
     };

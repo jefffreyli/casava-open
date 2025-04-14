@@ -11,6 +11,7 @@ import {
   ArrowsOut,
 } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
+import TrustedByOrganizations from "./TrustedByOrganizations";
 
 // Custom Video Player Component
 const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
@@ -174,6 +175,8 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
 
 const LandingPage = () => {
   const [email, setEmail] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -187,7 +190,7 @@ const LandingPage = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, firstName, lastName }),
       });
 
       if (!response.ok) {
@@ -203,38 +206,9 @@ const LandingPage = () => {
     }
   };
 
-  // Updated trusted organizations with different categories
-  const trustedOrganizations = {
-    companies: [
-      { name: "Meta", logoPath: "/logos/companies/meta.svg" },
-      { name: "Amazon", logoPath: "/logos/companies/amazon.svg" },
-      { name: "Palantir", logoPath: "/logos/companies/palantir.svg" },
-      { name: "Roblox", logoPath: "/logos/companies/roblox.svg" },
-    ],
-    schools: [
-      { name: "UC Berkeley", logoPath: "/logos/colleges/berkeley.svg" },
-      {
-        name: "Carnegie Mellon University",
-        logoPath: "/logos/colleges/cmu.svg",
-      },
-      {
-        name: "Massachusetts Institute of Technology",
-        logoPath: "/logos/colleges/mit.svg",
-      },
-      { name: "Rutgers University", logoPath: "/logos/colleges/rutgers.svg" },
-    ],
-    medicalFacilities: [
-      { name: "Mayo Clinic", badge: "MC" },
-      { name: "Cleveland Clinic", badge: "CC" },
-      { name: "Johns Hopkins Hospital", badge: "JHH" },
-      { name: "Massachusetts General Hospital", badge: "MGH" },
-      { name: "NYU Langone Health", badge: "NYU" },
-    ],
-  };
-
   return (
-    <div className="min-h-screen w-full flex flex-col bg-primary/5 overflow-hidden">
-      <div className="flex-grow flex items-center justify-center">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center flex-grow bg-primary/5 overflow-hidden">
+      <div className="flex flex-grow items-center justify-center">
         <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 px-4 py-6">
           {/* Left side - Form (narrower) */}
           <div className="lg:col-span-5 flex flex-col justify-center">
@@ -262,29 +236,43 @@ const LandingPage = () => {
             </div>
 
             {!isSuccess ? (
-              <form onSubmit={handleSubmit} className="w-full">
-                <div className="bg-primary rounded-xl p-3 flex flex-col md:flex-row gap-3">
-                  <div className="flex-grow">
-                    <label
-                      htmlFor="email"
-                      className="block text-white text-xs uppercase font-medium mb-1"
-                    >
-                      Email address
-                    </label>
+              <form onSubmit={handleSubmit} className="w-full max-w-md">
+                <div className="bg-primary rounded-xl p-2.5 flex flex-col gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="First name"
+                        className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Last name"
+                        className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
                     <input
                       type="email"
-                      id="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="someone@gmail.com"
-                      className="w-full p-2.5 bg-white rounded-lg focus:outline-none"
+                      placeholder="Email address"
+                      className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
                       required
                     />
                   </div>
-
                   <motion.button
                     type="submit"
-                    className="bg-white text-primary font-bold py-2.5 px-4 rounded-lg uppercase whitespace-nowrap self-end"
+                    className="w-full bg-white text-primary font-bold py-2 px-4 rounded-lg uppercase whitespace-nowrap text-sm"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     disabled={isSubmitting}
@@ -308,51 +296,6 @@ const LandingPage = () => {
                 </p>
               </motion.div>
             )}
-
-            {/* Trusted by organizations section */}
-            <div className="mt-8">
-              <div className="space-y-4">
-                {/* Companies */}
-                <div>
-                  <p className="text-xs text-gray-400 mb-2">
-                    Trusted by interns
-                  </p>
-                  <div className="flex flex-wrap">
-                    {trustedOrganizations.companies.map((company, index) => (
-                      <div
-                        key={index}
-                        className="h-10 w-20 flex items-center justify-center"
-                      >
-                        <img
-                          src={company.logoPath}
-                          alt={company.name}
-                          className="h-full object-contain"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Schools */}
-                <div>
-                  <p className="text-xs text-gray-400 mb-2">and students at</p>
-                  <div className="flex flex-wrap">
-                    {trustedOrganizations.schools.map((school, index) => (
-                      <div
-                        key={index}
-                        className="h-10 w-20 flex items-center justify-center"
-                      >
-                        <img
-                          src={school.logoPath}
-                          alt={school.name}
-                          className="h-full object-contain"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right side - Video (larger) */}
@@ -369,6 +312,8 @@ const LandingPage = () => {
           </motion.div>
         </div>
       </div>
+
+      <TrustedByOrganizations />
 
       {/* Footer with copyright and LinkedIn */}
       <div className="w-full py-3 px-4">
