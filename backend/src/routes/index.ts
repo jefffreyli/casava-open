@@ -10,11 +10,13 @@
  */
 import { Router } from "express";
 import listingRoutes from "./listing.routes";
+import waitlistRoutes from "./waitlist";
 
 const router = Router();
 
 // Register all route modules
 router.use(`/listings`, listingRoutes);
+router.use(`/waitlist`, waitlistRoutes);
 
 // Default route for API information
 router.get("/", (req, res) => {

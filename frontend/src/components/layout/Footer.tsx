@@ -22,7 +22,7 @@ export function Footer() {
   ];
 
   return (
-    <footer className="w-full border-t border-gray-200 mt-12 bg-white py-8">
+    <footer className="w-full border-t border-gray-200 mt-12 py-8">
       <div className="max-w-7xl mx-auto px-4">
         {/* Top section with logo and newsletter */}
         <div className="flex flex-col md:flex-row justify-between items-center mb-8">
