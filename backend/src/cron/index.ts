@@ -5,7 +5,7 @@ import { fetchService } from '../services/fetch.service';
     location: "seattle",
     searchTerm: "sublet",
     category: "hhh",
-    maxListings: 35,
+    maxListings: 5,
     searchDistance: 6.1,
   });
 })();

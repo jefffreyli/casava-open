@@ -17,6 +17,7 @@
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "@types/node": "^22.14.0",
+    "craigslist-automation": "^0.0.9",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "mongoose": "^8.13.2",
