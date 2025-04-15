@@ -179,6 +179,7 @@ const LandingPage = () => {
   const [lastName, setLastName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [step, setStep] = useState(1);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -200,9 +201,14 @@ const LandingPage = () => {
       setIsSuccess(true);
     } catch (error) {
       console.error("Error joining waitlist:", error);
-      // You might want to show an error message to the user here
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleNext = () => {
+    if (firstName && lastName) {
+      setStep(2);
     }
   };
 
@@ -238,47 +244,56 @@ const LandingPage = () => {
             {!isSuccess ? (
               <form onSubmit={handleSubmit} className="w-full max-w-md">
                 <div className="bg-primary rounded-xl p-2.5 flex flex-col gap-2.5">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
+                  {step === 1 ? (
+                    <div className="flex gap-2.5">
+                      <div className="flex-grow flex gap-2.5">
+                        <input
+                          type="text"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          placeholder="First name"
+                          className="w-2/3 p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          required
+                        />
+                        <input
+                          type="text"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          placeholder="Last name"
+                          className="w-1/3 p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          required
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="bg-white text-primary font-bold py-2 px-4 rounded-lg uppercase whitespace-nowrap text-sm"
+                        disabled={!firstName || !lastName}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2.5">
                       <input
-                        type="text"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="First name"
-                        className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email address"
+                        className="flex-grow p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
                         required
                       />
+                      <motion.button
+                        type="submit"
+                        className="bg-white text-primary font-bold py-2 px-4 rounded-lg uppercase whitespace-nowrap text-sm"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? "Processing..." : "Get Early Access"}
+                      </motion.button>
                     </div>
-                    <div>
-                      <input
-                        type="text"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Last name"
-                        className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email address"
-                      className="w-full p-2 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      required
-                    />
-                  </div>
-                  <motion.button
-                    type="submit"
-                    className="w-full bg-white text-primary font-bold py-2 px-4 rounded-lg uppercase whitespace-nowrap text-sm"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Processing..." : "Get Early Access"}
-                  </motion.button>
+                  )}
                 </div>
               </form>
             ) : (
