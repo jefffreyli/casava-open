@@ -1,10 +1,23 @@
 import puppeteer from 'puppeteer';
 import { prisma } from '../../utils/prisma';
 import { ListingSource } from '../../types';
+import { z } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import ollama from 'ollama';
 
 interface listingResult {
     id: string;
     url: string;
+}
+
+interface ScrapedListing {
+    id: string;
+    url: string;
+    description: string;
+    title: string;
+    price: string;
+    images: string[];
+    attributes: string[];
 }
 
 const searchCraigslist = async ({ location, maxListings }: { location: string; maxListings: number }) => {
@@ -124,7 +137,7 @@ const filterListings = async (searchedListings: listingResult[], location: strin
     return newListings;
 };
 
-const scrapeListing = async(listing: listingResult) => {
+const scrapeListing = async(listing: listingResult): Promise<ScrapedListing> => {
     try {
         // Launch a headless browser
         const browser = await puppeteer.launch({
@@ -145,16 +158,23 @@ const scrapeListing = async(listing: listingResult) => {
         await page.goto(listing.url, { waitUntil: 'networkidle2' });
         
         // Extract the listings from the page
-        const listingDetails = await page.evaluate(() => {
-            const listingBody = document.querySelectorAll('#postingbody');
-            const listingDescription = Array.from(listingBody).map((body) => body.textContent?.trim()).join('').replace('QR Code Link to This Post\n            \n        \n', '');
+        const listingDetails = await page.evaluate((listing: listingResult) => {
+            // Convert NodeListOf to array explicitly for TypeScript
+            const listingBodyElements: NodeListOf<Element> = document.querySelectorAll('#postingbody');
+            const listingBodyArray: Element[] = Array.from(listingBodyElements);
+            const description = listingBodyArray.map((body) => body.textContent?.trim()).join('').replace('QR Code Link to This Post\n            \n        \n', '');
             
-            const listingTitle = document.querySelector('#titletextonly')?.textContent?.trim() || '';
+            const title = document.querySelector('#titletextonly')?.textContent?.trim() || '';
             const price = document.querySelector('.price')?.textContent?.trim() || '';
-            return { listingDescription, listingTitle, price };
-        });
+            
+            const thumbElements = document.querySelectorAll('.thumb');
+            const images = thumbElements ? Array.from(thumbElements).map(img => img.getAttribute('href') || '') : [];
 
-        console.log(listingDetails);
+            const importantElements = document.querySelectorAll('.important');
+            const attributes = importantElements ? Array.from(importantElements).map(imp => imp.textContent?.trim() || '') : [];
+
+            return { id: listing.id, url: listing.url, description, title, price, images, attributes };
+        }, listing);
         
         // Close the browser
         await browser.close();
@@ -164,11 +184,46 @@ const scrapeListing = async(listing: listingResult) => {
         console.error('Error scraping Craigslist with puppeteer:', error);
         throw error;
     }
-    // return listing;
+}
+
+const ParsedListingSchema = z.object({
+    id: z.string(),
+    price: z.string(),
+    price_negotiable: z.boolean().optional(),
+    property_type: z.string(),
+    bedrooms: z.number().optional(),
+    bathrooms: z.number().optional(),
+    available_from: z.string().date(),
+    available_until: z.string().date(),
+    utilities_included: z.boolean().optional(),
+    parking: z.boolean().optional(),
+    gender_preference: z.enum(['N/A', 'Male', 'Female']),
+    security_deposit: z.string().optional(),
+    description: z.string(),
+    square_feet: z.number().optional()
+});
+
+const parseListing = async (listing: ScrapedListing) => {
+
+    console.log(new Date().toISOString().split('T')[0]);
+    const response = await ollama.chat({
+        model: 'gemma3:1b',
+        messages: [
+            { role: 'system', content: `You are a filter system for Craigslist listings that parses description and listing detail data into a structured JSON object. "BR" represents Bedrooms and "Ba" represents bathrooms. Today's date is ${new Date().toISOString().split('T')[0]}. Be realistic with the dates and if it is not specified just put today's date for both fields "available_from" and "available_until". Try to use inferences from the description and attributes to fill in missing fields. IF YOU ARE NOT COMPLETELY SURE ON A FIELD, DO NOT FILL IT IN.` },
+            { role: 'user', content: `Title: ${listing.title}\nPrice: ${listing.price}\nDescription: ${listing.description}\nAttributes: ${listing.attributes.join(', ')}` },
+        ],
+        format: zodToJsonSchema(ParsedListingSchema),
+    });
+
+    const parsedListing = ParsedListingSchema.parse(JSON.parse(response.message.content));
+    console.log(parsedListing);
+
+    return listing;
 }
 
 export default {
     searchCraigslist,
     filterListings,
-    scrapeListing
+    scrapeListing,
+    parseListing
 }

@@ -10,10 +10,12 @@ import CraigslistService from '../services/craigslist';
 // - save parsed data to DB
 
 (async () => {
-  await CraigslistService.scrapeListing({
+  const listingDetails = await CraigslistService.scrapeListing({
     id: '',
-    url: 'https://seattle.craigslist.org/est/sub/d/bellevue-private-bedroom-in-remodeled/7839012973.html'
+    url: 'https://seattle.craigslist.org/est/sub/d/woodinville-furnished-room-for-rent/7842122423.html'
   });
+  console.log(listingDetails);
+  await CraigslistService.parseListing(listingDetails);
   // Scrape Seattle listings
   // await fetchService.scrapeCraigslist({
   //   location: "seattle",
