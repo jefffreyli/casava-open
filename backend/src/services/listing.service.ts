@@ -10,9 +10,9 @@
  * - updateListing: Update existing listing
  * - deleteListing: Remove listing
  */
-import { prisma } from '../utils/prisma';
-import { ListingCreateDTO, ListingUpdateDTO } from '../types';
-import logger from '../utils/logger';
+import { prisma } from "../utils/prisma";
+import { ListingCreateDTO, ListingUpdateDTO } from "../types";
+import logger from "../utils/logger";
 
 export const listingService = {
   /**
@@ -64,7 +64,7 @@ export const listingService = {
       }
 
       if (location) {
-        where.location = { contains: location, mode: 'insensitive' };
+        where.location = { contains: location, mode: "insensitive" };
       }
 
       if (available_from) {
@@ -92,13 +92,13 @@ export const listingService = {
       const listings = await prisma.listing.findMany({
         where,
         orderBy: {
-          created_at: 'desc'
+          created_at: "desc",
         },
       });
 
       return listings;
     } catch (error) {
-      logger.error('Error finding listings:', error);
+      logger.error("Error finding listings:", error);
       throw error;
     }
   },
@@ -109,7 +109,7 @@ export const listingService = {
   async findById(id: string) {
     try {
       const listing = await prisma.listing.findUnique({
-        where: { id }
+        where: { id },
       });
 
       return listing;
@@ -125,12 +125,12 @@ export const listingService = {
   async create(data: ListingCreateDTO) {
     try {
       const listing = await prisma.listing.create({
-        data
+        data,
       });
 
       return listing;
     } catch (error) {
-      logger.error('Error creating listing:', error);
+      logger.error("Error creating listing:", error);
       throw error;
     }
   },
@@ -142,7 +142,7 @@ export const listingService = {
     try {
       const listing = await prisma.listing.update({
         where: { id },
-        data
+        data,
       });
 
       return listing;
@@ -158,7 +158,7 @@ export const listingService = {
   async delete(id: string) {
     try {
       const listing = await prisma.listing.delete({
-        where: { id }
+        where: { id },
       });
 
       return listing;
@@ -166,5 +166,5 @@ export const listingService = {
       logger.error(`Error deleting listing with ID ${id}:`, error);
       throw error;
     }
-  }
+  },
 };

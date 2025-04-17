@@ -65,12 +65,3 @@ model Source {
   city        String
   last_scrape DateTime?
 }
-
-model Waitlist {
-  id        Int      @id @default(autoincrement())
-  firstName String
-  lastName  String
-  email     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
