@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import CurrentSolutions from "./CurrentSolutions";
+import SectionHeading from "./SectionHeading";
 
 const TheProblem = () => {
   const existingSolutions = [
@@ -59,13 +60,10 @@ const TheProblem = () => {
         viewport={{ once: true }}
         className="text-center"
       >
-        <h2 className="text-3xl font-bold text-gray-900 mb-6">
-          Finding a sublet is like having another class
-        </h2>
-        <p className="text-xl text-gray-600 mb-12 max-w-3xl mx-auto">
-          The sublet search process is completely decentralized, forcing you to
-          piece together information from multiple sources
-        </p>
+        <SectionHeading
+          title="Finding a sublet is like having an extra class"
+          description="The sublet search process is completely decentralized, forcing you to piece together information from multiple sources"
+        />
 
         {/* Problems Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -73,7 +71,7 @@ const TheProblem = () => {
             <motion.div
               key={index}
               whileHover={{ scale: 1.02 }}
-              className="bg-gray-50 p-6 rounded-xl"
+              className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300"
             >
               <div className="text-4xl font-bold text-primary mb-4">
                 {problem.stat}
@@ -83,8 +81,6 @@ const TheProblem = () => {
             </motion.div>
           ))}
         </div>
-
-        
       </motion.div>
     </div>
   );

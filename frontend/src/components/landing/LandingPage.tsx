@@ -101,7 +101,7 @@ const LandingPage = () => {
         <TheProduct />
       </section>
 
-      <Comparison/>
+      <Comparison />
 
       {/* Waitlist Section */}
       <section className="h-screen w-full flex items-center justify-center">

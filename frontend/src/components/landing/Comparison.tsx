@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { CheckCircle, XCircle } from "@phosphor-icons/react/dist/ssr";
+import SectionHeading from "./SectionHeading";
 
 interface Feature {
   name: string;
@@ -30,10 +31,6 @@ const features: Feature[] = [
     description: "Consistent listing format for easy comparison",
   },
   {
-    name: "Direct messaging",
-    description: "Communicate with hosts directly in the platform",
-  },
-  {
     name: "Price transparency",
     description: "Clear pricing with no hidden fees",
   },
@@ -47,7 +44,6 @@ const platforms: Platform[] = [
       "Unified search experience": false,
       "Scam protection": false,
       "Standardized format": false,
-      "Direct messaging": true,
       "Price transparency": false,
     },
   },
@@ -58,7 +54,6 @@ const platforms: Platform[] = [
       "Unified search experience": false,
       "Scam protection": false,
       "Standardized format": false,
-      "Direct messaging": true,
       "Price transparency": true,
     },
   },
@@ -69,7 +64,6 @@ const platforms: Platform[] = [
       "Unified search experience": false,
       "Scam protection": true,
       "Standardized format": true,
-      "Direct messaging": true,
       "Price transparency": false,
     },
   },
@@ -80,7 +74,6 @@ const platforms: Platform[] = [
       "Unified search experience": true,
       "Scam protection": true,
       "Standardized format": true,
-      "Direct messaging": true,
       "Price transparency": true,
     },
   },
@@ -89,6 +82,10 @@ const platforms: Platform[] = [
 const Comparison = () => {
   return (
     <div className="w-full">
+      <SectionHeading
+        title="Casava is a better way to find sublets"
+        description="See how Casava compares to existing platforms"
+      />
       <div className="max-w-7xl mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -101,7 +98,7 @@ const Comparison = () => {
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg">
               {/* Table Header */}
               <div className="grid grid-cols-[1.5fr_repeat(4,1fr)] border-b border-gray-200 bg-gray-50">
-                <div className="p-6">
+                <div className="p-4">
                   <h3 className="text-lg font-semibold text-gray-900">
                     Features
                   </h3>
@@ -109,7 +106,7 @@ const Comparison = () => {
                 {platforms.map((platform) => (
                   <div
                     key={platform.name}
-                    className={`p-6 ${
+                    className={`p-4 ${
                       platform.name === "Casava" ? "bg-primary/5" : ""
                     }`}
                   >
@@ -127,7 +124,7 @@ const Comparison = () => {
                     key={feature.name}
                     className="grid grid-cols-[1.5fr_repeat(4,1fr)] hover:bg-gray-50"
                   >
-                    <div className="p-6">
+                    <div className="p-4">
                       <div className="flex flex-col">
                         <span className="font-medium text-gray-900">
                           {feature.name}
@@ -140,18 +137,18 @@ const Comparison = () => {
                     {platforms.map((platform) => (
                       <div
                         key={`${platform.name}-${feature.name}`}
-                        className={`p-6 flex items-center justify-center ${
+                        className={`p-4 flex items-center justify-center ${
                           platform.name === "Casava" ? "bg-primary/5" : ""
                         }`}
                       >
                         {platform.features[feature.name] ? (
                           <CheckCircle
-                            className="text-primary w-6 h-6"
+                            className="text-green-500 w-5 h-5"
                             weight="fill"
                           />
                         ) : (
                           <XCircle
-                            className="text-gray-300 w-6 h-6"
+                            className="text-red-500 w-5 h-5"
                             weight="fill"
                           />
                         )}
