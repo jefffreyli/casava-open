@@ -2,7 +2,13 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
-import { X, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Heart,
+} from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
@@ -10,9 +16,17 @@ interface ListingModalProps {
   listing: Listing;
   isOpen: boolean;
   onClose: () => void;
+  isFavorite: boolean;
+  onFavoriteToggle: (value: boolean) => void;
 }
 
-export function ListingModal({ listing, isOpen, onClose }: ListingModalProps) {
+export function ListingModal({
+  listing,
+  isOpen,
+  onClose,
+  isFavorite,
+  onFavoriteToggle,
+}: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
 
@@ -83,6 +97,11 @@ export function ListingModal({ listing, isOpen, onClose }: ListingModalProps) {
     }
   };
 
+  const handleFavoriteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onFavoriteToggle(!isFavorite);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[95vw] lg:max-w-[85vw] max-h-[90vh] p-0 overflow-y-auto">
@@ -91,6 +110,8 @@ export function ListingModal({ listing, isOpen, onClose }: ListingModalProps) {
           <div className="w-[40%] h-full bg-gray-100 overflow-hidden">
             {/* Main large image */}
             <div className="relative w-full pt-[75%]">
+              
+
               {images.length > 0 ? (
                 <Image
                   src={images[currentImageIndex]}
@@ -182,6 +203,21 @@ export function ListingModal({ listing, isOpen, onClose }: ListingModalProps) {
                 </h2>
                 <p className="text-lg text-gray-500">{listing.location}</p>
               </div>
+
+              {/* Favorite heart icon */}
+              <button
+                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors duration-200 mr-4"
+                onClick={handleFavoriteClick}
+                aria-label={
+                  isFavorite ? "Remove from favorites" : "Add to favorites"
+                }
+              >
+                <Heart
+                  className={`h-5 w-5 ${
+                    isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"
+                  }`}
+                />
+              </button>
             </div>
 
             <div className="space-y-8">

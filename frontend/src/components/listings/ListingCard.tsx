@@ -7,7 +7,7 @@ import {
   truncateText,
   calculateRelativeTime,
 } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import {
   FacebookLogo,
   Info,
@@ -53,6 +53,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
   const { isSelected, toggle } = useComparisonStore();
 
   const getFirstName = (fullName: string | undefined): string => {
@@ -273,6 +274,11 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     <FacebookLogo size={14} weight="fill" />
   );
 
+  const handleFavoriteClick = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent opening modal when clicking heart
+    setIsFavorite(!isFavorite);
+  };
+
   return (
     <>
       <div
@@ -285,6 +291,21 @@ export function ListingCard({ listing, position }: ListingCardProps) {
         >
           {/* Image container with fixed height */}
           <div className="relative w-full h-48 bg-gray-100">
+            {/* Favorite heart icon */}
+            <button
+              className="absolute top-2 right-2 z-20 bg-white/30 backdrop-blur-sm hover:bg-white/50 p-1 rounded-full transition-colors duration-200"
+              onClick={handleFavoriteClick}
+              aria-label={
+                isFavorite ? "Remove from favorites" : "Add to favorites"
+              }
+            >
+              <Heart
+                className={`h-4 w-4 ${
+                  isFavorite ? "fill-red-500 text-red-500" : "text-white"
+                } drop-shadow-sm`}
+              />
+            </button>
+
             {images.length > 0 ? (
               <>
                 <Image
@@ -365,9 +386,9 @@ export function ListingCard({ listing, position }: ListingCardProps) {
               </span>
             </div>
 
-            {/* Intent badge - top right */}
+            {/* Intent badge - top right (moved to account for favorite button) */}
             {isLookingForHousing && (
-              <div className="absolute top-2 right-2 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+              <div className="absolute top-2 right-12 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
                 Housing Wanted
               </div>
             )}
@@ -467,6 +488,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
         listing={listing}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        isFavorite={isFavorite}
+        onFavoriteToggle={setIsFavorite}
       />
     </>
   );
