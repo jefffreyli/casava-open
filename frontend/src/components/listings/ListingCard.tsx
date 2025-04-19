@@ -18,20 +18,14 @@ import { AnimatedPanel } from "./AnimatedPanel";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import CompareButton from "../ui/compare-button";
 import useComparisonStore from "@/hooks/useComparisonStore";
+import { ListingModal } from "./ListingModal";
 
 interface ListingCardProps {
   listing: Listing;
-  expandedId: string | null;
-  onToggleExpand: (id: string) => void;
   position: "left" | "middle" | "right";
 }
 
-export function ListingCard({
-  listing,
-  expandedId,
-  onToggleExpand,
-  position,
-}: ListingCardProps) {
+export function ListingCard({ listing, position }: ListingCardProps) {
   const {
     id,
     price,
@@ -58,7 +52,7 @@ export function ListingCard({
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
-  const isExpanded = expandedId === id;
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const { isSelected, toggle } = useComparisonStore();
 
   const getFirstName = (fullName: string | undefined): string => {
@@ -231,31 +225,6 @@ export function ListingCard({
     return "Parking info unavailable";
   };
 
-  const handleToggleExpand = () => {
-    onToggleExpand(id);
-  };
-
-  const nextImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (images.length > 1) {
-      setCurrentImageIndex((prevIndex) =>
-        prevIndex === images.length - 1 ? 0 : prevIndex + 1
-      );
-    }
-  };
-
-  const prevImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (images.length > 1) {
-      setCurrentImageIndex((prevIndex) =>
-        prevIndex === 0 ? images.length - 1 : prevIndex - 1
-      );
-    }
-  };
-
-  // Determine which side the panel should expand from based on position
-  const panelDirection = position === "right" ? "left" : "right";
-
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
 
@@ -305,209 +274,201 @@ export function ListingCard({
   );
 
   return (
-    <div className="relative border border-2 duration-200 ease-in-out hover:border-primary rounded-xl ">
-      {/* Card itself stays the same whether expanded or not */}
+    <>
       <div
-        className={`${cardStyle} rounded-xl overflow-hidden transition-all duration-300 h-full flex flex-col`}
+        className="relative border border-2 duration-200 ease-in-out hover:border-primary rounded-xl cursor-pointer"
+        onClick={() => setIsModalOpen(true)}
       >
-        {/* Image container with fixed height */}
-        <div className="relative w-full h-48 bg-gray-100">
-          {images.length > 0 ? (
-            <>
-              <Image
-                src={images[currentImageIndex]}
-                alt={property_type || "Property listing"}
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 600px) 50vw, 28vw"
-                className="object-cover"
-                priority={true}
-                unoptimized={true}
-                onError={(e) => {
-                  // Handle image load errors
-                  const target = e.target as HTMLImageElement;
-                  target.onerror = null;
-                  target.src = "https://placehold.co/600x400?text=No+Image";
-                  console.error(
-                    "Image load error for:",
-                    images[currentImageIndex]
-                  );
-                }}
-              />
-              {/* Image carousel controls - only show if multiple images */}
-              {images.length > 1 && (
-                <div className="absolute inset-0">
-                  {/* Navigation arrows */}
-                  <div className="absolute inset-0 flex items-center justify-between px-2 z-10">
-                    <Button
-                      onClick={prevImage}
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      onClick={nextImage}
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
+        {/* Card itself stays the same whether expanded or not */}
+        <div
+          className={`${cardStyle} rounded-xl overflow-hidden transition-all duration-300 h-full flex flex-col`}
+        >
+          {/* Image container with fixed height */}
+          <div className="relative w-full h-48 bg-gray-100">
+            {images.length > 0 ? (
+              <>
+                <Image
+                  src={images[currentImageIndex]}
+                  alt={property_type || "Property listing"}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 600px) 50vw, 28vw"
+                  className="object-cover"
+                  priority={true}
+                  unoptimized={true}
+                  onError={(e) => {
+                    // Handle image load errors
+                    const target = e.target as HTMLImageElement;
+                    target.onerror = null;
+                    target.src = "https://placehold.co/600x400?text=No+Image";
+                    console.error(
+                      "Image load error for:",
+                      images[currentImageIndex]
+                    );
+                  }}
+                />
+                {/* Image carousel controls - only show if multiple images */}
+                {images.length > 1 && (
+                  <div className="absolute inset-0">
+                    {/* Navigation arrows */}
+                    <div className="absolute inset-0 flex items-center justify-between px-2 z-10">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    {/* Image indicators */}
+                    <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10">
+                      {images.map((_, index) => (
+                        <span
+                          key={index}
+                          className={`h-2 w-2 rounded-full ${
+                            index === currentImageIndex
+                              ? "bg-white shadow-sm"
+                              : "bg-white/50"
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
-
-                  {/* Image indicators */}
-                  <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10">
-                    {images.map((_, index) => (
-                      <span
-                        key={index}
-                        className={`h-2 w-2 rounded-full ${
-                          index === currentImageIndex
-                            ? "bg-white shadow-sm"
-                            : "bg-white/50"
-                        }`}
-                      />
-                    ))}
+                )}
+              </>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-gray-200">
+                {isLookingForHousing ? (
+                  <div className="text-center p-4">
+                    <MagnifyingGlass className="h-8 w-8 mx-auto mb-2 text-blue-400" />
+                    <span className="text-gray-600">Housing Wanted</span>
                   </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-gray-200">
-              {isLookingForHousing ? (
-                <div className="text-center p-4">
-                  <MagnifyingGlass className="h-8 w-8 mx-auto mb-2 text-blue-400" />
-                  <span className="text-gray-600">Housing Wanted</span>
-                </div>
-              ) : (
-                <span className="text-gray-400">No image available</span>
-              )}
-            </div>
-          )}
-
-          {/* Source badge - top left */}
-          <div className="absolute top-2 left-2">
-            <span
-              className={`${sourceBadgeStyle} px-2 py-1 rounded-full text-xs font-bold`}
-            >
-              {isFromCraigslist ? "Craigslist" : "Facebook"}
-            </span>
-          </div>
-
-          {/* Intent badge - top right */}
-          {isLookingForHousing && (
-            <div className="absolute top-2 right-2 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
-              Housing Wanted
-            </div>
-          )}
-        </div>
-
-        {/* Content section */}
-        <div className="p-4 flex-grow flex flex-col">
-          {/* Price and time ago */}
-          <div className="flex items-center justify-between text-gray-600 text-sm mb-1">
-            <span className={priceStyle}>{formattedPrice}</span>
-            <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-              {timeAgo}
-            </span>
-          </div>
-
-          {/* Title - customized based on intent */}
-          <h3 className="text-lg font-bold text-gray-900 mb-1">{titleText}</h3>
-
-          {/* Location */}
-          <div className="text-gray-500 text-sm mb-2">{displayLocation}</div>
-
-          {/* Available dates */}
-          <div className="text-gray-500 text-sm mb-3">
-            <span className="font-medium">
-              {isLookingForHousing ? "Needed" : "Available"}:
-            </span>{" "}
-            {formatDate(available_from)} to {formatDate(available_until)}
-          </div>
-
-          {/* Truncated description */}
-          {description && (
-            <p className="text-gray-600 text-sm mb-3">
-              {truncateText(description, 120)}
-            </p>
-          )}
-
-          {/* Utilities included and parking info */}
-          {!isLookingForHousing &&
-            (utilities_included !== undefined || parking !== undefined) && (
-              <div className="text-gray-600 text-sm mb-3">
-                {utilities_included !== undefined && (
-                  <span>{getUtilitiesText()}</span>
+                ) : (
+                  <span className="text-gray-400">No image available</span>
                 )}
-                {utilities_included !== undefined && parking !== undefined && (
-                  <span> • </span>
-                )}
-                {parking !== undefined && <span>{getParkingText()}</span>}
               </div>
             )}
 
-          {/* Special preferences for those looking */}
-          {isLookingForHousing && (
-            <div className="flex flex-wrap gap-1 mb-3">
-              {gender_preference && gender_preference !== "Not specified" && (
-                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                  {gender_preference}
-                </span>
-              )}
-              {utilities_included && (
-                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                  Utilities Preferred
-                </span>
-              )}
-              {parking && (
-                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                  Parking Needed
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Bottom section with badge and toggle button */}
-          <div className="mt-auto">
-            <div className="flex justify-between flex-col items-start space-y-2">
-              <div className="flex items-center gap-2 justify-between w-full">
-                <CompareButton
-                  listing={listing}
-                  isSelected={isSelected(listing.id)}
-                  onToggle={toggle}
-                  className="text-xs"
-                />
-
-                <Button
-                  onClick={handleToggleExpand}
-                  variant="outline"
-                  size="icon"
-                  className="rounded-full h-8 w-8 duration-200 flex items-center justify-center border border-gray-200"
-                >
-                  <Info className="h-4 w-4 text-gray-600" />
-                </Button>
-              </div>
-              <div
-                className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
+            {/* Source badge - top left */}
+            <div className="absolute top-2 left-2">
+              <span
+                className={`${sourceBadgeStyle} px-2 py-1 rounded-full text-xs font-bold`}
               >
-                {badgeIcon}
-                <span>{badgeText}</span>
+                {isFromCraigslist ? "Craigslist" : "Facebook"}
+              </span>
+            </div>
+
+            {/* Intent badge - top right */}
+            {isLookingForHousing && (
+              <div className="absolute top-2 right-2 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+                Housing Wanted
+              </div>
+            )}
+          </div>
+
+          {/* Content section */}
+          <div className="p-4 flex-grow flex flex-col">
+            {/* Price and time ago */}
+            <div className="flex items-center justify-between text-gray-600 text-sm mb-1">
+              <span className={priceStyle}>{formattedPrice}</span>
+              <span className="text-xs bg-gray-100 px-2 py-1 rounded">
+                {timeAgo}
+              </span>
+            </div>
+
+            {/* Title - customized based on intent */}
+            <h3 className="text-lg font-bold text-gray-900 mb-1">
+              {titleText}
+            </h3>
+
+            {/* Location */}
+            <div className="text-gray-500 text-sm mb-2">{displayLocation}</div>
+
+            {/* Available dates */}
+            <div className="text-gray-500 text-sm mb-3">
+              <span className="font-medium">
+                {isLookingForHousing ? "Needed" : "Available"}:
+              </span>{" "}
+              {formatDate(available_from)} to {formatDate(available_until)}
+            </div>
+
+            {/* Truncated description */}
+            {description && (
+              <p className="text-gray-600 text-sm mb-3">
+                {truncateText(description, 120)}
+              </p>
+            )}
+
+            {/* Utilities included and parking info */}
+            {!isLookingForHousing &&
+              (utilities_included !== undefined || parking !== undefined) && (
+                <div className="text-gray-600 text-sm mb-3">
+                  {utilities_included !== undefined && (
+                    <span>{getUtilitiesText()}</span>
+                  )}
+                  {utilities_included !== undefined &&
+                    parking !== undefined && <span> • </span>}
+                  {parking !== undefined && <span>{getParkingText()}</span>}
+                </div>
+              )}
+
+            {/* Special preferences for those looking */}
+            {isLookingForHousing && (
+              <div className="flex flex-wrap gap-1 mb-3">
+                {gender_preference && gender_preference !== "Not specified" && (
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    {gender_preference}
+                  </span>
+                )}
+                {utilities_included && (
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    Utilities Preferred
+                  </span>
+                )}
+                {parking && (
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    Parking Needed
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Bottom section with badge and toggle button */}
+            <div className="mt-auto">
+              <div className="flex justify-between flex-col items-start space-y-2">
+                <div className="flex items-center gap-2 justify-between w-full">
+                  <CompareButton
+                    listing={listing}
+                    isSelected={isSelected(listing.id)}
+                    onToggle={toggle}
+                    className="text-xs"
+                  />
+                </div>
+                <div
+                  className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
+                >
+                  {badgeIcon}
+                  <span>{badgeText}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Expandable panel that slides in from the side */}
-      {isExpanded && (
-        <AnimatedPanel
-          listing={listing}
-          onClose={handleToggleExpand}
-          direction={panelDirection}
-        />
-      )}
-    </div>
+      <ListingModal
+        listing={listing}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      />
+    </>
   );
 }
 
