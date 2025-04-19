@@ -1,5 +1,6 @@
-import React from "react";
+import React, { SVGProps } from "react";
 import { motion } from "framer-motion";
+import SectionHeading from "./SectionHeading";
 
 const platforms = [
   {
@@ -49,56 +50,52 @@ const platforms = [
 const CurrentSolutions = () => {
   return (
     <div className="w-full">
+      <SectionHeading
+        title="Current Options Fall Short"
+        description="Existing platforms weren't designed with sublet-seekers in mind"
+      />
       <div className="max-w-7xl mx-auto px-4">
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          viewport={{ once: true }}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {platforms.map((platform, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300"
-              >
-                <div className="flex items-center mb-6">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                    {platform.icon}
-                  </div>
-                  <h4 className="ml-4 text-xl font-semibold text-gray-900">
-                    {platform.name}
-                  </h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {platforms.map((platform, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              viewport={{ once: true }}
+              className="bg-white rounded-md p-6 border border-gray-200"
+            >
+              <div className="flex items-center mb-4">
+                <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
+                  {platform.icon}
                 </div>
-                <ul className="space-y-3">
-                  {platform.issues.map((issue, i) => (
-                    <li key={i} className="flex items-center text-gray-600">
-                      <svg
-                        className="w-5 h-5 mr-3 text-red-500"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                      {issue}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
+                <h4 className="ml-3 text-lg font-semibold text-gray-900">
+                  {platform.name}
+                </h4>
+              </div>
+              <ul className="space-y-2">
+                {platform.issues.map((issue, i) => (
+                  <li key={i} className="flex items-center text-gray-600">
+                    <svg
+                      className="w-4 h-4 mr-2 text-red-500 flex-shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                    <span>{issue}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </div>
   );

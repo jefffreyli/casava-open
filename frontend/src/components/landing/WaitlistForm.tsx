@@ -3,11 +3,8 @@ import { motion } from "framer-motion";
 
 const WaitlistForm = () => {
   const [email, setEmail] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [step, setStep] = useState(1);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -19,7 +16,7 @@ const WaitlistForm = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, firstName, lastName }),
+        body: JSON.stringify({ email }),
       });
 
       if (!response.ok) {
@@ -31,12 +28,6 @@ const WaitlistForm = () => {
       console.error("Error joining waitlist:", error);
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleNext = () => {
-    if (firstName && lastName) {
-      setStep(2);
     }
   };
 
@@ -60,66 +51,33 @@ const WaitlistForm = () => {
 
       {!isSuccess ? (
         <form onSubmit={handleSubmit} className="w-full">
-          <div className="bg-white rounded-2xl p-6 shadow-lg">
-            {step === 1 ? (
-              <div className="flex gap-4">
-                <div className="flex-grow flex gap-4">
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="First name"
-                    className="w-2/3 p-3 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    required
-                  />
-                  <input
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Last name"
-                    className="w-1/3 p-3 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    required
-                  />
-                </div>
-                <motion.button
-                  type="button"
-                  onClick={handleNext}
-                  className="bg-primary text-white font-bold py-3 px-6 rounded-xl uppercase whitespace-nowrap text-sm"
-                  disabled={!firstName || !lastName}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  Next
-                </motion.button>
-              </div>
-            ) : (
-              <div className="flex gap-4">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
-                  className="flex-grow p-3 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  required
-                />
-                <motion.button
-                  type="submit"
-                  className="bg-primary text-white font-bold py-3 px-6 rounded-xl uppercase whitespace-nowrap text-sm"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? "Processing..." : "Get Early Access"}
-                </motion.button>
-              </div>
-            )}
+          <div className="bg-white rounded-md p-6 border border-gray-200">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address"
+                className="flex-grow p-3 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                required
+              />
+              <motion.button
+                type="submit"
+                className="bg-primary text-white font-bold py-3 px-6 rounded-md uppercase whitespace-nowrap text-sm"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Processing..." : "Get Early Access"}
+              </motion.button>
+            </div>
           </div>
         </form>
       ) : (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="p-6 bg-green-50 rounded-2xl border border-green-100 text-center"
+          className="p-6 bg-green-50 rounded-md border border-green-100 text-center"
         >
           <h3 className="text-xl font-semibold text-green-700 mb-2">
             Thanks for joining!

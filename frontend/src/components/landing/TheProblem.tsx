@@ -1,29 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
-import Image from "next/image";
-import CurrentSolutions from "./CurrentSolutions";
 import SectionHeading from "./SectionHeading";
 
 const TheProblem = () => {
-  const existingSolutions = [
-    {
-      logo: "/airbnb-logo.png",
-      name: "Airbnb",
-      limitation:
-        "Typically used for vacation stays, AirBnB focuses on very short-term housing",
-    },
-    {
-      logo: "/zillow-logo.png",
-      name: "Zillow",
-      limitation: "Focused on long-term leases and home buying",
-    },
-    {
-      logo: "/facebook-marketplace-logo.png",
-      name: "Facebook Marketplace",
-      limitation: "Scams are prominent and posts aren't all in the same format",
-    },
-  ];
-
   const problems = [
     {
       title: "Fragmented Search",
@@ -58,7 +37,6 @@ const TheProblem = () => {
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         viewport={{ once: true }}
-        className="text-center"
       >
         <SectionHeading
           title="Finding a sublet is like having an extra class"
@@ -66,17 +44,17 @@ const TheProblem = () => {
         />
 
         {/* Problems Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {problems.map((problem, index) => (
             <motion.div
               key={index}
-              whileHover={{ scale: 1.02 }}
-              className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300"
+              whileHover={{ translateY: -5 }}
+              className="bg-white rounded-md p-6 border border-gray-200"
             >
-              <div className="text-4xl font-bold text-primary mb-4">
+              <div className="text-4xl font-bold text-primary mb-3">
                 {problem.stat}
               </div>
-              <h3 className="text-xl font-semibold mb-3">{problem.title}</h3>
+              <h3 className="text-xl font-semibold mb-2">{problem.title}</h3>
               <p className="text-gray-600">{problem.description}</p>
             </motion.div>
           ))}

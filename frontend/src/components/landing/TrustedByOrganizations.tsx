@@ -11,65 +11,62 @@ const trustedOrganizations = {
   ],
   schools: [
     { name: "UC Berkeley", logoPath: "/logos/colleges/berkeley.svg" },
-    {
-      name: "Carnegie Mellon University",
-      logoPath: "/logos/colleges/cmu.svg",
-    },
-    {
-      name: "Massachusetts Institute of Technology",
-      logoPath: "/logos/colleges/mit.svg",
-    },
-    { name: "Rutgers University", logoPath: "/logos/colleges/rutgers.svg" },
+    { name: "Carnegie Mellon", logoPath: "/logos/colleges/cmu.svg" },
+    { name: "MIT", logoPath: "/logos/colleges/mit.svg" },
+    { name: "Rutgers", logoPath: "/logos/colleges/rutgers.svg" },
   ],
 };
 
 const TrustedByOrganizations = () => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 0.9 }}
       transition={{ duration: 0.5 }}
-      viewport={{ once: true }}
       className="w-full"
     >
-      <div className="flex flex-col space-y-6">
+      <div className="flex flex-col space-y-3">
         {/* Companies */}
         <div className="flex flex-col">
-          <p className="text-sm text-gray-500 mb-2">Trusted by interns</p>
-          <div className="flex flex-wrap gap-8">
-            {trustedOrganizations.companies.map((company, index) => (
-              <motion.div
-                key={index}
-                whileHover={{ scale: 1.05 }}
-                className="h-10 w-20 flex items-center justify-center"
-              >
-                <img
-                  src={company.logoPath}
-                  alt={company.name}
-                  className="h-full object-contain grayscale hover:grayscale-0 transition-all duration-300"
-                />
-              </motion.div>
-            ))}
+          <p className="text-xs text-gray-500 mb-1">Trusted by interns at</p>
+          <div className="flex items-center">
+            <div className="flex flex-wrap gap-3">
+              {trustedOrganizations.companies.map((company, index) => (
+                <div
+                  key={index}
+                  className="h-6 w-12 flex items-center justify-center"
+                >
+                  <img
+                    src={company.logoPath}
+                    alt={company.name}
+                    className="h-full object-contain grayscale opacity-70"
+                  />
+                </div>
+              ))}
+              <span className="text-xs text-gray-400 font-medium ml-1">+6</span>
+            </div>
           </div>
         </div>
 
         {/* Schools */}
         <div className="flex flex-col">
-          <p className="text-sm text-gray-500 mb-2">and students at</p>
-          <div className="flex flex-wrap gap-8">
-            {trustedOrganizations.schools.map((school, index) => (
-              <motion.div
-                key={index}
-                whileHover={{ scale: 1.05 }}
-                className="h-10 w-20 flex items-center justify-center"
-              >
-                <img
-                  src={school.logoPath}
-                  alt={school.name}
-                  className="h-full object-contain grayscale hover:grayscale-0 transition-all duration-300"
-                />
-              </motion.div>
-            ))}
+          <p className="text-xs text-gray-500 mb-1">and students from</p>
+          <div className="flex items-center">
+            <div className="flex flex-wrap gap-3">
+              {trustedOrganizations.schools.map((school, index) => (
+                <div
+                  key={index}
+                  className="h-6 w-12 flex items-center justify-center"
+                >
+                  <img
+                    src={school.logoPath}
+                    alt={school.name}
+                    className="h-full object-contain grayscale opacity-70"
+                  />
+                </div>
+              ))}
+              <span className="text-xs text-gray-400 font-medium ml-1">+15</span>
+            </div>
           </div>
         </div>
       </div>

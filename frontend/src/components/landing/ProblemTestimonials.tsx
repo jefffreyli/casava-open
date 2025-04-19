@@ -31,13 +31,12 @@ const testimonials = [
 
 const ProblemTestimonials = () => {
   return (
-    <div className="w-full py-16">
+    <div className="w-full">
       <SectionHeading
         title="Real Stories from Sublet Seekers"
         description="Hear from others who've experienced the challenges of finding temporary housing"
       />
       <div className="max-w-7xl mx-auto px-4">
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {testimonials.map((testimonial, index) => (
             <motion.div
@@ -48,16 +47,14 @@ const ProblemTestimonials = () => {
               viewport={{ once: true }}
               className="relative"
             >
-              <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300">
-                <div className="absolute -left-3 -top-3">
-                  <span className="text-primary text-7xl font-serif">"</span>
-                </div>
+              <div className="bg-white rounded-md p-6 border border-gray-200">
+                <div className="absolute -left-2 -top-2 text-primary text-5xl font-serif">"</div>
                 <div className="relative">
-                  <p className="text-gray-700 text-lg leading-relaxed mb-6 pl-6">
+                  <p className="text-gray-700 text-lg leading-relaxed mb-6 pl-4">
                     {testimonial.quote}
                   </p>
                   <div className="flex items-center">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <div className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center">
                       <span className="text-primary font-semibold">
                         {testimonial.author[0]}
                       </span>
