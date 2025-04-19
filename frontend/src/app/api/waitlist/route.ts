@@ -1,4 +1,4 @@
-// Next.js API route handler for /api/waitlist
+// src/app/api/waitlist/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -34,22 +34,44 @@ const getGoogleAuth = () => {
   });
 };
 
+async function validateRequest(req: NextRequest) {
+  // Simple protection without authentication
+  // 1. Check if the request is coming from your domain (basic CSRF protection)
+  const origin = req.headers.get("origin");
+  const referer = req.headers.get("referer");
+  
+  // For the waitlist, we'll just do basic checks without full auth
+  const allowedOrigins = [
+    "http://localhost:3000"
+  ];
+  
+  // Only validate origin when it's present (allows direct API calls during development)
+  if (origin && !allowedOrigins.some(allowed => origin.startsWith(allowed))) {
+    return { valid: false, reason: "Unauthorized origin" };
+  }
+  
+  return { valid: true };
+}
+
 export async function POST(request: NextRequest) {
+  // Basic request validation - simpler for waitlist API
+  const validation = await validateRequest(request);
+  if (!validation.valid) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: validation.reason || "Unauthorized request",
+      },
+      { status: 403 }
+    );
+  }
+  
   try {
-    // Parse request body
     const body = await request.json();
-
-    // Validate form data
     const { email, firstName, lastName } = waitlistSchema.parse(body);
-
-    // Initialize Google Sheets API
     const auth = getGoogleAuth();
     const sheets = google.sheets({ version: "v4", auth });
-
-    // Define the range
     const range = "Sheet1!A:D";
-
-    // Append the data to Google Sheets
     await sheets.spreadsheets.values.append({
       spreadsheetId: GOOGLE_SHEETS_ID,
       range,
