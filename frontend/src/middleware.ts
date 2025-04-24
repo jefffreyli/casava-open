@@ -5,7 +5,7 @@ export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === "/") {
     return NextResponse.next();
   }
-  
+
   // Handle API routes - since we don't have auth yet, allow API access
   // but in the future, we'd add authentication checks here, or preferably in the node backend
   if (request.nextUrl.pathname.startsWith("/api")) {
@@ -13,7 +13,7 @@ export function middleware(request: NextRequest) {
     // add authentication checks here later when you implement auth
     return NextResponse.next();
   }
-  
+
   // For all public assets and Next.js internal routes, allow access
   if (
     request.nextUrl.pathname.startsWith("/_next") ||
@@ -22,9 +22,13 @@ export function middleware(request: NextRequest) {
   ) {
     return NextResponse.next();
   }
-  
+
   // Redirect all other routes to the homepage
-  return NextResponse.redirect(new URL("/", request.url));
+  let protectPages = false;
+  if (protectPages) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+  return NextResponse.next();
 }
 
 export const config = {
