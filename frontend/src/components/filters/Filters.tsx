@@ -7,7 +7,7 @@ import { PriceFilter } from "./PriceFilter";
 import { DateFilter } from "./DateFilter";
 import { RoomFilter } from "./RoomFilter";
 import { KeywordFilter } from "./KeywordFilters";
-import { FilterValues, City, ListingIntent } from "@/types";
+import { FilterValues, City } from "@/types";
 
 interface FiltersProps {
   onFilterChange: (filters: FilterValues) => void;
@@ -54,12 +54,6 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
   const handleKeywordChange = (keywords: string) => {
     setFilters((prev) => ({ ...prev, keywords }));
     updateFilterCount({ ...filters, keywords });
-  };
-
-  // New handler for intent filter
-  const handleIntentChange = (intent: ListingIntent | undefined) => {
-    setFilters((prev) => ({ ...prev, intent }));
-    updateFilterCount({ ...filters, intent });
   };
 
   const updateFilterCount = (newFilters: FilterValues) => {

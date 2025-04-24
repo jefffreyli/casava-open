@@ -13,7 +13,7 @@ interface ComparisonStore {
 }
 
 // Create a singleton store object to persist across component renders
-let store: {
+const store: {
   listeners: Set<(selectedListings: Listing[]) => void>;
   selectedListings: Listing[];
 } = {

@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useComparisonStore from "@/hooks/useComparisonStore";
@@ -88,7 +89,7 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
       {/* Thumbnail */}
       <div className="h-10 w-10 bg-gray-100 rounded overflow-hidden flex-shrink-0 mr-2">
         {Array.isArray(listing.image_url) && listing.image_url.length > 0 ? (
-          <img
+          <Image
             src={listing.image_url[0]}
             alt={listing.property_type}
             className="h-full w-full object-cover"

@@ -48,7 +48,7 @@ const ProblemTestimonials = () => {
               className="relative"
             >
               <div className="bg-white rounded-md p-6 border border-gray-200">
-                <div className="absolute -left-2 -top-2 text-primary text-5xl font-serif">"</div>
+                <div className="absolute -left-2 -top-2 text-primary text-5xl font-serif">&quot;</div>
                 <div className="relative">
                   <p className="text-gray-700 text-lg leading-relaxed mb-6 pl-4">
                     {testimonial.quote}

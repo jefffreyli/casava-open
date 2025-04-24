@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Listing, FilterValues, ListingIntent, ListingSource } from "@/types";
 import ScrapedListings from "@/lib/listings-data.json";
 
@@ -20,7 +20,6 @@ interface UseListingsReturn {
 
 // CACHING LOGIC HERE
 const LISTINGS_CACHE_KEY = "casava-listings-cache";
-const CACHE_DURATION = 6 * 60 * 60 * 100000; // 6 hours in milliseconds
 
 interface CachedListingsData {
   timestamp: number;
@@ -108,7 +107,7 @@ export default function useListings(): UseListingsReturn {
   const [listings, setListings] = useState<Listing[]>([]);
   const [filteredListings, setFilteredListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
   const [lastFetchTime, setLastFetchTime] = useState<number>(0);
   const [facebookCount, setFacebookCount] = useState<number>(0);
   const [craigslistCount, setCraigslistCount] = useState<number>(0);
@@ -121,21 +120,6 @@ export default function useListings(): UseListingsReturn {
       const dateB = new Date(b.post_time).getTime();
       return dateB - dateA; // Descending order (newest first)
     });
-  };
-
-  // Check if cache is still valid
-  const isCacheValid = () => {
-    try {
-      const cachedData = localStorage.getItem(LISTINGS_CACHE_KEY);
-      console.log(cachedData);
-      if (!cachedData) return false;
-
-      const { timestamp } = JSON.parse(cachedData) as CachedListingsData;
-      return Date.now() - timestamp < CACHE_DURATION;
-    } catch (e) {
-      console.error("Error checking cache validity:", e);
-      return false;
-    }
   };
 
   // Save listings to cache
@@ -152,25 +136,8 @@ export default function useListings(): UseListingsReturn {
     }
   };
 
-  // Get listings from cache
-  const getFromCache = (): Listing[] | null => {
-    try {
-      const cachedData = localStorage.getItem(LISTINGS_CACHE_KEY);
-      if (!cachedData) return null;
-
-      const { listings, timestamp } = JSON.parse(
-        cachedData
-      ) as CachedListingsData;
-      setLastFetchTime(timestamp);
-      return listings;
-    } catch (e) {
-      console.error("Error getting from cache:", e);
-      return null;
-    }
-  };
-
   // Fetch listings from API
-  const fetchListings = async (forceRefresh = false): Promise<Listing[]> => {
+  const fetchListings = useCallback(async (): Promise<Listing[]> => {
 
     // TEMPORARY CODE UNTIL CACHING SCRAPER IS ADDED
     const sortedData = sortListingsByDate(CRAIGSLIST_LISTINGS);
@@ -253,7 +220,7 @@ export default function useListings(): UseListingsReturn {
     // } finally {
     //   setIsLoading(false);
     // }
-  };
+  }, []);
 
   // Process and set listing counts by source
   const processListingCounts = (listingsData: Listing[]) => {
@@ -399,7 +366,7 @@ export default function useListings(): UseListingsReturn {
   // Initial fetch of listings
   useEffect(() => {
     fetchListings();
-  }, []);
+  }, [fetchListings]);
 
   return {
     listings,

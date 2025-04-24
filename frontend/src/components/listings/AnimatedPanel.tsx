@@ -14,7 +14,7 @@ import {
   Globe,
 } from "lucide-react";
 import { FacebookLogo } from "@phosphor-icons/react/dist/ssr";
-import { formatDate, calculateRelativeTime } from "@/lib/utils";
+import { calculateRelativeTime } from "@/lib/utils";
 
 interface AnimatedPanelProps {
   listing: Listing;
@@ -28,7 +28,6 @@ export function AnimatedPanel({
   direction,
 }: AnimatedPanelProps) {
   const {
-    id,
     price,
     price_negotiable,
     location,
@@ -38,7 +37,6 @@ export function AnimatedPanel({
     property_type,
     bedrooms,
     bathrooms,
-    gender_preference,
     utilities_included,
     parking,
     post_time,

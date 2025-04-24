@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion } from "framer-motion";
 import {
-  LinkedinLogo,
   Play,
   Pause,
   SpeakerHigh,
@@ -20,7 +18,6 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -89,10 +86,8 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
             `Error attempting to enable fullscreen: ${err.message}`
           );
         });
-        setIsFullscreen(true);
       } else {
         document.exitFullscreen();
-        setIsFullscreen(false);
       }
     }
   };
