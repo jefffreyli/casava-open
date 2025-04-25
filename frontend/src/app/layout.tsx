@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { SessionProvider } from "next-auth/react";
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
