@@ -274,12 +274,6 @@ export default function Onboarding() {
   const router = useRouter();
   const { data: session, update } = useSession();
 
-  // Redirect if not authenticated
-  if (!session) {
-    router.push("/signin");
-    return null;
-  }
-
   // Event handlers
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
