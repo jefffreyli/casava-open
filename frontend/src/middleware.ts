@@ -24,7 +24,7 @@ export function middleware(request: NextRequest) {
   }
 
   // Redirect all other routes to the homepage
-  let protectPages = false;
+  const protectPages = false;
   if (protectPages) {
     return NextResponse.redirect(new URL("/", request.url));
   }

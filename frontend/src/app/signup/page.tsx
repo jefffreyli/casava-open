@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
+import Image from "next/image";
 
 export default function SignUp() {
   const [isLoading, setIsLoading] = useState(false);
@@ -55,10 +56,12 @@ export default function SignUp() {
               onClick={() => handleSignUp("google")}
               disabled={isLoading}
             >
-              <img
-                src="https://www.google.com/favicon.ico"
+              <Image
+                src="/logo.png"
                 alt="Google"
-                className="w-5 h-5 mr-2"
+                width={20}
+                height={20}
+                className="mr-2"
               />
               Sign up with Google
             </Button>
