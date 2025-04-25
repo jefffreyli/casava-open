@@ -17,19 +17,11 @@ export default function SignUp() {
     setIsLoading(true);
 
     try {
-      let result;
-      if (provider === "google") {
-        result = await signIn("google", { redirect: false });
-      } else if (provider === "facebook") {
-        result = await signIn("facebook", { redirect: false });
-      }
+      await signIn(provider, { callbackUrl: "/explore" });
 
-      if (result?.error) {
-        toast("Authentication failed. Please try again.");
-      } else if (result?.ok) {
-        router.push("/explore");
-      }
+      console.log("Sign-in initiated");
     } catch (error) {
+      console.error("Sign-in error:", error);
       toast("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
