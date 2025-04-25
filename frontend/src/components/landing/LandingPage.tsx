@@ -112,7 +112,7 @@ const LandingPage = () => {
               transition={{ duration: 0.5 }}
             >
               <h1 className="text-3xl lg:text-4xl font-bold mb-3 text-gray-800">
-                Finding sublets shouldn&apos;`t be harder than a 4 hour super-day.
+                Finding sublets shouldn&apos;t be harder than a 4 hour super-day.
               </h1>
               <p className="text-base lg:text-lg text-gray-600 mb-6">
                 The search engine for sublets. Find your temporary home in one

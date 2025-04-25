@@ -22,7 +22,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={ibmPlexSans.className}>
-      <body>{children}</body>
+      <body className={`${ibmPlexSans.variable} font-sans`}>
+        <SessionProvider>{children}</SessionProvider>
+      </body>
     </html>
   );
 }
