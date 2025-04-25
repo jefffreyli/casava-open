@@ -40,6 +40,8 @@ const TrustedByOrganizations = () => {
                   <Image
                     src={company.logoPath}
                     alt={company.name}
+                    width={48}
+                    height={24}
                     className="h-full object-contain grayscale opacity-70"
                   />
                 </div>
@@ -62,11 +64,15 @@ const TrustedByOrganizations = () => {
                   <Image
                     src={school.logoPath}
                     alt={school.name}
+                    width={48}
+                    height={24}
                     className="h-full object-contain grayscale opacity-70"
                   />
                 </div>
               ))}
-              <span className="text-xs text-gray-400 font-medium ml-1">+15</span>
+              <span className="text-xs text-gray-400 font-medium ml-1">
+                +15
+              </span>
             </div>
           </div>
         </div>

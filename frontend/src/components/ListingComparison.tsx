@@ -4,12 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/lib/utils";
 import { Listing, ListingSource } from "@/types";
 import Image from "next/image";
-import {
-  X,
-  Check,
-  ArrowLeft,
-  Share2
-} from "lucide-react";
+import { X, Check, ArrowLeft, Share2 } from "lucide-react";
 import useListings from "@/hooks/useListings";
 import { PlusCircle } from "@phosphor-icons/react/dist/ssr";
 import useComparisonStore from "@/hooks/useComparisonStore";
@@ -374,6 +369,8 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
                       <Image
                         src={listing.image_url[0]}
                         alt={listing.property_type}
+                        width={400}
+                        height={300}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -545,6 +542,8 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
                         <Image
                           src={listing.image_url[0]}
                           alt={listing.property_type}
+                          width={144}
+                          height={96}
                           className="w-full h-full object-cover"
                         />
                       ) : (

@@ -27,56 +27,59 @@ const LandingPage = () => {
 
   const getGradient = () => {
     if (!isClient) return "";
-    
-    const scrollProgress = Math.min(1, scrollPosition / (window.innerHeight * 4));
-    
+
+    const scrollProgress = Math.min(
+      1,
+      scrollPosition / (window.innerHeight * 4)
+    );
+
     const startColor = `rgba(221, 77, 0, ${0.03 + scrollProgress * 0.07})`;
     const endColor = `rgba(221, 77, 0, ${0.06 + scrollProgress * 0.1})`;
-    
+
     return `linear-gradient(to bottom, ${startColor}, ${endColor})`;
   };
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    
+
     if (!email) {
       setError("Please enter your email address");
       return;
     }
-    
+
     try {
       setIsSubmitting(true);
       setError("");
-      
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
+
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           email,
           firstName: "Waitlist", // Default value since we're not collecting first name
-          lastName: "User"       // Default value since we're not collecting last name
+          lastName: "User", // Default value since we're not collecting last name
         }),
       });
-      
+
       const data = await response.json();
-      
+
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to join waitlist');
+        throw new Error(data.error || "Failed to join waitlist");
       }
-      
+
       // Success! Show animation
       setIsSuccess(true);
-      
+
       // Reset form after 5 seconds
       setTimeout(() => {
         setIsSuccess(false);
         setEmail("");
       }, 5000);
-      
     } catch (err: unknown) {
-      const error = err instanceof Error ? err.message : 'An unknown error occurred';
+      const error =
+        err instanceof Error ? err.message : "An unknown error occurred";
       setError(error);
     } finally {
       setIsSubmitting(false);
@@ -84,8 +87,8 @@ const LandingPage = () => {
   };
 
   return (
-    <div 
-      className="w-full h-screen overflow-hidden flex flex-col" 
+    <div
+      className="w-full h-screen overflow-hidden flex flex-col"
       style={{ background: getGradient() }}
     >
       <div className="flex-grow flex items-center justify-center px-4">
@@ -96,6 +99,8 @@ const LandingPage = () => {
               <Image
                 src="/casava.svg"
                 alt="Casava"
+                width={120}
+                height={24}
                 className="h-6"
                 onError={(e) => {
                   const img = e.target as HTMLImageElement;
@@ -105,14 +110,15 @@ const LandingPage = () => {
                 }}
               />
             </div>
-            
+
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
               <h1 className="text-3xl lg:text-4xl font-bold mb-3 text-gray-800">
-                Finding sublets shouldn&apos;t be harder than a 4 hour super-day.
+                Finding sublets shouldn&apos;t be harder than a 4 hour
+                super-day.
               </h1>
               <p className="text-base lg:text-lg text-gray-600 mb-6">
                 The search engine for sublets. Find your temporary home in one
@@ -121,7 +127,7 @@ const LandingPage = () => {
             </motion.div>
 
             {/* join waitlist form */}
-            <motion.div 
+            <motion.div
               className="w-full mb-6"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -138,8 +144,12 @@ const LandingPage = () => {
                     className="bg-green-50 border border-green-100 rounded-md p-6 text-center"
                   >
                     <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-                    <h3 className="text-lg font-medium text-green-800 mb-1">Thank you for joining!</h3>
-                    <p className="text-green-600">We&apos;`ll keep you updated on our launch.</p>
+                    <h3 className="text-lg font-medium text-green-800 mb-1">
+                      Thank you for joining!
+                    </h3>
+                    <p className="text-green-600">
+                      We&apos;`ll keep you updated on our launch.
+                    </p>
                   </motion.div>
                 ) : (
                   <motion.form
@@ -170,13 +180,13 @@ const LandingPage = () => {
                   </motion.form>
                 )}
               </AnimatePresence>
-              
+
               {error && !isSuccess && (
                 <p className="text-red-500 text-sm mt-2">{error}</p>
               )}
             </motion.div>
-            
-            <motion.div 
+
+            <motion.div
               className="mt-auto"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

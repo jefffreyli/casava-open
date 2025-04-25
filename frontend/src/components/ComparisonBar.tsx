@@ -92,6 +92,8 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
           <Image
             src={listing.image_url[0]}
             alt={listing.property_type}
+            width={40}
+            height={40}
             className="h-full w-full object-cover"
           />
         ) : (
