@@ -1,8 +1,6 @@
 import React from "react";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Calendar,
   CircleDollarSign,
@@ -10,12 +8,11 @@ import {
   MapPin,
   MessageSquare,
   Car,
-  ExternalLink,
   User,
   X,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
-import { ArrowSquareOut, Link } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
 
 interface ListingDetailsProps {
   listing: Listing;
@@ -24,7 +21,6 @@ interface ListingDetailsProps {
 
 export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
   const {
-    id,
     price,
     price_negotiable,
     location,

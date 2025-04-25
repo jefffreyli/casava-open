@@ -3,19 +3,15 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import {
-  formatCurrency,
   truncateText,
   calculateRelativeTime,
 } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import {
   FacebookLogo,
-  Info,
   MagnifyingGlass,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import { AnimatedPanel } from "./AnimatedPanel";
-import { Plus } from "@phosphor-icons/react/dist/ssr";
 import CompareButton from "../ui/compare-button";
 import useComparisonStore from "@/hooks/useComparisonStore";
 import { ListingModal } from "./ListingModal";
@@ -25,15 +21,13 @@ interface ListingCardProps {
   position: "left" | "middle" | "right";
 }
 
-export function ListingCard({ listing, position }: ListingCardProps) {
+export function ListingCard({ listing }: ListingCardProps) {
   const {
     id,
     price,
-    price_negotiable,
     location,
     available_from,
     available_until,
-    post_url,
     image_url,
     property_type,
     bedrooms,
@@ -50,7 +44,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     source,
   } = listing;
 
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [currentImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
@@ -231,7 +225,6 @@ export function ListingCard({ listing, position }: ListingCardProps) {
 
   // Determine source for display
   const isFromCraigslist = source === ListingSource.CRAIGSLIST;
-  const isFromFacebook = source === ListingSource.FACEBOOK || !source; // Default to Facebook if not specified
 
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
@@ -282,7 +275,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
   return (
     <>
       <div
-        className="relative border border-2 duration-200 ease-in-out hover:border-primary rounded-xl cursor-pointer"
+        className="relative border-2 duration-200 ease-in-out hover:border-primary rounded-xl cursor-pointer"
         onClick={() => setIsModalOpen(true)}
       >
         {/* Card itself stays the same whether expanded or not */}

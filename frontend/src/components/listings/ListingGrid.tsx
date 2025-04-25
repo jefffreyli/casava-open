@@ -22,12 +22,7 @@ export function ListingsGrid({
   isLoading = false,
   onRefresh,
 }: ListingsGridProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<string>("newest");
-
-  const handleToggleExpand = (id: string) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
 
   // Sort listings based on the selected sort criteria
   const sortedListings = [...listings].sort((a, b) => {
@@ -128,8 +123,6 @@ export function ListingsGrid({
             <ListingCard
               key={listing.id}
               listing={listing}
-              expandedId={expandedId}
-              onToggleExpand={handleToggleExpand}
               position={position}
             />
           );

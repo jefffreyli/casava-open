@@ -3,7 +3,6 @@ import Image from "next/image";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
-  X,
   ChevronLeft,
   ChevronRight,
   ExternalLink,

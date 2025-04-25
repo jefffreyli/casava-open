@@ -83,7 +83,7 @@ const WaitlistForm = () => {
             Thanks for joining!
           </h3>
           <p className="text-green-600">
-            We'll let you know when we're ready. Keep an eye on your inbox!
+            We&apos;`ll let you know when we&apos;`re ready. Keep an eye on your inbox!
           </p>
         </motion.div>
       )}

@@ -1,4 +1,4 @@
-import React, { SVGProps } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import SectionHeading from "./SectionHeading";
 
