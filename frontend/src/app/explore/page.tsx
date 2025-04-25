@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Filters } from "@/components/filters/Filters";
 import { ListingTabView } from "@/components/listings/ListingTabView";

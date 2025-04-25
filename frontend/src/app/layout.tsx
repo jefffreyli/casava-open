@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import "./globals.css";
+import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 
-export const ibmPlexSans = IBM_Plex_Sans({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
@@ -21,10 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${ibmPlexSans.variable} font-sans`}>
-        <SessionProvider>{children}</SessionProvider>
-      </body>
+    <html lang="en" className={ibmPlexSans.className}>
+      <body>{children}</body>
     </html>
   );
 }

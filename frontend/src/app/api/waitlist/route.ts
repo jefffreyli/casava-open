@@ -38,7 +38,6 @@ async function validateRequest(req: NextRequest) {
   // Simple protection without authentication
   // 1. Check if the request is coming from your domain (basic CSRF protection)
   const origin = req.headers.get("origin");
-  const referer = req.headers.get("referer");
   
   // For the waitlist, we'll just do basic checks without full auth
   const allowedOrigins = [

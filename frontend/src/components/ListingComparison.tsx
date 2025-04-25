@@ -1,21 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { formatDate, formatCurrency } from "@/lib/utils";
-import { Listing, ListingIntent, ListingSource } from "@/types";
+import { formatDate } from "@/lib/utils";
+import { Listing, ListingSource } from "@/types";
+import Image from "next/image";
 import {
   X,
   Check,
-  Star,
   ArrowLeft,
-  Share2,
-  Calendar,
-  CircleDollarSign,
-  Home,
-  MapPin,
-  Car,
+  Share2
 } from "lucide-react";
 import useListings from "@/hooks/useListings";
 import { PlusCircle } from "@phosphor-icons/react/dist/ssr";
@@ -148,13 +141,13 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
   const renderPropertyRow = (
     label: string,
     property: keyof Listing,
-    formatter?: (value: any) => React.ReactNode
+    formatter?: (value: unknown) => React.ReactNode
   ) => {
     return (
       <tr className={isDifferent(property) ? "bg-amber-50" : ""}>
         <td className="px-4 py-3 font-medium border-r bg-gray-50">{label}</td>
-        {selectedListings.map((listing, index) => {
-          let value = listing[property];
+        {selectedListings.map((listing) => {
+          const value = listing[property];
           let displayValue: React.ReactNode = "Not specified";
 
           // Handle complex types and ensure we return ReactNode
@@ -378,7 +371,7 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
                   <div className="relative h-40 bg-gray-100">
                     {Array.isArray(listing.image_url) &&
                     listing.image_url.length > 0 ? (
-                      <img
+                      <Image
                         src={listing.image_url[0]}
                         alt={listing.property_type}
                         className="w-full h-full object-cover"
@@ -518,7 +511,7 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
             <thead>
               <tr>
                 <th className="p-4 bg-gray-50 border"></th>
-                {selectedListings.map((listing, index) => (
+                {selectedListings.map((listing) => (
                   <th
                     key={listing.id}
                     className="p-4 bg-primary-light/10 border-r last:border-r-0 text-center"
@@ -549,7 +542,7 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
                     <div className="mt-3 h-24 bg-gray-100 rounded overflow-hidden mx-auto w-36">
                       {Array.isArray(listing.image_url) &&
                       listing.image_url.length > 0 ? (
-                        <img
+                        <Image
                           src={listing.image_url[0]}
                           alt={listing.property_type}
                           className="w-full h-full object-cover"
@@ -615,10 +608,10 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
               </tr>
 
               {renderPropertyRow("Available From", "available_from", (date) =>
-                formatDate(date)
+                typeof date === "string" ? formatDate(date) : ""
               )}
               {renderPropertyRow("Available Until", "available_until", (date) =>
-                formatDate(date)
+                typeof date === "string" ? formatDate(date) : ""
               )}
 
               {/* Pricing */}
@@ -662,7 +655,7 @@ export const ListingComparison: React.FC<ListingComparisonProps> = ({
 
               {renderPropertyRow("Posted By", "user_name")}
               {renderPropertyRow("Posted On", "post_time", (date) =>
-                formatDate(date)
+                typeof date === "string" ? formatDate(date) : ""
               )}
               {renderPropertyRow("Source", "source")}
 

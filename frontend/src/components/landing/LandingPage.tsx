@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 import { CheckCircle } from "lucide-react";
@@ -27,7 +28,6 @@ const LandingPage = () => {
   const getGradient = () => {
     if (!isClient) return "";
     
-    const baseColor = "#DD4D00"; // primary orange
     const scrollProgress = Math.min(1, scrollPosition / (window.innerHeight * 4));
     
     const startColor = `rgba(221, 77, 0, ${0.03 + scrollProgress * 0.07})`;
@@ -93,7 +93,7 @@ const LandingPage = () => {
           {/* Left side - Content */}
           <div className="lg:col-span-5 flex flex-col justify-center">
             <div className="flex justify-start mb-4">
-                              <img
+              <Image
                 src="/casava.svg"
                 alt="Casava"
                 className="h-6"
@@ -112,7 +112,7 @@ const LandingPage = () => {
               transition={{ duration: 0.5 }}
             >
               <h1 className="text-3xl lg:text-4xl font-bold mb-3 text-gray-800">
-                Finding sublets shouldn't be harder than a 4 hour super-day.
+                Finding sublets shouldn&apos;`t be harder than a 4 hour super-day.
               </h1>
               <p className="text-base lg:text-lg text-gray-600 mb-6">
                 The search engine for sublets. Find your temporary home in one
@@ -139,12 +139,12 @@ const LandingPage = () => {
                   >
                     <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
                     <h3 className="text-lg font-medium text-green-800 mb-1">Thank you for joining!</h3>
-                    <p className="text-green-600">We'll keep you updated on our launch.</p>
+                    <p className="text-green-600">We&apos;`ll keep you updated on our launch.</p>
                   </motion.div>
                 ) : (
                   <motion.form
                     key="form"
-                    className="flex items-center border border-1 border-gray-300 max-w-lg rounded-md overflow-hidden"
+                    className="flex items-center border-1 border-gray-300 max-w-lg rounded-md overflow-hidden"
                     onSubmit={handleSubmit}
                     initial={{ opacity: 1 }}
                     animate={{ opacity: 1 }}

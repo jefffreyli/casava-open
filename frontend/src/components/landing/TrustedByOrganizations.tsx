@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 
 // Updated trusted organizations with different categories
@@ -36,7 +37,7 @@ const TrustedByOrganizations = () => {
                   key={index}
                   className="h-6 w-12 flex items-center justify-center"
                 >
-                  <img
+                  <Image
                     src={company.logoPath}
                     alt={company.name}
                     className="h-full object-contain grayscale opacity-70"
@@ -58,7 +59,7 @@ const TrustedByOrganizations = () => {
                   key={index}
                   className="h-6 w-12 flex items-center justify-center"
                 >
-                  <img
+                  <Image
                     src={school.logoPath}
                     alt={school.name}
                     className="h-full object-contain grayscale opacity-70"
