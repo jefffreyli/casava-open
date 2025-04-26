@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,13 +25,20 @@ const defaultFilters: FilterValues = {
   bedrooms: "",
   bathrooms: "",
   keywords: "",
-  intent: undefined, // No default intent filter
+  intent: undefined,
 };
 
+/**
+ * Filters component provides a comprehensive filtering interface for listing search.
+ * It supports both mobile and desktop layouts with different UI presentations.
+ *
+ * @param onFilterChange - Callback function when filters are updated
+ * @param isMobile - Boolean flag to determine mobile vs desktop layout
+ */
 export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
   const [filters, setFilters] = useState<FilterValues>(defaultFilters);
   const [isOpen, setIsOpen] = useState(false);
-  const [filterCount, setFilterCount] = useState(1); // Start with 1 for the default city
+  const [filterCount, setFilterCount] = useState(1);
 
   const handleCityChange = (city: City) => {
     setFilters((prev) => ({ ...prev, city }));
@@ -59,28 +68,17 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
   const updateFilterCount = (newFilters: FilterValues) => {
     let count = 0;
 
-    // Count city
     if (newFilters.city) count++;
-
-    // Count price (if different from default)
     if (
       newFilters.priceMin !== defaultFilters.priceMin ||
       newFilters.priceMax !== defaultFilters.priceMax
     ) {
       count++;
     }
-
-    // Count dates
     if (newFilters.startDate && newFilters.endDate) count++;
-
-    // Count rooms
     if (newFilters.bedrooms) count++;
     if (newFilters.bathrooms) count++;
-
-    // Count keywords
     if (newFilters.keywords) count++;
-
-    // Count intent
     if (newFilters.intent) count++;
 
     setFilterCount(count);
@@ -98,7 +96,6 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     onFilterChange(defaultFilters);
   };
 
-  // Mobile view using Sheet component
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -121,8 +118,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
           className="w-full sm:max-w-md overflow-y-auto border-r-4 border-primary"
         >
           <div className="p-3 bg-primary text-white rounded-xl mb-4">
-            <h2 className="text-xl font-extrabold">Find Your Perfect Match</h2>
-            <p className="text-sm opacity-80">
+            <h2 className="text-xl font-extrabold leading-[1.2]">
+              Find Your Perfect Match
+            </h2>
+            <p className="text-sm opacity-80 leading-[1.4]">
               Use the filters below to narrow your search
             </p>
           </div>
@@ -175,11 +174,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     );
   }
 
-  // Desktop view - more compact
   return (
     <Card className="w-full border overflow-hidden">
       <CardHeader className="bg-primary text-white py-2 px-3">
-        <CardTitle className="text-lg font-bold">
+        <CardTitle className="text-lg font-bold leading-[1.2]">
           Filters
           {filterCount > 0 && (
             <span className="ml-2 bg-white text-primary rounded-full w-5 h-5 inline-flex items-center justify-center text-xs">

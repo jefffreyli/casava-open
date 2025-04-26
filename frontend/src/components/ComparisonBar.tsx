@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Image from "next/image";
 import { X, ArrowRight } from "lucide-react";
@@ -10,7 +12,11 @@ export interface ComparisonBarProps {
   onCompare: () => void;
 }
 
-export const ComparisonBar: React.FC<ComparisonBarProps> = ({ onCompare }) => {
+/**
+ * ComparisonBar component displays a fixed bar at the bottom of the screen
+ * showing selected listings for comparison.
+ */
+export function ComparisonBar({ onCompare }: ComparisonBarProps) {
   const { selectedListings, remove, clear, count } = useComparisonStore();
 
   if (count === 0) return null;
@@ -21,10 +27,12 @@ export const ComparisonBar: React.FC<ComparisonBarProps> = ({ onCompare }) => {
         <div className="flex items-center justify-between">
           <div className="flex items-center">
             <div className="mr-4">
-              <h3 className="text-sm font-bold text-primary">
+              <h3 className="text-sm font-bold text-primary leading-[1.2]">
                 Compare Listings
               </h3>
-              <p className="text-xs text-gray-500">{count} of 3 selected</p>
+              <p className="text-xs text-gray-500 leading-[1.4]">
+                {count} of 3 selected
+              </p>
             </div>
 
             <div className="flex space-x-2">
@@ -61,24 +69,23 @@ export const ComparisonBar: React.FC<ComparisonBarProps> = ({ onCompare }) => {
       </div>
     </div>
   );
-};
+}
 
 interface ListingPreviewChipProps {
   listing: Listing;
   onRemove: () => void;
 }
 
-const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
-  listing,
-  onRemove,
-}) => {
-  // Format the price for display
+/**
+ * ListingPreviewChip component displays a compact preview of a listing
+ * with its thumbnail, price, and source information.
+ */
+function ListingPreviewChip({ listing, onRemove }: ListingPreviewChipProps) {
   const priceDisplay =
     typeof listing.price === "number"
       ? formatCurrency(listing.price)
       : listing.price;
 
-  // Get source and style
   const isFromCraigslist = listing.source === ListingSource.CRAIGSLIST;
   const sourceBadgeColor = isFromCraigslist
     ? "bg-purple-100 text-purple-700 border-purple-300"
@@ -86,7 +93,6 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
 
   return (
     <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg p-2 max-w-xs overflow-hidden">
-      {/* Thumbnail */}
       <div className="h-10 w-10 bg-gray-100 rounded overflow-hidden flex-shrink-0 mr-2">
         {Array.isArray(listing.image_url) && listing.image_url.length > 0 ? (
           <Image
@@ -103,7 +109,6 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
         )}
       </div>
 
-      {/* Info */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center">
           <span
@@ -111,16 +116,15 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
           >
             {isFromCraigslist ? "CL" : "FB"}
           </span>
-          <p className="text-xs font-bold text-primary truncate">
+          <p className="text-xs font-bold text-primary truncate leading-[1.2]">
             {priceDisplay}
           </p>
         </div>
-        <p className="text-xs text-gray-600 truncate">
+        <p className="text-xs text-gray-600 truncate leading-[1.4]">
           {listing.title || listing.property_type}
         </p>
       </div>
 
-      {/* Remove button */}
       <button
         onClick={onRemove}
         className="ml-1 text-gray-400 hover:text-red-500 flex-shrink-0"
@@ -130,6 +134,6 @@ const ListingPreviewChip: React.FC<ListingPreviewChipProps> = ({
       </button>
     </div>
   );
-};
+}
 
 export default ComparisonBar;
