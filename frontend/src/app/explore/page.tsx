@@ -1,42 +1,56 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
-import { Filters } from "@/components/filters/Filters";
+import { SearchBar } from "@/components/filters/SearchBar";
+import { FilterDialog } from "@/components/filters/FilterDialog";
 import { ListingTabView } from "@/components/listings/ListingTabView";
 import { Footer } from "@/components/layout/Footer";
 import { ListingComparison } from "@/components/ListingComparison";
 import { ComparisonBar } from "@/components/ComparisonBar";
-import { FilterValues, Listing } from "@/types";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, BarChart2 } from "lucide-react";
+import { BarChart2 } from "lucide-react";
 import useListings from "@/hooks/useListings";
 import useComparisonStore from "@/hooks/useComparisonStore";
+import type { FilterValues, City, CITIES } from "@/types/filters";
+
+const propertyTypes = ["House", "Apartment", "Condo", "Townhouse"];
+const amenities = [
+  "Parking",
+  "Pool",
+  "Gym",
+  "Pet Friendly",
+  "Washer/Dryer",
+  "Dishwasher",
+];
 
 export default function Home() {
-  const {
-    filteredListings,
-    isLoading,
-    error,
-    filterListings,
-    fetchListings,
-  }: {
-    filteredListings: Listing[];
-    isLoading: boolean;
-    error: string | null;
-    filterListings: (filters: FilterValues, searchTerm?: string) => void;
-    fetchListings: (forceRefresh?: boolean) => Promise<Listing[]>;
-  } = useListings();
+  const { filteredListings, isLoading, error, filterListings, fetchListings } =
+    useListings();
 
-  // Get the comparison count - just to re-render when it changes
   const { count } = useComparisonStore();
 
   const [isMobile, setIsMobile] = useState<boolean>(false);
-  const [searchTerm, setSearchTerm] = useState<string>("");
   const [showComparison, setShowComparison] = useState<boolean>(false);
+  const [location, setLocation] = useState<string>("");
+  const [startDate, setStartDate] = useState<Date>();
+  const [endDate, setEndDate] = useState<Date>();
+  const [guests, setGuests] = useState<number>(0);
+  const [filters, setFilters] = useState<FilterValues>({
+    city: "Seattle" as City,
+    priceMin: 500,
+    priceMax: 3000,
+    startDate: "",
+    endDate: "",
+    bedrooms: "",
+    bathrooms: "",
+    keywords: "",
+    propertyType: null,
+    amenities: null,
+    minPrice: null,
+    maxPrice: null,
+  });
 
   useEffect(() => {
-    // redirect("/"); // TODO: Uncomment during development
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
     };
@@ -49,34 +63,57 @@ export default function Home() {
     };
   }, []);
 
-  const handleFilterChange = (filters: FilterValues) => {
-    filterListings(filters, searchTerm);
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Apply the current search term with default filters
+  const handleSearch = () => {
     filterListings(
       {
-        city: "Seattle",
-        priceMin: 500,
-        priceMax: 3000,
-        startDate: "",
-        endDate: "",
-        bedrooms: "",
-        bathrooms: "",
-        keywords: "",
+        ...filters,
+        city: location || "Seattle",
+        startDate: startDate?.toISOString() || "",
+        endDate: endDate?.toISOString() || "",
       },
-      searchTerm
+      location
     );
   };
 
-  const handleRefresh = () => {
-    fetchListings(true); // Force refresh when clicking refresh button
+  const handleFilterChange = (newFilters: FilterValues) => {
+    setFilters(newFilters);
   };
 
-  // Show comparison view if toggled
+  const handleFilterApply = () => {
+    filterListings(filters, location);
+  };
+
+  const handleFilterReset = () => {
+    const defaultFilters: FilterValues = {
+      city: "Seattle" as City,
+      priceMin: 500,
+      priceMax: 3000,
+      startDate: "",
+      endDate: "",
+      bedrooms: "",
+      bathrooms: "",
+      keywords: "",
+      propertyType: null,
+      amenities: null,
+      minPrice: null,
+      maxPrice: null,
+    };
+    setFilters(defaultFilters);
+    filterListings(defaultFilters);
+  };
+
+  const getActiveFilterCount = () => {
+    let count = 0;
+    if (filters.priceMin !== 500 || filters.priceMax !== 3000) count++;
+    if (filters.bedrooms) count++;
+    if (filters.bathrooms) count++;
+    return count;
+  };
+
+  const handleRefresh = () => {
+    fetchListings(true);
+  };
+
   if (showComparison) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -94,73 +131,79 @@ export default function Home() {
       <Header />
 
       <main className="flex-grow bg-gray-50">
-        <div className="w-full bg-white border-b py-4 mb-6">
-          <div className="max-w-7xl px-4 mx-auto">
-            <div className="flex justify-between items-center">
-              <form
-                onSubmit={handleSearch}
-                className="flex gap-2 w-full max-w-[500px]"
-              >
-                <Input
-                  placeholder="Search by location, description, or property type..."
-                  className="flex-grow"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+        <div className="w-full bg-gradient-to-r from-primary/5 to-primary/10 py-4">
+          <div className="max-w-7xl mx-auto px-4">
+            <div className="flex gap-4 items-start">
+              <div className="flex-1">
+                <SearchBar
+                  location={location}
+                  onLocationChange={setLocation}
+                  startDate={startDate}
+                  endDate={endDate}
+                  onDateChange={(start, end) => {
+                    setStartDate(start);
+                    setEndDate(end);
+                  }}
+                  guests={guests}
+                  onGuestsChange={setGuests}
+                  onSearch={handleSearch}
                 />
-                <Button type="submit" className="bg-primary">
-                  <Search className="h-4 w-4 mr-1" /> Search
-                </Button>
-              </form>
+              </div>
 
+              <div className="flex flex-col gap-2">
+                <FilterDialog
+                  filters={filters}
+                  onFiltersChange={handleFilterChange}
+                  onApply={handleFilterApply}
+                  onReset={handleFilterReset}
+                  activeFilterCount={getActiveFilterCount()}
+                  propertyTypes={propertyTypes}
+                  amenities={amenities}
+                />
+
+                <Button
+                  onClick={() => setShowComparison(true)}
+                  variant="outline"
+                  className="flex items-center gap-2 bg-white rounded-lg shadow-sm hover:bg-white w-[140px] justify-between"
+                  disabled={count < 2}
+                >
+                  <div className="flex items-center gap-2">
+                    <BarChart2 className="h-4 w-4" />
+                    <span>Compare</span>
+                  </div>
+                  {count > 0 && (
+                    <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs">
+                      {count}
+                    </span>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          {error ? (
+            <div className="bg-white p-4 rounded-lg border border-red-300 text-red-600">
+              <p>{error}</p>
               <Button
-                onClick={() => setShowComparison(true)}
+                onClick={handleRefresh}
+                className="mt-2"
                 variant="outline"
-                className="ml-4 flex items-center gap-1 border-primary text-primary"
-                disabled={count < 2}
+                size="sm"
               >
-                <BarChart2 className="h-4 w-4" />
-                Compare ({count})
+                Try Again
               </Button>
             </div>
-          </div>
+          ) : (
+            <ListingTabView
+              listings={filteredListings}
+              isLoading={isLoading}
+              onRefresh={handleRefresh}
+            />
+          )}
         </div>
 
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex gap-6">
-            {/* Fixed filter section on the left - wider now */}
-            <aside className="w-72 flex-shrink-0 self-start sticky top-20 -ml-2">
-              <Filters
-                onFilterChange={handleFilterChange}
-                isMobile={isMobile}
-              />
-            </aside>
-
-            {/* Listings grid */}
-            <div className="flex-grow min-w-0">
-              {error ? (
-                <div className="bg-white p-4 rounded-lg border border-red-300 text-red-600">
-                  <p>{error}</p>
-                  <Button
-                    onClick={handleRefresh}
-                    className="mt-2"
-                    variant="outline"
-                    size="sm"
-                  >
-                    Try Again
-                  </Button>
-                </div>
-              ) : (
-                <ListingTabView
-                  listings={filteredListings}
-                  isLoading={isLoading}
-                  onRefresh={handleRefresh}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Comparison bar - only shows when items are selected */}
         <ComparisonBar onCompare={() => setShowComparison(true)} />
       </main>
 

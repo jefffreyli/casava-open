@@ -57,8 +57,10 @@ interface CraigslistListing {
   };
 }
 
-function convertCraigslistListings(craigslistListings: CraigslistListing[]): Listing[] {
-  console.log('parsing ' + craigslistListings.length + ' listings');
+function convertCraigslistListings(
+  craigslistListings: CraigslistListing[]
+): Listing[] {
+  console.log("parsing " + craigslistListings.length + " listings");
   return craigslistListings.map((cl) => {
     // Create a detailed address string if address components are available
     let formattedLocation = cl.location;
@@ -68,9 +70,9 @@ function convertCraigslistListings(craigslistListings: CraigslistListing[]): Lis
         cl.address.city,
         cl.address.region,
         cl.address.postalCode,
-        cl.address.country
+        cl.address.country,
       ].filter(Boolean); // Filter out undefined values
-      
+
       if (addressParts.length > 0) {
         formattedLocation = addressParts.join(", ");
       }
@@ -80,27 +82,35 @@ function convertCraigslistListings(craigslistListings: CraigslistListing[]): Lis
       id: cl.id,
       price: cl.price,
       property_type: cl.category,
-      bedrooms:  cl.bedrooms ? parseInt(cl.bedrooms, 10) : undefined,
-      bathrooms:  cl.bathrooms ? parseFloat(cl.bathrooms) : undefined,
+      bedrooms: cl.bedrooms ? parseInt(cl.bedrooms, 10) : undefined,
+      bathrooms: cl.bathrooms ? parseFloat(cl.bathrooms) : undefined,
       location: formattedLocation,
       available_from: cl.availableFrom || cl.datetime,
       available_until: "", // Not available in Craigslist data, set as empty
-      utilities_included: cl.amenities.some(a => 
-        a.toLowerCase().includes("utilities") && a.toLowerCase().includes("included")),
-      parking: cl.amenities.some(a => 
-        a.toLowerCase().includes("parking") || a.toLowerCase().includes("garage")),
+      utilities_included: cl.amenities.some(
+        (a) =>
+          a.toLowerCase().includes("utilities") &&
+          a.toLowerCase().includes("included")
+      ),
+      parking: cl.amenities.some(
+        (a) =>
+          a.toLowerCase().includes("parking") ||
+          a.toLowerCase().includes("garage")
+      ),
       post_time: cl.datetime,
       post_url: cl.url,
       image_url: cl.pics,
       description: cl.post,
       intent: ListingIntent.OFFERING, // Assume all Craigslist listings are offerings
       source: ListingSource.CRAIGSLIST,
-      title: cl.title
+      title: cl.title,
     };
   });
 }
 
-const CRAIGSLIST_LISTINGS = convertCraigslistListings(ScrapedListings.craigslist);
+const CRAIGSLIST_LISTINGS = convertCraigslistListings(
+  ScrapedListings.craigslist
+);
 // console.log(CRAIGSLIST_LISTINGS);
 
 export default function useListings(): UseListingsReturn {
@@ -138,7 +148,6 @@ export default function useListings(): UseListingsReturn {
 
   // Fetch listings from API
   const fetchListings = useCallback(async (): Promise<Listing[]> => {
-
     // TEMPORARY CODE UNTIL CACHING SCRAPER IS ADDED
     const sortedData = sortListingsByDate(CRAIGSLIST_LISTINGS);
 
@@ -307,14 +316,14 @@ export default function useListings(): UseListingsReturn {
           }
         }
 
-        // Filter by keywords
-        if (filters.keywords && listing.description) {
-          const keywords = filters.keywords.toLowerCase().split(/\s*,\s*/);
-          const matches = keywords.some((keyword) =>
-            listing.description?.toLowerCase().includes(keyword)
-          );
-          if (!matches) return false;
-        }
+        // Keywords filtering temporarily disabled
+        // if (filters.keywords && listing.description) {
+        //   const keywords = filters.keywords.toLowerCase().split(/\s*,\s*/);
+        //   const matches = keywords.some((keyword) =>
+        //     listing.description?.toLowerCase().includes(keyword)
+        //   );
+        //   if (!matches) return false;
+        // }
 
         // Filter by search term - include title for Craigslist listings
         if (searchTerm) {

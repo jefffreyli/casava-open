@@ -8,7 +8,7 @@ import { CityFilter } from "./CityFilter";
 import { PriceFilter } from "./PriceFilter";
 import { DateFilter } from "./DateFilter";
 import { RoomFilter } from "./RoomFilter";
-import { KeywordFilter } from "./KeywordFilters";
+// import { KeywordFilter } from "./KeywordFilters";
 import { FilterValues, City } from "@/types";
 
 interface FiltersProps {
@@ -60,10 +60,12 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     updateFilterCount({ ...filters, [type]: value });
   };
 
+  /* Commented out keyword functionality
   const handleKeywordChange = (keywords: string) => {
     setFilters((prev) => ({ ...prev, keywords }));
     updateFilterCount({ ...filters, keywords });
   };
+  */
 
   const updateFilterCount = (newFilters: FilterValues) => {
     let count = 0;
@@ -78,7 +80,9 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     if (newFilters.startDate && newFilters.endDate) count++;
     if (newFilters.bedrooms) count++;
     if (newFilters.bathrooms) count++;
+    /* Commented out keyword count
     if (newFilters.keywords) count++;
+    */
     if (newFilters.intent) count++;
 
     setFilterCount(count);
@@ -146,10 +150,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
               selectedBathrooms={filters.bathrooms}
               onChange={handleRoomChange}
             />
-            <KeywordFilter
+            {/* <KeywordFilter
               keywords={filters.keywords}
               onChange={handleKeywordChange}
-            />
+            /> */}
             <div className="flex gap-2 mt-4">
               <Button
                 type="submit"
@@ -204,10 +208,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
             selectedBathrooms={filters.bathrooms}
             onChange={handleRoomChange}
           />
-          <KeywordFilter
+          {/* <KeywordFilter
             keywords={filters.keywords}
             onChange={handleKeywordChange}
-          />
+          /> */}
 
           <div className="flex flex-col gap-2 mt-3">
             <Button

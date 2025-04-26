@@ -11,7 +11,8 @@ export type City =
   | "SF"
   | "LA"
   | "Pittsburgh"
-  | "Boston";
+  | "Boston"
+  | string; // Allow any string for search flexibility
 
 export const CITIES: City[] = [
   "Seattle",
@@ -36,6 +37,10 @@ export interface FilterValues {
   keywords: string;
   intent?: ListingIntent;
   source?: ListingSource;
+  propertyType?: string | null;
+  amenities?: string[] | null;
+  minPrice?: number | null;
+  maxPrice?: number | null;
 }
 
 export const BEDROOM_OPTIONS = ["1", "2", "3", "4+"];

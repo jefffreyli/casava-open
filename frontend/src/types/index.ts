@@ -136,14 +136,14 @@ export interface CraigslistPost {
 // Define City as a union type of specific city names
 export type City =
   | "Seattle"
-  | "NYC"
+  | "San Francisco"
+  | "Boston"
+  | "New York"
+  | "Los Angeles"
+  | "Chicago"
+  | "Portland"
   | "Austin"
-  | "Dallas"
-  | "Houston"
-  | "SF"
-  | "LA"
-  | "Pittsburgh"
-  | "Boston";
+  | string; // Allow any string for now since we're using search
 
 export const CITIES: City[] = [
   "Seattle",
@@ -157,40 +157,6 @@ export const CITIES: City[] = [
   "Boston",
 ];
 
-export interface FilterValues {
-  city: City;
-  priceMin: number;
-  priceMax: number;
-  startDate: string;
-  endDate: string;
-  bedrooms: string;
-  bathrooms: string;
-  keywords: string;
-  intent?: ListingIntent;
-  source?: ListingSource;
-}
-
-export const BEDROOM_OPTIONS = ["1", "2", "3", "4+"];
-export const BATHROOM_OPTIONS = ["1", "1.5", "2", "2+"];
-
-// NLP Model response
-export interface ProcessedListing {
-  success: boolean;
-  data?: Listing;
-  rawText: string;
-  error?: string;
-}
-
-// Stats for reporting
-export interface ListingStats {
-  totalCount: number;
-  facebookCount: number;
-  craigslistCount: number;
-  offeringCount: number;
-  lookingCount: number;
-}
-
 // Re-export all types from their respective files
-
 export * from "./listing";
 export * from "./filters";
