@@ -2,6 +2,10 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Facebook from "next-auth/providers/facebook";
 
+// Local variable for testing onboarding state
+// In production, this would be stored in the database
+let hasOnboarded = false;
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Google({
@@ -30,12 +34,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     error: "/auth/error",
   },
   callbacks: {
-    async redirect({ url, baseUrl }) {
-      // Allows relative callback URLs
-      if (url.startsWith("/")) return `${baseUrl}${url}`;
-      // Allows callback URLs on the same origin
-      else if (new URL(url).origin === baseUrl) return url;
-      return baseUrl + "/explore";
+    async session({ session }) {
+      // session callback function is called whenever user checks session with useSession hook
+      // Allows you to modify the session object before it is returned to the client
+      // Add hasOnboarded to the session
+      return {
+        ...session,
+        user: {
+          ...session.user,
+          hasOnboarded,
+        },
+      };
     },
   },
 });

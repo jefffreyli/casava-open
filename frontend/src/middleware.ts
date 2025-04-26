@@ -1,33 +1,59 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { auth } from "@/auth";
 
-export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname === "/") {
-    return NextResponse.next();
-  }
+// Define the extended user type with hasOnboarded property
+interface ExtendedUser {
+  hasOnboarded?: boolean;
+  [key: string]: any;
+}
+
+export async function middleware(request: NextRequest) {
+  const session = await auth();
+  const { pathname } = request.nextUrl;
 
   // Handle API routes - since we don't have auth yet, allow API access
   // but in the future, we'd add authentication checks here, or preferably in the node backend
-  if (request.nextUrl.pathname.startsWith("/api")) {
-    // API routes are handled individually with their own protection
-    // add authentication checks here later when you implement auth
+  if (pathname.startsWith("/api")) {
     return NextResponse.next();
   }
 
   // For all public assets and Next.js internal routes, allow access
   if (
-    request.nextUrl.pathname.startsWith("/_next") ||
-    request.nextUrl.pathname.startsWith("/public") ||
-    request.nextUrl.pathname.includes(".") // Files like favicon.ico, etc.
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/public") ||
+    pathname.includes(".") // Files like favicon.ico, etc.
   ) {
     return NextResponse.next();
   }
 
-  // Redirect all other routes to the homepage
-  const protectPages = false;
-  if (protectPages) {
-    return NextResponse.redirect(new URL("/", request.url));
+  // Allow access to public routes
+  if (pathname === "/" || pathname === "/signin" || pathname === "/signup") {
+    return NextResponse.next();
   }
+
+  // If user is not authenticated, redirect to signin
+  if (!session) {
+    return NextResponse.redirect(new URL("/signin", request.url));
+  }
+
+  // Check if user has completed onboarding
+  // Test variable for DB. 
+  const hasOnboarded = (session.user as ExtendedUser)?.hasOnboarded || false;
+
+  // If user hasn't onboarded and is not already on the onboarding page,
+  // redirect to onboarding
+  if (!hasOnboarded && pathname !== "/onboarding") {
+    return NextResponse.redirect(new URL("/onboarding", request.url));
+  }
+
+  // If user has onboarded and tries to access onboarding page,
+  // redirect to explore
+  if (hasOnboarded && pathname === "/onboarding") {
+    return NextResponse.redirect(new URL("/explore", request.url));
+  }
+
+  // For all other routes, allow access
   return NextResponse.next();
 }
 

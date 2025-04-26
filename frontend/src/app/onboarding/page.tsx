@@ -325,6 +325,7 @@ export default function Onboarding() {
           name: `${formData.firstName} ${formData.lastName}`,
           username: formData.username,
           userType: formData.userType,
+          hasOnboarded: true,
         },
       });
 
