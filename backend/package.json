@@ -15,7 +15,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@prisma/client": "^6.5.0",
+    "@prisma/client": "^6.6.0",
     "@types/debug": "^4.1.12",
     "@types/node": "^22.14.0",
     "craigslist-automation": "^0.0.9",
