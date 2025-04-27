@@ -38,17 +38,19 @@ async function validateRequest(req: NextRequest) {
   // Simple protection without authentication
   // 1. Check if the request is coming from your domain (basic CSRF protection)
   const origin = req.headers.get("origin");
-  
+
   // For the waitlist, we'll just do basic checks without full auth
   const allowedOrigins = [
-    "http://localhost:3000"
+    "http://localhost:3000",
+    "https://www.mycasava.com",
+    "https://mycasava.com"
   ];
-  
+
   // Only validate origin when it's present (allows direct API calls during development)
   if (origin && !allowedOrigins.some(allowed => origin.startsWith(allowed))) {
     return { valid: false, reason: "Unauthorized origin" };
   }
-  
+
   return { valid: true };
 }
 
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
       { status: 403 }
     );
   }
-  
+
   try {
     const body = await request.json();
     const { email, firstName, lastName } = waitlistSchema.parse(body);
