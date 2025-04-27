@@ -11,9 +11,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { FilterValues } from "@/types";
 import { SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -38,27 +35,27 @@ export function FilterDialog({
   propertyTypes,
   amenities,
 }: FilterDialogProps) {
-  const handlePriceChange = (value: number[]) => {
-    onFiltersChange({
-      ...filters,
-      priceMin: value[0],
-      priceMax: value[1],
-    });
-  };
+  // const handlePriceChange = (value: number[]) => {
+  //   onFiltersChange({
+  //     ...filters,
+  //     priceMin: value[0],
+  //     priceMax: value[1],
+  //   });
+  // };
 
-  const handleBedroomChange = (value: string) => {
-    onFiltersChange({
-      ...filters,
-      bedrooms: value === filters.bedrooms ? "" : value,
-    });
-  };
+  // const handleBedroomChange = (value: string) => {
+  //   onFiltersChange({
+  //     ...filters,
+  //     bedrooms: value === filters.bedrooms ? "" : value,
+  //   });
+  // };
 
-  const handleBathroomChange = (value: string) => {
-    onFiltersChange({
-      ...filters,
-      bathrooms: value === filters.bathrooms ? "" : value,
-    });
-  };
+  // const handleBathroomChange = (value: string) => {
+  //   onFiltersChange({
+  //     ...filters,
+  //     bathrooms: value === filters.bathrooms ? "" : value,
+  //   });
+  // };
 
   return (
     <Dialog>

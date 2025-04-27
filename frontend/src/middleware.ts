@@ -5,7 +5,8 @@ import { auth } from "@/auth";
 // Define the extended user type with hasOnboarded property
 interface ExtendedUser {
   hasOnboarded?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
+  // TODO: fix this
 }
 
 export async function middleware(request: NextRequest) {

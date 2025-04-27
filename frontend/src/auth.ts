@@ -4,7 +4,7 @@ import Facebook from "next-auth/providers/facebook";
 
 // Local variable for testing onboarding state
 // In production, this would be stored in the database
-let hasOnboarded = false;
+const hasOnboarded = false;
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [

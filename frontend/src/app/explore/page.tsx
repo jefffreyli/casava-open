@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { BarChart2 } from "lucide-react";
 import useListings from "@/hooks/useListings";
 import useComparisonStore from "@/hooks/useComparisonStore";
-import type { FilterValues, City, CITIES } from "@/types/filters";
+import type { FilterValues, City } from "@/types/filters";
 
 const propertyTypes = ["House", "Apartment", "Condo", "Townhouse"];
 const amenities = [
@@ -29,7 +29,7 @@ export default function Home() {
 
   const { count } = useComparisonStore();
 
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [_, setIsMobile] = useState<boolean>(false);
   const [showComparison, setShowComparison] = useState<boolean>(false);
   const [location, setLocation] = useState<string>("");
   const [startDate, setStartDate] = useState<Date>();
