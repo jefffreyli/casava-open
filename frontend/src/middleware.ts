@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
+// import { auth } from "@/auth";
 
 // Define the extended user type with hasOnboarded property
-interface ExtendedUser {
-  hasOnboarded?: boolean;
-  [key: string]: unknown;
-  // TODO: fix this
-}
+// interface ExtendedUser {
+//   hasOnboarded?: boolean;
+//   [key: string]: unknown;
+//   // TODO: fix this
+// }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
