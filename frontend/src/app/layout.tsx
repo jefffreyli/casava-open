@@ -11,8 +11,16 @@ const ibmPlexSans = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Casava - Find Your Perfect Sublet",
-  description: "Browse and filter sublet listings in top cities across the US",
+  title: 'Casava - Find Your Perfect Sublet',
+  description: 'Browse and filter sublet listings in top cities across the US',
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png' }
+    ],
+  },
 };
 
 export default function RootLayout({

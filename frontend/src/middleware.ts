@@ -64,6 +64,6 @@ export const config = {
      * 3. /_vercel (Vercel internals)
      * 4. /favicon.ico, /robots.txt (common static files)
      */
-    "/((?!_next|_static|_vercel|favicon.ico|robots.txt).*)",
+    "/((?!_next|_static|_vercel|favicon.svg|robots.txt).*)",
   ],
 };
