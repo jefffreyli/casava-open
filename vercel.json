@@ -1,5 +1,0 @@
-{
-    "version": 2,
-    "buildCommand": "cd frontend && next build",
-    "outputDirectory": "frontend/.next"
-}
