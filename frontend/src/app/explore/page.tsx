@@ -29,7 +29,7 @@ export default function Home() {
 
   const { count } = useComparisonStore();
 
-  const [_, setIsMobile] = useState<boolean>(false);
+  const [, setIsMobile] = useState<boolean>(false);
   const [showComparison, setShowComparison] = useState<boolean>(false);
   const [location, setLocation] = useState<string>("");
   const [startDate, setStartDate] = useState<Date>();
