@@ -4,3 +4,4 @@ node_modules
 
 # Ignore backend folder completely, we'll deploy this elsewhere
 /backend
+backend
