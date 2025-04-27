@@ -52,7 +52,6 @@ export async function middleware(request: NextRequest) {
   if (hasOnboarded && pathname === "/onboarding") {
     return NextResponse.redirect(new URL("/explore", request.url));
   }
-
   // For all other routes, allow access
   return NextResponse.next();
 }
