@@ -50,7 +50,6 @@ async function validateRequest(req: NextRequest) {
   if (origin && !allowedOrigins.some(allowed => origin.startsWith(allowed))) {
     return { valid: false, reason: "Unauthorized origin" };
   }
-
   return { valid: true };
 }
 
