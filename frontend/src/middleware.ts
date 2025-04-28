@@ -31,10 +31,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // const protectedRoutes = ["/explore", "/onboarding", "/signin", "/signup"];
   // In waitlist-only mode, only allow auth pages for future login once you launch
-  if (pathname === "/signin" || pathname === "/signup") {
-    return NextResponse.next();
-  }
+  // if (pathname === "/signin" || pathname === "/signup") {
+  //   return NextResponse.next();
+  // }
 
   // // Check if user has completed onboarding
   // // Test variable for DB. 
