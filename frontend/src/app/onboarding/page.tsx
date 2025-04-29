@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 type UserType = "student" | "professional" | "other";
 
 interface FormData {
-  username: string;
   firstName: string;
   lastName: string;
   userType: UserType | "";
@@ -147,24 +146,6 @@ const PersonalInfoForm = ({
           className="h-12 text-lg border-gray-300 focus:border-primary focus:ring-primary"
         />
       </div>
-
-      <div>
-        <label htmlFor="username" className="block text-sm font-medium mb-1">
-          Username
-        </label>
-        <Input
-          id="username"
-          name="username"
-          placeholder="johndoe"
-          value={formData.username}
-          onChange={handleChange}
-          required
-          className="h-12 text-lg border-gray-300 focus:border-primary focus:ring-primary"
-        />
-        <p className="mt-1 text-sm text-muted-foreground">
-          This will be your unique identifier on Casava
-        </p>
-      </div>
     </div>
 
     <div className="pt-6">
@@ -264,7 +245,6 @@ export default function Onboarding() {
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState<FormData>({
-    username: "",
     firstName: "",
     lastName: "",
     userType: "",
@@ -285,7 +265,7 @@ export default function Onboarding() {
   };
 
   const validateStep1 = (): boolean => {
-    if (!formData.username || !formData.firstName || !formData.lastName) {
+    if (!formData.firstName || !formData.lastName) {
       toast.error("Please fill in all fields");
       return false;
     }
@@ -305,35 +285,38 @@ export default function Onboarding() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!formData.userType) {
       toast.error("Please select a user type");
       return;
     }
 
-    setIsLoading(true);
-
     try {
-      // Here you would typically send the data to your API
-      console.log("Submitting form data:", formData);
+      setIsLoading(true);
+      const response = await fetch(
+        "http://localhost:3001/api/user/onboardUser",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: session?.user?.email,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            userType: formData.userType,
+          }),
+        }
+      );
 
-      // Update the session with the new user data
-      await update({
-        ...session,
-        user: {
-          ...session?.user,
-          name: `${formData.firstName} ${formData.lastName}`,
-          username: formData.username,
-          userType: formData.userType,
-          hasOnboarded: true,
-        },
-      });
+      if (!response.ok) {
+        throw new Error("Failed to complete onboarding");
+      }
 
-      toast.success("Profile updated successfully!");
+      toast.success("Onboarding completed successfully!");
       router.push("/explore");
     } catch (error) {
-      console.error("Error updating profile:", error);
-      toast.error("Failed to update profile. Please try again.");
+      toast.error("Something went wrong. Please try again.");
+      console.error("Onboarding error:", error);
     } finally {
       setIsLoading(false);
     }

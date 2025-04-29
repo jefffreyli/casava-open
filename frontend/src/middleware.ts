@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-// import { auth } from "@/auth";
-
-// Define the extended user type with hasOnboarded property
-// interface ExtendedUser {
-//   hasOnboarded?: boolean;
-//   [key: string]: unknown;
-//   // TODO: fix this
-// }
+import { auth } from "@/auth";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
+
   // Allow API routes for waitlist functionality
   if (pathname.startsWith("/api")) {
     return NextResponse.next();
@@ -32,21 +25,32 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // // Check if user has completed onboarding
-  // // Test variable for DB. 
-  // const hasOnboarded = (session.user as ExtendedUser)?.hasOnboarded || false;
+  // Check if user has completed onboarding
+  const session = await auth();
+  if (session?.user?.email) {
+    try {
+      const response = await fetch(
+        "http://localhost:3001/api/user/checkOnboardingStatus"
+      );
 
-  // // If user hasn't onboarded and is not already on the onboarding page,
-  // // redirect to onboarding
-  // if (!hasOnboarded && pathname !== "/onboarding") {
-  //   return NextResponse.redirect(new URL("/onboarding", request.url));
-  // }
+      if (response.ok) {
+        const { hasOnboarded } = await response.json();
 
-  // // If user has onboarded and tries to access onboarding page,
-  // // redirect to explore
-  // if (hasOnboarded && pathname === "/onboarding") {
-  //   return NextResponse.redirect(new URL("/explore", request.url));
-  // }
+        // User has not onboarded yet, redirect to onboarding
+        if (!hasOnboarded && pathname !== "/onboarding") {
+          return NextResponse.redirect(new URL("/onboarding", request.url));
+        }
+
+        // User accesses /onboarding when onboarded already, redirect to explore
+        if (hasOnboarded && pathname === "/onboarding") {
+          return NextResponse.redirect(new URL("/explore", request.url));
+        }
+      }
+    } catch (error) {
+      console.error("Error checking onboarding status:", error);
+    }
+  }
+
   // For all other routes, allow access
   return NextResponse.next();
 }
