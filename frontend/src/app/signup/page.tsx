@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useState, useEffect } from "react";
+import { signIn, SignInResponse, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,18 +13,61 @@ import Image from "next/image";
 export default function SignUp() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const { data: session } = useSession();
+
+  useEffect(() => {
+    if (session?.user && !isLoading) {
+      const createUserInDatabase = async () => {
+        try {
+          console.log(
+            "Session available, creating user in database:",
+            session.user
+          );
+
+          const addNewUserResponse = await fetch(
+            "http://localhost:3001/api/user/addNewUser",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                email: session.user?.email,
+                name: session.user?.name,
+              }),
+            }
+          );
+
+          const data = await addNewUserResponse.json();
+          console.log("API response:", data);
+
+          if (!addNewUserResponse.ok) {
+            console.error("Failed to create user:", data.error);
+          } else {
+            console.log("User created successfully");
+            router.push("/explore");
+          }
+        } catch (error) {
+          console.error("Error creating user:", error);
+          toast.error("Something went wrong. Please try again.");
+        }
+      };
+
+      createUserInDatabase();
+    }
+  }, [session, router, isLoading]);
 
   async function handleSignUp(provider: string) {
     setIsLoading(true);
 
     try {
-      await signIn(provider, { callbackUrl: "/explore" });
-
-      console.log("Sign-in initiated");
+      await signIn(provider, {
+        callbackUrl: window.location.origin + "/signup",
+        redirect: true,
+      });
     } catch (error) {
-      console.error("Sign-in error:", error);
-      toast("Something went wrong. Please try again.");
-    } finally {
+      console.error("Sign-up error:", error);
+      toast.error("Authentication failed. Please try again.");
       setIsLoading(false);
     }
   }

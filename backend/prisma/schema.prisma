@@ -65,3 +65,11 @@ model Source {
   city        String
   last_scrape DateTime?
 }
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}

@@ -9,19 +9,18 @@
  * - Error handling middleware
  * - Application-level settings
  */
-import express from 'express';
-import routes from './routes';
-import { errorMiddleware } from './middleware/error.middleware';
+import express from "express";
+import routes from "./routes";
+import { errorMiddleware } from "./middleware/error.middleware";
 // import { corsMiddleware } from './middleware/cors.middleware';
-import logger from './utils/logger';
-import cors from 'cors';
-
+import logger from "./utils/logger";
+import cors from "cors";
 // Create Express application
 const app = express();
 
 // Apply custom CORS middleware FIRST, before any other middleware
 // app.use(corsMiddleware);
-app.use(cors())
+app.use(cors());
 
 // Middleware setup
 app.use(express.json());
@@ -34,11 +33,11 @@ app.use((req, res, next) => {
 });
 
 // Register routes
-app.use('/api', routes);
+app.use("/api", routes);
 
 // Health check endpoint
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok' });
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
 });
 
 // Error handling middleware (must be last)

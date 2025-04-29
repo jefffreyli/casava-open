@@ -29,6 +29,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
+  secret: process.env.AUTH_SECRET,
   pages: {
     signIn: "/signin",
     error: "/auth/error",
@@ -45,6 +46,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           hasOnboarded,
         },
       };
+    },
+    async jwt({ token, account }) {
+      if (account) {
+        token.accessToken = account.access_token;
+      }
+      return token;
     },
   },
 });
