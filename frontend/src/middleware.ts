@@ -12,11 +12,6 @@ import type { NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Always allow the homepage
-  if (pathname === "/") {
-    return NextResponse.next();
-  }
-
   // Allow API routes for waitlist functionality
   if (pathname.startsWith("/api")) {
     return NextResponse.next();
@@ -31,11 +26,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // const protectedRoutes = ["/explore", "/onboarding", "/signin", "/signup"];
-  // In waitlist-only mode, only allow auth pages for future login once you launch
-  // if (pathname === "/signin" || pathname === "/signup") {
-  //   return NextResponse.next();
-  // }
+  const enableProtectedRoutes = true;
+  const protectedRoutes = ["/explore", "/onboarding", "/signin", "/signup"];
+  if (enableProtectedRoutes && protectedRoutes.includes(pathname)) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
   // // Check if user has completed onboarding
   // // Test variable for DB. 
@@ -53,7 +48,7 @@ export async function middleware(request: NextRequest) {
   //   return NextResponse.redirect(new URL("/explore", request.url));
   // }
   // For all other routes, allow access
-  return NextResponse.redirect(new URL("/", request.url));
+  return NextResponse.next();
 }
 
 export const config = {
