@@ -1,0 +1,102 @@
+import { StandardizedListing } from "../types/listing.types";
+import logger from "../utils/logger";
+import axios from "axios";
+import { z } from "zod";
+
+const OLLAMA_API_URL =
+  process.env.OLLAMA_API_URL || "http://localhost:11434/api/generate";
+
+const standardizedListingSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  price: z.number(),
+  availableFrom: z.string(),
+  availableTo: z.string(),
+  rooms: z.number(),
+  bathrooms: z.number(),
+  amenities: z.array(z.string()),
+  utilities: z.boolean(),
+  contactMethod: z.string(),
+  location: z.string(),
+  url: z.string(),
+  images: z.array(z.string()),
+});
+
+export async function processListingWithOllama(
+  raw: any
+): Promise<StandardizedListing> {
+  try {
+    const prompt = generateOllamaPrompt(raw);
+    console.log("Prompt:", prompt);
+
+    const response = await axios.post(OLLAMA_API_URL, {
+      model: "llama3.2:latest",
+      prompt,
+      stream: false,
+    });
+
+    if (response.data.error) {
+      throw new Error(`Ollama API error: ${response.data.error}`);
+    }
+
+    const responseText = response.data.response || response.data.text;
+
+    try {
+      const transformedData = JSON.parse(responseText);
+      return transformedData;
+    } catch (parseError: unknown) {
+      console.error("Failed to parse Ollama response:", responseText);
+      const errorMessage =
+        parseError instanceof Error ? parseError.message : "Unknown error";
+      throw new Error(
+        `Failed to parse Ollama response as JSON: ${errorMessage}`
+      );
+    }
+  } catch (error) {
+    logger.error("Failed to process listing with Ollama", error);
+    throw error;
+  }
+}
+
+function generateOllamaPrompt(raw: any): string {
+  return `
+Extract and transform the following sublet listing information from the raw json data:
+
+${JSON.stringify(raw)}
+
+Please transform this raw json data into a standardized listing by:
+1. Extracting only factual information (dates, location, amenities, price)
+2. Removing personal contact details while preserving necessary communication methods
+3. Rephrasing the description to avoid copyright issues
+4. Organizing information into clear sections (property details, lease terms, amenities)
+5. Standardizing any abbreviations
+6. Maintaining only factual information, not copying creative expressions
+7. Converting price strings to numbers
+8. Extracting dates in YYYY-MM-DD format
+9. Identifying room and bathroom counts
+10. Listing amenities and utilities
+
+If there is no information about that field, just return null for that field.
+
+Return ONLY a JSON object with this EXACT structure (example values shown):
+{
+  "id": "123",
+  "title": "2 Bedroom Apartment in Downtown",
+  "description": "Modern apartment with updated amenities. Close to transit.",
+  "price": 2000,
+  "availableFrom": "2024-05-01",
+  "availableTo": "2024-12-31",
+  "rooms": 2,
+  "bathrooms": 1,
+  "amenities": ["washer", "dryer", "parking"],
+  "utilities": true,
+  "contactMethod": "Email",
+  "url": "https://www.example.com/listing/123",
+  "images": ["https://www.example.com/image1.jpg", "https://www.example.com/image2.jpg"],
+  "location": "Downtown"
+}
+
+IMPORTANT: Return ONLY the JSON object. Do not include any JavaScript code, functions, or explanations. The response must be a valid JSON object that can be parsed directly.
+`;
+}

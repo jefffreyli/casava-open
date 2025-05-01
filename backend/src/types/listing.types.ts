@@ -13,14 +13,14 @@
 
 // Enumerate the possible listing sources
 export enum ListingSource {
-  FACEBOOK = 'facebook',
-  CRAIGSLIST = 'craigslist'
+  FACEBOOK = "facebook",
+  CRAIGSLIST = "craigslist",
 }
 
 // Enumerate the possible listing intents
 export enum ListingIntent {
-  OFFERING = 'OFFERING',
-  LOOKING = 'LOOKING'
+  OFFERING = "OFFERING",
+  LOOKING = "LOOKING",
 }
 
 // Base interface for a listing
@@ -193,4 +193,21 @@ export interface CraigslistPost {
     region: string;
     country: string;
   };
+}
+
+export interface StandardizedListing {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  availableFrom: string; // YYYY-MM-DD
+  availableTo: string; // YYYY-MM-DD
+  rooms: number;
+  bathrooms: number;
+  amenities: string[];
+  utilities: boolean;
+  contactMethod: string;
+  url: string;
+  images: string[];
+  location: string;
 }
