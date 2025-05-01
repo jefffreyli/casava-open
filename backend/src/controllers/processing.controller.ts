@@ -2,6 +2,12 @@ import { Request, Response } from "express";
 import { processListingWithOllama } from "../services/ollama.service";
 import logger from "../utils/logger";
 
+/**
+ * Processes the request to standardize scraped listings and 
+ * returns a response with the standardized listings
+ * @param req - The request object
+ * @param res - The response object
+ */
 export async function processScrapedListings(
   req: Request,
   res: Response
@@ -34,10 +40,8 @@ export async function processScrapedListings(
     const results = [];
     for (const listing of listings) {
       try {
-        console.log("results", results);
         const processed = await processListingWithOllama(listing);
         results.push(processed);
-        logger.info(`Successfully processed listing: ${listing.sourceId}`);
       } catch (error) {
         logger.error(`Failed to process listing: ${listing.sourceId}`, {
           error,

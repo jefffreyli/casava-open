@@ -23,6 +23,11 @@ const standardizedListingSchema = z.object({
   images: z.array(z.string()),
 });
 
+/**
+ * Process a listing with Ollama
+ * @param raw - The raw listing data returned by the scraper endpoint (JSON)
+ * @returns The standardized listing
+ */
 export async function processListingWithOllama(
   raw: any
 ): Promise<StandardizedListing> {
@@ -59,6 +64,11 @@ export async function processListingWithOllama(
   }
 }
 
+/**
+ * Generate a prompt for the Ollama API to standardize a listing
+ * @param raw - The raw listing data returned by the scraper endpoint (JSON)
+ * @returns The prompt for the Ollama API
+ */
 function generateOllamaPrompt(raw: any): string {
   return `
 Extract and transform the following sublet listing information from the raw json data:
