@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
-import { scrapeFacebook } from "../services/scraping/facebookScraper";
+import { scrapeFacebook } from "../services/scraping/facebook/puppeteerScraper";
 import { fetchService } from "../services/fetch.service";
 import logger from "../utils/logger";
 

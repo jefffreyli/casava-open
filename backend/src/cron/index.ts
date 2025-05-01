@@ -1,5 +1,5 @@
 import { fetchService } from "../services/fetch.service";
-import CraigslistService from '../services/scraping/craigslistScraper';
+import CraigslistService from "../services/scraping/craigslist/puppeteerScraper";
 
 // CRON job v1 Basic Flow: SEATTLE, EVERY HOUR
 // - scrape 35 listings and get links & IDs
@@ -11,8 +11,8 @@ import CraigslistService from '../services/scraping/craigslistScraper';
 
 (async () => {
   const listingDetails = await CraigslistService.scrapeListing({
-    id: '',
-    url: 'https://seattle.craigslist.org/est/sub/d/woodinville-furnished-room-for-rent/7842122423.html'
+    id: "",
+    url: "https://seattle.craigslist.org/est/sub/d/woodinville-furnished-room-for-rent/7842122423.html",
   });
   console.log(listingDetails);
   await CraigslistService.parseListing(listingDetails);
