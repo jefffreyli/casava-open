@@ -1,5 +1,5 @@
 import { fetchService } from "../services/fetch.service";
-import CraigslistService from '../services/craigslist';
+import CraigslistService from '../services/scraping/craigslistScraper';
 
 // CRON job v1 Basic Flow: SEATTLE, EVERY HOUR
 // - scrape 35 listings and get links & IDs
