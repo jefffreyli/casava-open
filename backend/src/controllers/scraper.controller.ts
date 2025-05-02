@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
 import { scrapeFacebook } from "../services/scraping/facebook/puppeteerScraper";
-import { fetchService } from "../services/fetch.service";
+import { fetchService } from "../services/scrape.service";
 import logger from "../utils/logger";
 
 export const scraperController = {
@@ -39,7 +39,11 @@ export const scraperController = {
   /**
    * Scrapes Facebook group listings using Apify
    */
-  facebookScraperWithApify: (async (req: Request, res: Response, next: NextFunction) => {
+  facebookScraperWithApify: (async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
     try {
       const { groupId, maxPosts } = req.query;
 
