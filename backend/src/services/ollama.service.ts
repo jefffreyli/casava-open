@@ -65,6 +65,63 @@ export async function processListingWithOllama(
 }
 
 /**
+ * Process multiple listings in batch with Ollama
+ * @param rawListings - Array of raw listing data
+ * @param batchSize - Number of listings to process in each batch (default: 5)
+ * @returns Array of standardized listings
+ */
+export async function processListingsBatchWithOllama(
+  rawListings: any[],
+  batchSize: number = 5
+): Promise<StandardizedListing[]> {
+  const standardizedListings: StandardizedListing[] = [];
+
+  // Process listings in batches
+  for (let i = 0; i < rawListings.length; i += batchSize) {
+    const batch = rawListings.slice(i, i + batchSize);
+    const batchPrompts = batch.map((listing) => generateOllamaPrompt(listing));
+
+    try {
+      // Process each batch in parallel
+      const batchResponses = await Promise.all(
+        batchPrompts.map((prompt) =>
+          axios.post(OLLAMA_API_URL, {
+            model: "llama3.2:latest",
+            prompt,
+            stream: false,
+          })
+        )
+      );
+
+      // Process responses
+      for (const response of batchResponses) {
+        if (response.data.error) {
+          logger.error(`Ollama API error in batch: ${response.data.error}`);
+          continue;
+        }
+
+        const responseText = response.data.response || response.data.text;
+        try {
+          const transformedData = JSON.parse(responseText);
+          standardizedListings.push(transformedData);
+        } catch (parseError: unknown) {
+          logger.error(
+            "Failed to parse Ollama response in batch:",
+            responseText
+          );
+          continue;
+        }
+      }
+    } catch (error) {
+      logger.error("Error processing batch with Ollama:", error);
+      continue;
+    }
+  }
+
+  return standardizedListings;
+}
+
+/**
  * Generate a prompt for the Ollama API to standardize a listing
  * @param raw - The raw listing data returned by the scraper endpoint (JSON)
  * @returns The prompt for the Ollama API
