@@ -144,7 +144,7 @@ Please transform this raw json data into a standardized listing by:
 9. Identifying room and bathroom counts
 10. Listing amenities and utilities
 
-If there is no information about that field, just return null for that field.
+If there is no information about that field, just return a string with value "Not specified" for that field.
 
 Return ONLY a JSON object with this EXACT structure (example values shown):
 {
