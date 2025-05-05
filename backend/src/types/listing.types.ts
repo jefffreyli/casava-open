@@ -200,14 +200,14 @@ export interface StandardizedListing {
   title: string;
   description: string;
   price: number;
-  availableFrom: string; // YYYY-MM-DD
-  availableTo: string; // YYYY-MM-DD
+  availableFrom: string;
+  availableTo: string;
   rooms: number;
   bathrooms: number;
   amenities: string[];
   utilities: boolean;
-  contactMethod: string;
-  url: string;
-  images: string[];
+  contactMethod?: string; // Make optional
   location: string;
+  url?: string; // Make optional
+  images?: string[]; // Make optional
 }

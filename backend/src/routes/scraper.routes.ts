@@ -3,6 +3,8 @@ import { scraperController } from "../controllers/scraper.controller";
 
 const router = Router();
 
+
+router.get("/craigslist", scraperController.getAndSaveCraigslistListings);
 router.get("/facebook", scraperController.facebookScraperWithApify);
 
 export default router;

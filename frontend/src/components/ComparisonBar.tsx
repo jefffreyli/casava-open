@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,17 @@ export interface ComparisonBarProps {
  */
 export function ComparisonBar({ onCompare }: ComparisonBarProps) {
   const { selectedListings, remove, clear, count } = useComparisonStore();
+  const [mounted, setMounted] = useState(false);
 
+  // Only run on client-side
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Don't render anything on server-side
+  if (!mounted) return null;
+  
+  // Don't render if no listings selected
   if (count === 0) return null;
 
   return (
@@ -70,6 +80,7 @@ export function ComparisonBar({ onCompare }: ComparisonBarProps) {
     </div>
   );
 }
+
 
 interface ListingPreviewChipProps {
   listing: Listing;

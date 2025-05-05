@@ -95,7 +95,7 @@ export const listingService = {
           created_at: "desc",
         },
       });
-
+      logger.info(`Found ${listings.length} listings matching filters`);
       return listings;
     } catch (error) {
       logger.error("Error finding listings:", error);

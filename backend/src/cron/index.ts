@@ -85,9 +85,9 @@ const job = new CronJob("*/5 * * * *", async () => {
             available_until: listing.availableTo,
             utilities_included: listing.utilities,
             post_time: new Date().toISOString(),
-            post_url: listing.url,
+            post_url: listing.url || "Not available",
             image_url: listing.images,
-            source: listing.url.includes("craigslist")
+            source: (listing.url && listing.url.includes("craigslist"))
               ? ListingSource.CRAIGSLIST
               : ListingSource.FACEBOOK,
             intent: ListingIntent.OFFERING,

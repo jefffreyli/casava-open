@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
@@ -50,33 +51,45 @@ export default function Home() {
     maxPrice: null,
   });
 
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
     };
 
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
+    // Only run window checks after mounting to avoid SSR errors
+    if (isMounted) {
+        checkMobile();
+        window.addEventListener("resize", checkMobile);
+    }
+
 
     return () => {
-      window.removeEventListener("resize", checkMobile);
+      // Clean up event listener only if it was added
+      if (isMounted) {
+          window.removeEventListener("resize", checkMobile);
+      }
     };
-  }, []);
-
-  const handleSearch = () => {
-    filterListings(
-      {
-        ...filters,
-        city: location || "Seattle",
-        startDate: startDate?.toISOString() || "",
-        endDate: endDate?.toISOString() || "",
-      },
-      location
-    );
-  };
+  }, [isMounted]);
 
   const handleFilterChange = (newFilters: FilterValues) => {
     setFilters(newFilters);
+  };
+
+  const handleSearch = () => {
+    const searchFilters: FilterValues = {
+      ...filters,
+      city: location || filters.city,
+      startDate: startDate?.toISOString() || filters.startDate,
+      endDate: endDate?.toISOString() || filters.endDate,
+    };
+    filterListings(searchFilters, location);
   };
 
   const handleFilterApply = () => {
@@ -99,7 +112,7 @@ export default function Home() {
       maxPrice: null,
     };
     setFilters(defaultFilters);
-    filterListings(defaultFilters);
+    filterListings(defaultFilters, "");
   };
 
   const getActiveFilterCount = () => {
@@ -171,7 +184,7 @@ export default function Home() {
                     <BarChart2 className="h-4 w-4" />
                     <span>Compare</span>
                   </div>
-                  {count > 0 && (
+                  {isMounted && count > 0 && (
                     <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs">
                       {count}
                     </span>
@@ -204,6 +217,7 @@ export default function Home() {
           )}
         </div>
 
+      
         <ComparisonBar onCompare={() => setShowComparison(true)} />
       </main>
 

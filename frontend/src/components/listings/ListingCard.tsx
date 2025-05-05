@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import CompareButton from "../ui/compare-button";
 import useComparisonStore from "@/hooks/useComparisonStore";
 import { ListingModal } from "./ListingModal";
+import BaseSixtyFourImage from "../BaseSixtyFourImage";
 
 interface ListingCardProps {
   listing: Listing;
@@ -250,11 +251,10 @@ export function ListingCard({ listing }: ListingCardProps) {
     (isLookingForHousing
       ? `${user_name || "User"} looking in ${displayLocation.split(",")[0]}`
       : property_type.toLowerCase().includes("studio")
-      ? `Studio in ${displayLocation.split(",")[0]}`
-      : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
-          bathrooms
-            ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
-            : ""
+        ? `Studio in ${displayLocation.split(",")[0]}`
+        : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${bathrooms
+          ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
+          : ""
         } in ${displayLocation.split(",")[0]}`);
 
   const badgeText = isLookingForHousing
@@ -293,23 +293,21 @@ export function ListingCard({ listing }: ListingCardProps) {
               }
             >
               <Heart
-                className={`h-4 w-4 ${
-                  isFavorite ? "fill-red-500 text-red-500" : "text-white"
-                } drop-shadow-sm`}
+                className={`h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : "text-white"
+                  } drop-shadow-sm`}
               />
             </button>
 
             {images.length > 0 ? (
               <>
-                <Image
+                <BaseSixtyFourImage
                   src={images[currentImageIndex]}
                   alt={property_type || "Property listing"}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 600px) 50vw, 28vw"
                   className="object-cover"
                   priority={true}
-                  unoptimized={true}
-                  onError={(e) => {
+                  onError={(e: { target: HTMLImageElement; }) => {
                     // Handle image load errors
                     const target = e.target as HTMLImageElement;
                     target.onerror = null;
@@ -346,11 +344,10 @@ export function ListingCard({ listing }: ListingCardProps) {
                       {images.map((_, index) => (
                         <span
                           key={index}
-                          className={`h-2 w-2 rounded-full ${
-                            index === currentImageIndex
+                          className={`h-2 w-2 rounded-full ${index === currentImageIndex
                               ? "bg-white shadow-sm"
                               : "bg-white/50"
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -391,7 +388,7 @@ export function ListingCard({ listing }: ListingCardProps) {
           <div className="p-4 flex-grow flex flex-col">
             {/* Price and time ago */}
             <div className="flex items-center justify-between text-gray-600 text-sm mb-1">
-              <span className={priceStyle}>{formattedPrice}</span>
+              <span className={priceStyle}>${formattedPrice}</span>
               <span className="text-xs bg-gray-100 px-2 py-1 rounded">
                 {timeAgo}
               </span>
