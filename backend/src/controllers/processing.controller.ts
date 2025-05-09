@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { processListingWithOllama } from "../services/ollama.service";
+import { processListingService } from "../services/processing.service";
 import logger from "../utils/logger";
 
 /**
@@ -40,7 +40,7 @@ export async function processScrapedListings(
     const results = [];
     for (const listing of listings) {
       try {
-        const processed = await processListingWithOllama(listing);
+        const processed = await processListingService(listing);
         results.push(processed);
       } catch (error) {
         logger.error(`Failed to process listing: ${listing.sourceId}`, {

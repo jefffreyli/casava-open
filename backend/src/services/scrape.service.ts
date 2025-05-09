@@ -9,7 +9,6 @@
  */
 
 import dotenv from "dotenv";
-import { CraigslistPost, FacebookPost } from "../types/listing.types";
 import { scrapeFacebookWithApify } from "./scraping/facebook/apifyScraper";
 import puppeteer from "puppeteer";
 // Using crypto module for generating UUIDs instead of external dependency
@@ -30,30 +29,30 @@ interface ApifyFacebookOptions {
 }
 
 export const fetchService = {
-  /**
-   * Scrapes Craigslist listings
-   */
-  async scrapeCraigslist({
-    location,
-    maxListings,
-  }: ApifyCraigslistOptions): Promise<CraigslistPost[]> {
-    logger.info(
-      `Starting Craigslist scraping for location: ${location}, maxListings: ${maxListings}`
-    );
-    try {
-      // ... existing Craigslist logic ...
-      logger.info("Craigslist scraping completed successfully");
-      return [];
-    } catch (error) {
-      logger.error("Error scraping Craigslist:", error);
-      throw error;
-    }
-  },
+  // /**
+  //  * Scrapes Craigslist listings
+  //  */
+  // async scrapeCraigslist({
+  //   location,
+  //   maxListings,
+  // }: ApifyCraigslistOptions): Promise<CraigslistPost[]> {
+  //   logger.info(
+  //     `Starting Craigslist scraping for location: ${location}, maxListings: ${maxListings}`
+  //   );
+  //   try {
+  //     // ... existing Craigslist logic ...
+  //     logger.info("Craigslist scraping completed successfully");
+  //     return [];
+  //   } catch (error) {
+  //     logger.error("Error scraping Craigslist:", error);
+  //     throw error;
+  //   }
+  // },
 
   async scrapeFacebook({
     groupId,
     maxPosts = 50,
-  }: ApifyFacebookOptions): Promise<FacebookPost[]> {
+  }: ApifyFacebookOptions): Promise<any[]> {
     logger.info(
       `Starting Facebook scraping for group: ${groupId}, maxPosts: ${maxPosts}`
     );

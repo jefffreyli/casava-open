@@ -27,6 +27,7 @@
     "googleapis": "^148.0.0",
     "mongoose": "^8.13.2",
     "ollama": "^0.5.15",
+    "openai": "^4.98.0",
     "prisma": "^6.5.0",
     "puppeteer": "^24.6.1",
     "reqlib": "^1.0.13",
