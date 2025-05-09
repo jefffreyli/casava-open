@@ -54,79 +54,53 @@ export interface Listing {
   safety_score?: number;
 }
 
-// Data transfer object for creating a listing
-export interface ListingCreateDTO {
-  price: string;
-  price_negotiable?: boolean;
-  property_type: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location: string;
-  available_from: string;
-  available_until: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  gender_preference?: string;
-  post_time: string;
-  post_url: string;
-  image_url: string[];
-  description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  source?: ListingSource;
-  intent?: ListingIntent;
-  attachments?: any;
-  title?: string;
-  external_id?: string;
-}
+// // Data transfer object for creating a listing
+// export interface ListingCreateDTO {
+//   price: string;
+//   price_negotiable?: boolean;
+//   property_type: string;
+//   bedrooms?: number;
+//   bathrooms?: number;
+//   location: string;
+//   available_from: string;
+//   available_until: string;
+//   utilities_included?: boolean;
+//   parking?: boolean;
+//   gender_preference?: string;
+//   post_time: string;
+//   post_url: string;
+//   image_url: string[];
+//   description?: string;
+//   contact_info?: string;
+//   security_deposit?: string;
+//   user_name?: string;
+//   source?: ListingSource;
+//   intent?: ListingIntent;
+//   attachments?: any;
+//   title?: string;
+//   external_id?: string;
+// }
 
-// Data transfer object for updating a listing
-export interface ListingUpdateDTO {
-  price?: string;
-  price_negotiable?: boolean;
-  property_type?: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location?: string;
-  available_from?: string;
-  available_until?: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  gender_preference?: string;
-  image_url?: string[];
-  description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  safety_score?: number;
-}
-
-// Interface for filtering listings
-export interface ListingFilters {
-  price_min?: string;
-  price_max?: string;
-  property_type?: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location?: string;
-  available_from?: string;
-  available_until?: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  source?: ListingSource;
-  intent?: ListingIntent;
-}
-
-export interface FacebookListing extends Listing {
-  source: ListingSource.FACEBOOK;
-}
-
-// Type for Craigslist-specific listings
-export interface CraigslistListing extends Listing {
-  source: ListingSource.CRAIGSLIST;
-  title: string; // Craigslist listings always have a title
-}
+// // Data transfer object for updating a listing
+// export interface ListingUpdateDTO {
+//   price?: string;
+//   price_negotiable?: boolean;
+//   property_type?: string;
+//   bedrooms?: number;
+//   bathrooms?: number;
+//   location?: string;
+//   available_from?: string;
+//   available_until?: string;
+//   utilities_included?: boolean;
+//   parking?: boolean;
+//   gender_preference?: string;
+//   image_url?: string[];
+//   description?: string;
+//   contact_info?: string;
+//   security_deposit?: string;
+//   user_name?: string;
+//   safety_score?: number;
+// }
 
 // Original Facebook API response format
 export interface FacebookPost {
@@ -195,19 +169,38 @@ export interface CraigslistPost {
   };
 }
 
+export enum ContactMethod {
+  PHONE = "PHONE",
+  EMAIL = "EMAIL",
+  TEXT = "TEXT",
+  WHATSAPP = "WHATSAPP",
+  MESSENGER = "MESSENGER",
+  OTHER = "OTHER",
+}
+
+export interface Address {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: number;
+  country: string;
+}
+
 export interface StandardizedListing {
   id: string;
   title: string;
   description: string;
+  address: Address;
   price: number;
-  availableFrom: string;
-  availableTo: string;
+  availableFrom: Date;
+  availableTo: Date;
   rooms: number;
   bathrooms: number;
   amenities: string[];
-  utilities: boolean;
-  contactMethod?: string; // Make optional
-  location: string;
-  url?: string; // Make optional
-  images?: string[]; // Make optional
+  contactMethod: ContactMethod;
+  images: string[];
+  parking?: boolean;
+  gender_preference?: string;
+  post_time: string;
+  post_url: string;
 }
