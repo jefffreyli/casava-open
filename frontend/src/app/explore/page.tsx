@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
@@ -57,7 +56,6 @@ export default function Home() {
     setIsMounted(true);
   }, []);
 
-
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
@@ -65,15 +63,14 @@ export default function Home() {
 
     // Only run window checks after mounting to avoid SSR errors
     if (isMounted) {
-        checkMobile();
-        window.addEventListener("resize", checkMobile);
+      checkMobile();
+      window.addEventListener("resize", checkMobile);
     }
-
 
     return () => {
       // Clean up event listener only if it was added
       if (isMounted) {
-          window.removeEventListener("resize", checkMobile);
+        window.removeEventListener("resize", checkMobile);
       }
     };
   }, [isMounted]);
@@ -144,7 +141,7 @@ export default function Home() {
       <Header />
 
       <main className="flex-grow bg-gray-50">
-        <div className="w-full bg-gradient-to-r from-primary/5 to-primary/10 py-4">
+        <div className="w-full bg-white py-6">
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex gap-4 items-start">
               <div className="flex-1">
@@ -177,7 +174,7 @@ export default function Home() {
                 <Button
                   onClick={() => setShowComparison(true)}
                   variant="outline"
-                  className="flex items-center gap-2 bg-white rounded-lg shadow-sm hover:bg-white w-[140px] justify-between"
+                  className="flex items-center gap-2 bg-white rounded-2xl border border-primary/10 hover:border-primary/20 hover:bg-white w-[140px] justify-between transition-colors"
                   disabled={count < 2}
                 >
                   <div className="flex items-center gap-2">
@@ -217,7 +214,6 @@ export default function Home() {
           )}
         </div>
 
-      
         <ComparisonBar onCompare={() => setShowComparison(true)} />
       </main>
 

@@ -36,9 +36,9 @@ export function SearchBar({
   return (
     <div className="flex flex-col gap-4">
       {/* Location */}
-      <div className="flex items-center gap-2 bg-white rounded-lg shadow-sm p-3">
-        <Search className="h-4 w-4 text-primary" />
-        <span className="text-sm font-medium text-primary min-w-20">
+      <div className="flex items-center gap-2 bg-white rounded-2xl border border-primary/10 p-3 hover:border-primary/20 transition-colors">
+        <Search className="h-4 w-4 text-primary/60" />
+        <span className="text-sm font-medium text-primary/80 min-w-20">
           Location
         </span>
         <Input
@@ -46,15 +46,15 @@ export function SearchBar({
           value={location}
           onChange={(e) => onLocationChange(e.target.value)}
           placeholder="Enter city or area"
-          className="border-0 p-0 focus-visible:ring-0 text-sm"
+          className="border-0 p-0 focus-visible:ring-0 text-sm bg-transparent"
         />
       </div>
 
       <div className="flex gap-4">
         {/* Dates */}
-        <div className="flex items-center gap-2 bg-white rounded-lg shadow-sm p-3 flex-1">
-          <Calendar className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium text-primary min-w-20">
+        <div className="flex items-center gap-2 bg-white rounded-2xl border border-primary/10 p-3 flex-1 hover:border-primary/20 transition-colors">
+          <Calendar className="h-4 w-4 text-primary/60" />
+          <span className="text-sm font-medium text-primary/80 min-w-20">
             Dates
           </span>
           <div className="flex gap-2 items-center flex-1">
@@ -62,7 +62,7 @@ export function SearchBar({
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
-                  className={`p-0 h-auto font-normal text-sm ${
+                  className={`p-0 h-auto font-normal text-sm hover:bg-transparent ${
                     !startDate && "text-muted-foreground"
                   }`}
                 >
@@ -85,7 +85,7 @@ export function SearchBar({
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
-                  className={`p-0 h-auto font-normal text-sm ${
+                  className={`p-0 h-auto font-normal text-sm hover:bg-transparent ${
                     !endDate && "text-muted-foreground"
                   }`}
                 >
@@ -106,16 +106,16 @@ export function SearchBar({
         </div>
 
         {/* Guests */}
-        <div className="flex items-center gap-2 bg-white rounded-lg shadow-sm p-3">
-          <Users className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium text-primary min-w-16">
+        <div className="flex items-center gap-2 bg-white rounded-2xl border border-primary/10 p-3 hover:border-primary/20 transition-colors">
+          <Users className="h-4 w-4 text-primary/60" />
+          <span className="text-sm font-medium text-primary/80 min-w-16">
             Guests
           </span>
           <Popover>
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
-                className={`p-0 h-auto font-normal text-sm ${
+                className={`p-0 h-auto font-normal text-sm hover:bg-transparent ${
                   guests === 0 && "text-muted-foreground"
                 }`}
               >
@@ -134,7 +134,7 @@ export function SearchBar({
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-8 w-8 rounded-full"
                     onClick={() => onGuestsChange(Math.max(0, guests - 1))}
                     disabled={guests === 0}
                   >
@@ -144,7 +144,7 @@ export function SearchBar({
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-8 w-8 rounded-full"
                     onClick={() => onGuestsChange(guests + 1)}
                   >
                     +
@@ -158,7 +158,7 @@ export function SearchBar({
         {/* Search button */}
         <Button
           onClick={onSearch}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 rounded-2xl"
         >
           Search
         </Button>
