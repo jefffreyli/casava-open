@@ -10,98 +10,118 @@
  * - Error handling
  * - Service layer delegation
  */
-import { Request, Response, NextFunction } from 'express';
-import { listingService } from '../services/listing.service';
-import { NotFoundError, BadRequestError, ListingCreateDTO, ListingUpdateDTO } from '../types';
+import { Request, Response } from "express";
+import { listingService } from "../services/listing.service";
+import { NotFoundError, BadRequestError } from "../types";
+import { StandardizedListing } from "../types/listing.types";
+import logger from "../utils/logger";
 
 export const listingController = {
-  // Get all listings with optional filtering
-  async getAllListings(req: Request, res: Response, next: NextFunction) {
-    console.log('h');
+  /**
+   * Get all listings with optional filtering
+   */
+  async getListings(req: Request, res: Response) {
     try {
-      const filters = req.query;
-      const listings = await listingService.findAll(filters);
-      res.json({
-        success: true,
-        count: listings.length,
-        data: listings
-      });
+      const listings = await listingService.findAll(req.query);
+      res.json(listings);
     } catch (error) {
-      next(error);
+      logger.error("Error getting listings:", error);
+      res.status(500).json({ error: "Failed to get listings" });
     }
   },
 
-  // Get a single listing by ID
-  async getListingById(req: Request, res: Response, next: NextFunction) {
+  /**
+   * Get a single listing by ID
+   */
+  async getListingById(req: Request, res: Response) {
     try {
       const { id } = req.params;
       const listing = await listingService.findById(id);
-      
+
       if (!listing) {
         throw new NotFoundError(`Listing with ID ${id} not found`);
       }
-      
-      res.json({
-        success: true,
-        data: listing
-      });
+
+      res.json(listing);
     } catch (error) {
-      next(error);
+      if (error instanceof NotFoundError) {
+        res.status(404).json({ error: error.message });
+      } else {
+        logger.error(`Error getting listing with ID ${req.params.id}:`, error);
+        res.status(500).json({ error: "Failed to get listing" });
+      }
     }
   },
 
-  // Create a new listing
-  async createListing(req: Request, res: Response, next: NextFunction) {
+  /**
+   * Create a new listing
+   */
+  async createListing(req: Request, res: Response) {
     try {
-      const listingData: ListingCreateDTO = req.body;
+      const listingData: StandardizedListing = {
+        ...req.body,
+        id: req.body.id || crypto.randomUUID(),
+        availableFrom: new Date(req.body.availableFrom),
+        availableTo: new Date(req.body.availableTo),
+        price: Number(req.body.price),
+        rooms: Number(req.body.rooms),
+        bathrooms: Number(req.body.bathrooms),
+      };
+
       const newListing = await listingService.create(listingData);
-      
-      res.status(201).json({
-        success: true,
-        data: newListing
-      });
+      res.status(201).json(newListing);
     } catch (error) {
-      next(error);
+      logger.error("Error creating listing:", error);
+      res.status(500).json({ error: "Failed to create listing" });
     }
   },
 
-  // Update an existing listing
-  async updateListing(req: Request, res: Response, next: NextFunction) {
+  /**
+   * Update an existing listing
+   */
+  async updateListing(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      const listingData: ListingUpdateDTO = req.body;
-      
+      const listingData: Partial<StandardizedListing> = {
+        ...req.body,
+        price: req.body.price ? Number(req.body.price) : undefined,
+        rooms: req.body.rooms ? Number(req.body.rooms) : undefined,
+        bathrooms: req.body.bathrooms ? Number(req.body.bathrooms) : undefined,
+        availableFrom: req.body.availableFrom
+          ? new Date(req.body.availableFrom)
+          : undefined,
+        availableTo: req.body.availableTo
+          ? new Date(req.body.availableTo)
+          : undefined,
+      };
+
       const updatedListing = await listingService.update(id, listingData);
-      
-      if (!updatedListing) {
-        throw new NotFoundError(`Listing with ID ${id} not found`);
-      }
-      
-      res.json({
-        success: true,
-        data: updatedListing
-      });
+      res.json(updatedListing);
     } catch (error) {
-      next(error);
+      if (error instanceof NotFoundError) {
+        res.status(404).json({ error: error.message });
+      } else {
+        logger.error(`Error updating listing with ID ${req.params.id}:`, error);
+        res.status(500).json({ error: "Failed to update listing" });
+      }
     }
   },
 
-  // Delete a listing
-  async deleteListing(req: Request, res: Response, next: NextFunction) {
+  /**
+   * Delete a listing
+   */
+  async deleteListing(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      const deleted = await listingService.delete(id);
-      
-      if (!deleted) {
-        throw new NotFoundError(`Listing with ID ${id} not found`);
-      }
-      
-      res.json({
-        success: true,
-        message: `Listing with ID ${id} deleted successfully`
-      });
+      await listingService.delete(id);
+      res.status(204).send();
     } catch (error) {
-      next(error);
+      if (error instanceof NotFoundError) {
+        res.status(404).json({ error: error.message });
+      } else {
+        logger.error(`Error deleting listing with ID ${req.params.id}:`, error);
+        res.status(500).json({ error: "Failed to delete listing" });
+      }
     }
-  }
+  },
 };

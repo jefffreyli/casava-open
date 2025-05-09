@@ -120,14 +120,15 @@ const job = new CronJob("*/5 * * * *", async () => {
                 available_from: listing.availableFrom.toISOString(),
                 available_until: listing.availableTo.toISOString(),
                 utilities_included: listing.amenities.includes("utilities"),
-                post_time: new Date().toISOString(),
-                post_url: listing.url,
+                parking: listing.parking,
+                gender_preference: listing.gender_preference,
+                post_time: listing.post_time,
+                post_url: listing.post_url,
                 image_url: listing.images,
-                source: listing.url.includes("craigslist")
+                source: listing.post_url.includes("craigslist")
                   ? "craigslist"
                   : "facebook",
-                intent: ListingIntent.OFFERING,
-                external_id: listing.id,
+                intent: "OFFERING",
                 created_at: new Date(),
                 updated_at: new Date(),
               },

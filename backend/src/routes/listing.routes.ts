@@ -10,24 +10,24 @@
  * - PUT /listings/:id: Update existing listing
  * - DELETE /listings/:id: Delete listing
  */
-import { Router } from 'express';
-import { listingController } from '../controllers/listing.controller';
+import express from "express";
+import { listingController } from "../controllers/listing.controller";
 
-const router = Router();
+const router = express.Router();
 
 // Get all listings (with optional filtering)
-router.get('/', listingController.getAllListings);
+router.get("/", listingController.getListings);
 
 // Get listing by ID
-router.get('/:id', listingController.getListingById);
+router.get("/:id", listingController.getListingById);
 
 // Create new listing
-router.post('/', listingController.createListing);
+router.post("/", listingController.createListing);
 
 // Update existing listing
-router.put('/:id', listingController.updateListing);
+router.put("/:id", listingController.updateListing);
 
 // Delete listing
-router.delete('/:id', listingController.deleteListing);
+router.delete("/:id", listingController.deleteListing);
 
 export default router;

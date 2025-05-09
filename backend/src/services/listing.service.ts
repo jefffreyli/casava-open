@@ -11,7 +11,7 @@
  * - deleteListing: Remove listing
  */
 import { prisma } from "../utils/prisma";
-import { ListingCreateDTO, ListingUpdateDTO } from "../types";
+import { StandardizedListing } from "../types/listing.types";
 import logger from "../utils/logger";
 
 export const listingService = {
@@ -122,12 +122,31 @@ export const listingService = {
   /**
    * Create a new listing
    */
-  async create(data: ListingCreateDTO) {
+  async create(data: StandardizedListing) {
     try {
       const listing = await prisma.listing.create({
         data: {
-          ...data,
-          source: data.source as any,
+          title: data.title,
+          description: data.description,
+          price: data.price.toString(),
+          property_type: "apartment", // Default value
+          bedrooms: data.rooms,
+          bathrooms: data.bathrooms,
+          location: `${data.address.city}, ${data.address.state}`,
+          available_from: data.availableFrom.toISOString(),
+          available_until: data.availableTo.toISOString(),
+          utilities_included: data.amenities.includes("utilities"),
+          parking: data.parking,
+          gender_preference: data.gender_preference,
+          post_time: data.post_time,
+          post_url: data.post_url,
+          image_url: data.images,
+          source: data.post_url.includes("craigslist")
+            ? "craigslist"
+            : "facebook",
+          intent: "OFFERING",
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       });
 
@@ -141,11 +160,27 @@ export const listingService = {
   /**
    * Update an existing listing
    */
-  async update(id: string, data: ListingUpdateDTO) {
+  async update(id: string, data: Partial<StandardizedListing>) {
     try {
       const listing = await prisma.listing.update({
         where: { id },
-        data,
+        data: {
+          title: data.title,
+          description: data.description,
+          price: data.price?.toString(),
+          bedrooms: data.rooms,
+          bathrooms: data.bathrooms,
+          location: data.address
+            ? `${data.address.city}, ${data.address.state}`
+            : undefined,
+          available_from: data.availableFrom?.toISOString(),
+          available_until: data.availableTo?.toISOString(),
+          utilities_included: data.amenities?.includes("utilities"),
+          parking: data.parking,
+          gender_preference: data.gender_preference,
+          image_url: data.images,
+          updated_at: new Date(),
+        },
       });
 
       return listing;

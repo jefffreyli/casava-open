@@ -54,69 +54,53 @@ export interface Listing {
   safety_score?: number;
 }
 
-// Data transfer object for creating a listing
-export interface ListingCreateDTO {
-  price: string;
-  price_negotiable?: boolean;
-  property_type: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location: string;
-  available_from: string;
-  available_until: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  gender_preference?: string;
-  post_time: string;
-  post_url: string;
-  image_url: string[];
-  description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  source?: ListingSource;
-  intent?: ListingIntent;
-  attachments?: any;
-  title?: string;
-  external_id?: string;
-}
+// // Data transfer object for creating a listing
+// export interface ListingCreateDTO {
+//   price: string;
+//   price_negotiable?: boolean;
+//   property_type: string;
+//   bedrooms?: number;
+//   bathrooms?: number;
+//   location: string;
+//   available_from: string;
+//   available_until: string;
+//   utilities_included?: boolean;
+//   parking?: boolean;
+//   gender_preference?: string;
+//   post_time: string;
+//   post_url: string;
+//   image_url: string[];
+//   description?: string;
+//   contact_info?: string;
+//   security_deposit?: string;
+//   user_name?: string;
+//   source?: ListingSource;
+//   intent?: ListingIntent;
+//   attachments?: any;
+//   title?: string;
+//   external_id?: string;
+// }
 
-// Data transfer object for updating a listing
-export interface ListingUpdateDTO {
-  price?: string;
-  price_negotiable?: boolean;
-  property_type?: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location?: string;
-  available_from?: string;
-  available_until?: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  gender_preference?: string;
-  image_url?: string[];
-  description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  safety_score?: number;
-}
-
-// Interface for filtering listings
-export interface ListingFilters {
-  price_min?: string;
-  price_max?: string;
-  property_type?: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location?: string;
-  available_from?: string;
-  available_until?: string;
-  utilities_included?: boolean;
-  parking?: boolean;
-  source?: ListingSource;
-  intent?: ListingIntent;
-}
+// // Data transfer object for updating a listing
+// export interface ListingUpdateDTO {
+//   price?: string;
+//   price_negotiable?: boolean;
+//   property_type?: string;
+//   bedrooms?: number;
+//   bathrooms?: number;
+//   location?: string;
+//   available_from?: string;
+//   available_until?: string;
+//   utilities_included?: boolean;
+//   parking?: boolean;
+//   gender_preference?: string;
+//   image_url?: string[];
+//   description?: string;
+//   contact_info?: string;
+//   security_deposit?: string;
+//   user_name?: string;
+//   safety_score?: number;
+// }
 
 // Original Facebook API response format
 export interface FacebookPost {
@@ -214,6 +198,9 @@ export interface StandardizedListing {
   bathrooms: number;
   amenities: string[];
   contactMethod: ContactMethod;
-  url: string;
   images: string[];
+  parking?: boolean;
+  gender_preference?: string;
+  post_time: string;
+  post_url: string;
 }
