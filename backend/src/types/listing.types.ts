@@ -118,16 +118,6 @@ export interface ListingFilters {
   intent?: ListingIntent;
 }
 
-export interface FacebookListing extends Listing {
-  source: ListingSource.FACEBOOK;
-}
-
-// Type for Craigslist-specific listings
-export interface CraigslistListing extends Listing {
-  source: ListingSource.CRAIGSLIST;
-  title: string; // Craigslist listings always have a title
-}
-
 // Original Facebook API response format
 export interface FacebookPost {
   facebookUrl: string;
@@ -195,19 +185,35 @@ export interface CraigslistPost {
   };
 }
 
+export enum ContactMethod {
+  PHONE = "PHONE",
+  EMAIL = "EMAIL",
+  TEXT = "TEXT",
+  WHATSAPP = "WHATSAPP",
+  MESSENGER = "MESSENGER",
+  OTHER = "OTHER",
+}
+
+export interface Address {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: number;
+  country: string;
+}
+
 export interface StandardizedListing {
   id: string;
   title: string;
   description: string;
+  address: Address;
   price: number;
-  availableFrom: string; // YYYY-MM-DD
-  availableTo: string; // YYYY-MM-DD
+  availableFrom: Date;
+  availableTo: Date;
   rooms: number;
   bathrooms: number;
   amenities: string[];
-  utilities: boolean;
-  contactMethod: string;
+  contactMethod: ContactMethod;
   url: string;
   images: string[];
-  location: string;
 }

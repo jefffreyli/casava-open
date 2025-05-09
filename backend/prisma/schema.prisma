@@ -25,7 +25,7 @@ enum ListingIntent {
 
 model Listing {
   id                String        @id @default(cuid())
-  price             String
+  price             String        // Changed from number to String to match TypeScript types
   price_negotiable  Boolean?
   property_type     String
   bedrooms          Int?

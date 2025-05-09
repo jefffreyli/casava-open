@@ -125,7 +125,10 @@ export const listingService = {
   async create(data: ListingCreateDTO) {
     try {
       const listing = await prisma.listing.create({
-        data,
+        data: {
+          ...data,
+          source: data.source as any,
+        },
       });
 
       return listing;

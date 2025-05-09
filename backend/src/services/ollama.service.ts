@@ -31,10 +31,12 @@ const standardizedListingSchema = z.object({
 export async function processListingWithOllama(
   raw: any
 ): Promise<StandardizedListing> {
+  logger.info("Starting Ollama processing for single listing");
   try {
     const prompt = generateOllamaPrompt(raw);
-    console.log("Prompt:", prompt);
+    logger.debug("Generated Ollama prompt");
 
+    logger.info("Sending request to Ollama API...");
     const response = await axios.post(OLLAMA_API_URL, {
       model: "llama3.2:latest",
       prompt,
@@ -42,16 +44,19 @@ export async function processListingWithOllama(
     });
 
     if (response.data.error) {
+      logger.error(`Ollama API error: ${response.data.error}`);
       throw new Error(`Ollama API error: ${response.data.error}`);
     }
 
     const responseText = response.data.response || response.data.text;
+    logger.debug("Received response from Ollama API");
 
     try {
       const transformedData = JSON.parse(responseText);
+      logger.info("Successfully parsed and transformed listing data");
       return transformedData;
     } catch (parseError: unknown) {
-      console.error("Failed to parse Ollama response:", responseText);
+      logger.error("Failed to parse Ollama response:", responseText);
       const errorMessage =
         parseError instanceof Error ? parseError.message : "Unknown error";
       throw new Error(
@@ -74,15 +79,28 @@ export async function processListingsBatchWithOllama(
   rawListings: any[],
   batchSize: number = 5
 ): Promise<StandardizedListing[]> {
+  logger.info(
+    `Starting batch processing of ${rawListings.length} listings with batch size ${batchSize}`
+  );
   const standardizedListings: StandardizedListing[] = [];
 
   // Process listings in batches
   for (let i = 0; i < rawListings.length; i += batchSize) {
     const batch = rawListings.slice(i, i + batchSize);
+    logger.info(
+      `Processing batch ${i / batchSize + 1} of ${Math.ceil(
+        rawListings.length / batchSize
+      )}`
+    );
+
     const batchPrompts = batch.map((listing) => generateOllamaPrompt(listing));
+    logger.debug(`Generated prompts for batch ${i / batchSize + 1}`);
 
     try {
       // Process each batch in parallel
+      logger.info(
+        `Sending ${batch.length} requests to Ollama API in parallel...`
+      );
       const batchResponses = await Promise.all(
         batchPrompts.map((prompt) =>
           axios.post(OLLAMA_API_URL, {
@@ -92,6 +110,7 @@ export async function processListingsBatchWithOllama(
           })
         )
       );
+      logger.info(`Received responses for batch ${i / batchSize + 1}`);
 
       // Process responses
       for (const response of batchResponses) {
@@ -104,6 +123,7 @@ export async function processListingsBatchWithOllama(
         try {
           const transformedData = JSON.parse(responseText);
           standardizedListings.push(transformedData);
+          logger.debug("Successfully processed and added listing to results");
         } catch (parseError: unknown) {
           logger.error(
             "Failed to parse Ollama response in batch:",
@@ -112,12 +132,19 @@ export async function processListingsBatchWithOllama(
           continue;
         }
       }
+      logger.info(`Successfully processed batch ${i / batchSize + 1}`);
     } catch (error) {
-      logger.error("Error processing batch with Ollama:", error);
+      logger.error(
+        `Error processing batch ${i / batchSize + 1} with Ollama:`,
+        error
+      );
       continue;
     }
   }
 
+  logger.info(
+    `Completed batch processing. Successfully processed ${standardizedListings.length} out of ${rawListings.length} listings`
+  );
   return standardizedListings;
 }
 
@@ -128,42 +155,74 @@ export async function processListingsBatchWithOllama(
  */
 function generateOllamaPrompt(raw: any): string {
   return `
-Extract and transform the following sublet listing information from the raw json data:
+You are a data standardization expert. Your task is to extract and transform raw sublet listing data into a standardized format.
 
-${JSON.stringify(raw)}
+Raw data:
+${JSON.stringify(raw, null, 2)}
 
-Please transform this raw json data into a standardized listing by:
-1. Extracting only factual information (dates, location, amenities, price)
-2. Removing personal contact details while preserving necessary communication methods
-3. Rephrasing the description to avoid copyright issues
-4. Organizing information into clear sections (property details, lease terms, amenities)
-5. Standardizing any abbreviations
-6. Maintaining only factual information, not copying creative expressions
-7. Converting price strings to numbers
-8. Extracting dates in YYYY-MM-DD format
-9. Identifying room and bathroom counts
-10. Listing amenities and utilities
+Instructions:
+1. Extract and standardize the following information:
+   - Title: Create a concise, descriptive title (max 100 chars)
+   - Description: Rewrite in a neutral, factual tone (max 500 chars)
+   - Price: Convert to a number, removing currency symbols and commas
+   - Dates: Convert to YYYY-MM-DD format
+   - Rooms/Bathrooms: Extract as numbers
+   - Address: Parse into structured format
+   - Amenities: Extract as an array of strings
+   - Contact Method: Determine the primary contact method
+   - Images: Extract all image URLs as an array
 
-If there is no information about that field, just return a string with value "Not specified" for that field.
+2. Data Cleaning Rules:
+   - Remove personal information (phone numbers, emails, names)
+   - Standardize abbreviations (e.g., "bdrm" → "bedroom")
+   - Convert all prices to numbers
+   - Normalize dates to YYYY-MM-DD format
+   - Extract amenities from description if not explicitly listed
+   - Ensure all URLs are absolute (add https:// if missing)
 
-Return ONLY a JSON object with this EXACT structure (example values shown):
+3. Validation Rules:
+   - Price must be a positive number
+   - Dates must be valid and in YYYY-MM-DD format
+   - Room and bathroom counts must be non-negative numbers
+   - Address must include city and state
+   - At least one image URL must be present
+   - Contact method must be one of: PHONE, EMAIL, TEXT, WHATSAPP, MESSENGER, OTHER
+
+Return ONLY a JSON object with this EXACT structure:
 {
-  "id": "123",
-  "title": "2 Bedroom Apartment in Downtown",
+  "id": "unique_id_based_on_url",
+  "title": "2 Bedroom Apartment in Downtown Seattle",
   "description": "Modern apartment with updated amenities. Close to transit.",
+  "address": {
+    "street": "123 Main St",
+    "city": "Seattle",
+    "state": "WA",
+    "postalCode": 98101,
+    "country": "USA"
+  },
   "price": 2000,
   "availableFrom": "2024-05-01",
   "availableTo": "2024-12-31",
   "rooms": 2,
   "bathrooms": 1,
-  "amenities": ["washer", "dryer", "parking"],
-  "utilities": true,
-  "contactMethod": "Email",
+  "amenities": ["washer", "dryer", "parking", "utilities"],
+  "contactMethod": "EMAIL",
   "url": "https://www.example.com/listing/123",
-  "images": ["https://www.example.com/image1.jpg", "https://www.example.com/image2.jpg"],
-  "location": "Downtown"
+  "images": ["https://www.example.com/image1.jpg"]
 }
 
-IMPORTANT: Return ONLY the JSON object. Do not include any JavaScript code, functions, or explanations. The response must be a valid JSON object that can be parsed directly.
+IMPORTANT:
+- Return ONLY the JSON object, no explanations or additional text
+- All fields must match the exact structure above
+- Use "Not specified" for missing text fields
+- Use null for missing numeric fields
+- Use empty array [] for missing arrays
+- Ensure the response is valid JSON that can be parsed directly
+- If a field cannot be determined, use appropriate default values:
+  * rooms: 1
+  * bathrooms: 1
+  * amenities: []
+  * contactMethod: "OTHER"
+  * images: []
 `;
 }
