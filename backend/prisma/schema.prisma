@@ -53,9 +53,24 @@ model User {
   firstName   String?
   lastName    String?
   userType    String?
-  hasOnbarded Boolean  @default(false)
+  hasOnbarded Boolean  @default(false) // Typo from original schema 'hasOnbarded' kept as is
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
+  rssFeeds    RssFeed[] // Relation to RssFeed model
+}
+
+// New Model for RSS Feeds
+model RssFeed {
+  id            String   @id @default(cuid())
+  feedId        String   @unique // Publicly accessible feed ID
+  craigslistUrl String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum ListingSource {

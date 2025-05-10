@@ -10,25 +10,17 @@
  */
 import { Router } from "express";
 import listingRoutes from "./listing.routes";
-import userRoutes from "./user.routes";
-import scraperRoutes from "./scraper.routes";
 import processingRoutes from "./processing.routes";
+import scraperRoutes from "./scraper.routes";
+import userRoutes from "./user.routes";
+import rssRoutes from "./rss.routes";
 
 const router = Router();
 
-// Register all route modules
-router.use(`/listings`, listingRoutes);
-router.use(`/user`, userRoutes);
-router.use(`/scraper`, scraperRoutes);
-router.use(`/process`, processingRoutes);
-
-// Default route for API information
-router.get("/", (req, res) => {
-  res.json({
-    name: "Casava API",
-    documentation: "/api/docs",
-    status: "available",
-  });
-});
+router.use("/listings", listingRoutes);
+router.use("/processing", processingRoutes);
+router.use("/scraper", scraperRoutes);
+router.use("/user", userRoutes);
+router.use("/rss", rssRoutes);
 
 export default router;

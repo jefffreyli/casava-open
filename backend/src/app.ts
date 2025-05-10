@@ -1,46 +1,41 @@
-/**
- * Express application configuration.
- * Sets up middleware, routes, and error handlers.
- * Separates app setup from server initialization for better testability.
- *
- * Includes:
- * - Middleware registration (CORS, body parsing, logging)
- * - Route registration
- * - Error handling middleware
- * - Application-level settings
- */
-import express from "express";
-import routes from "./routes";
-import { errorMiddleware } from "./middleware/error.middleware";
-// import { corsMiddleware } from './middleware/cors.middleware';
-import logger from "./utils/logger";
+import express, { Express, Request, Response, NextFunction } from "express";
 import cors from "cors";
-// Create Express application
-const app = express();
+import dotenv from "dotenv";
+import mainRouter from "./routes";
+import logger from "./utils/logger";
 
-// Apply custom CORS middleware FIRST, before any other middleware
-// app.use(corsMiddleware);
-app.use(cors());
+dotenv.config();
 
-// Middleware setup
+const app: Express = express();
+const port = process.env.PORT || 3001;
+
+const corsOptions = {
+  origin: process.env.FRONTEND_URL || "http://localhost:3000",
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Request logging middleware
-app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path}`);
+app.use((req: Request, res: Response, next: NextFunction) => {
+  logger.info(`Incoming request: ${req.method} ${req.originalUrl}`);
   next();
 });
 
-// Register routes
-app.use("/api", routes);
+app.use("/api", mainRouter);
 
-// Health check endpoint
-app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok" });
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  logger.error(`Unhandled error: ${err.message}`, { stack: err.stack });
+  res
+    .status(500)
+    .json({ message: "Internal Server Error", error: err.message });
 });
 
-// Error handling middleware (must be last)
-app.use(errorMiddleware);
+if (process.env.NODE_ENV !== "test") {
+  app.listen(port, () => {
+    logger.info(`Backend server is running on port ${port}`);
+  });
+}
 
 export default app;
