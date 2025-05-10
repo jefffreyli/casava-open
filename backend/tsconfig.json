@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "es2016", // JavaScript version to target
+    "target": "es2022", // JavaScript version to target
     "module": "commonjs", // CommonJS module format (for Node.js)
     
     "outDir": "./dist", // Specify output directory for compiled JavaScript files

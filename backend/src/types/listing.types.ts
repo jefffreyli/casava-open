@@ -45,6 +45,7 @@ export interface StandardizedListing {
   gender_preference?: string;
   post_time: string;
   post_url: string;
+  intent?: ListingIntent;
 }
 
 // Archive
