@@ -46,6 +46,7 @@ const standardizedListingSchema = z
     gender_preference: z.string().default("N/A"),
     post_time: z.string(),
     post_url: z.string(),
+    userId: z.string().optional(),
   })
   .transform((data) => ({
     ...data,
@@ -147,11 +148,13 @@ export async function processListingService(
  * Process multiple listings in parallel with OpenAI
  * @param rawListings - Array of raw listing data
  * @param batchSize - Number of listings to process in parallel (default: 5)
+ * @param userId - Optional userId parameter
  * @returns Array of standardized listings
  */
 export async function processListingsBatchWithOpenAI(
   rawListings: any[],
-  batchSize: number = 5
+  batchSize: number = 5,
+  userId?: string
 ): Promise<StandardizedListing[]> {
   logger.info(
     `Starting batch processing of ${rawListings.length} listings with batch size ${batchSize}`
@@ -177,7 +180,12 @@ export async function processListingsBatchWithOpenAI(
       // Handle results
       batchResults.forEach((result, index) => {
         if (result.status === "fulfilled") {
-          standardizedListings.push(result.value);
+          // Add userId if provided
+          const processedListing = {
+            ...result.value,
+            userId: userId || undefined,
+          };
+          standardizedListings.push(processedListing);
           logger.debug("Successfully processed and added listing to results");
         } else {
           const listing = batch[index];
@@ -323,7 +331,8 @@ Example response format:
   "parking": false,
   "gender_preference": "N/A",
   "post_time": "${requiredFields.postTime}",
-  "post_url": "${requiredFields.postUrl}"
+  "post_url": "${requiredFields.postUrl}",
+  "userId": "user_123",
 }
 
 Default values for missing fields:
@@ -337,6 +346,7 @@ Default values for missing fields:
 - gender_preference: "N/A"
 - availableFrom: "${today}"
 - availableTo: "${nextYearStr}"
+- userId: undefined
 - address: {
     street: "Not specified street",
     city: "Not specified city",

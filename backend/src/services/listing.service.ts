@@ -94,6 +94,9 @@ export const listingService = {
         orderBy: {
           created_at: "desc",
         },
+        include: {
+          user: true,
+        },
       });
       logger.info(`Found ${listings.length} listings matching filters`);
       return listings;
@@ -110,6 +113,9 @@ export const listingService = {
     try {
       const listing = await prisma.listing.findUnique({
         where: { id },
+        include: {
+          user: true,
+        },
       });
 
       return listing;
@@ -153,6 +159,10 @@ export const listingService = {
           availableTo: data.availableTo,
           created_at: new Date(),
           updated_at: new Date(),
+          userId: data.userId,
+        },
+        include: {
+          user: true,
         },
       });
 
@@ -189,12 +199,39 @@ export const listingService = {
           availableFrom: data.availableFrom,
           availableTo: data.availableTo,
           updated_at: new Date(),
+          userId: data.userId,
+        },
+        include: {
+          user: true,
         },
       });
 
       return listing;
     } catch (error) {
       logger.error(`Error updating listing with ID ${id}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Find listings by user ID
+   */
+  async findByUserId(userId: string) {
+    try {
+      const listings = await prisma.listing.findMany({
+        where: { userId },
+        include: {
+          user: true, // Include the full user object
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+      });
+
+      logger.info(`Found ${listings.length} listings for user ${userId}`);
+      return listings;
+    } catch (error) {
+      logger.error(`Error finding listings for user ${userId}:`, error);
       throw error;
     }
   },

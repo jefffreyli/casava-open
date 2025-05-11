@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
 }
 
 datasource db {
@@ -34,6 +35,12 @@ model Listing {
   intent             ListingIntent
   created_at         DateTime      @default(now())
   updated_at         DateTime      @updatedAt
+  
+  // Relate listing posts to users
+  userId             String?
+  user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }
 
 model Source {
@@ -48,15 +55,16 @@ model Source {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  email       String   @unique
+  id          String    @id @default(cuid())
+  email       String    @unique
   firstName   String?
   lastName    String?
   userType    String?
-  hasOnbarded Boolean  @default(false) // Typo from original schema 'hasOnbarded' kept as is
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  hasOnboarded Boolean   @default(false)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
   rssFeeds    RssFeed[] // Relation to RssFeed model
+  listings    Listing[] // New relation to Listing model
 }
 
 // New Model for RSS Feeds

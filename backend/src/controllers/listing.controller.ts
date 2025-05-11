@@ -20,7 +20,7 @@ export const listingController = {
   /**
    * Get all listings with optional filtering
    */
-  async getListings(req: Request, res: Response) {
+  async queryAllListings(req: Request, res: Response) {
     try {
       const listings = await listingService.findAll(req.query);
       res.json(listings);
@@ -33,7 +33,7 @@ export const listingController = {
   /**
    * Get a single listing by ID
    */
-  async getListingById(req: Request, res: Response) {
+  async queryListingById(req: Request, res: Response) {
     try {
       const { id } = req.params;
       const listing = await listingService.findById(id);
@@ -50,6 +50,28 @@ export const listingController = {
         logger.error(`Error getting listing with ID ${req.params.id}:`, error);
         res.status(500).json({ error: "Failed to get listing" });
       }
+    }
+  },
+
+  /**
+   * Get listings by user ID
+   */
+  async queryListingsByUserId(req: Request, res: Response) {
+    try {
+      const { userId } = req.params;
+      const listings = await listingService.findByUserId(userId);
+
+      if (!listings || listings.length === 0) {
+        return res.status(200).json({ listings: [] });
+      }
+
+      res.json({ listings });
+    } catch (error) {
+      logger.error(
+        `Error getting listings for user ${req.params.userId}:`,
+        error
+      );
+      res.status(500).json({ error: "Failed to get listings" });
     }
   },
 

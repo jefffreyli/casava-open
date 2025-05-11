@@ -10,7 +10,7 @@ import useComparisonStore from "@/hooks/useComparisonStore";
 import { useSearchState } from "@/hooks/useSearchState";
 import type { FilterValues } from "@/types/filters";
 
-export default function ExplorePage() {
+export default function Explore() {
   const { filteredListings, isLoading, error, filterListings, fetchListings } =
     useListings();
   const { count } = useComparisonStore();
