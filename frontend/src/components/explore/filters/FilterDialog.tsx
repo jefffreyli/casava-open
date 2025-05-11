@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,10 @@ import { FilterValues } from "@/types";
 import { SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import RoomsAndBeds from "./RoomsAndBedsFilter";
+import FeedFilter from "./FeedFilter";
+import { Feed } from "@/types/feed";
+import AmenitiesFilter from "./AmenitiesFilter";
 
 interface FilterDialogProps {
   filters: FilterValues;
@@ -26,6 +30,34 @@ interface FilterDialogProps {
   amenities: string[];
 }
 
+const mockFeeds: Feed[] = [
+  { id: 1, name: "Tech News", source: "Facebook", updatedAt: "2 hours ago" },
+  {
+    id: 2,
+    name: "Apartments SF",
+    source: "Craigslist",
+    updatedAt: "1 day ago",
+  },
+  {
+    id: 3,
+    name: "Job Listings",
+    source: "Craigslist",
+    updatedAt: "3 days ago",
+  },
+  {
+    id: 4,
+    name: "Job Listings",
+    source: "Craigslist",
+    updatedAt: "3 days ago",
+  },
+  {
+    id: 5,
+    name: "Job Listings",
+    source: "Craigslist",
+    updatedAt: "3 days ago",
+  },
+];
+
 export function FilterDialog({
   filters,
   onFiltersChange,
@@ -35,6 +67,10 @@ export function FilterDialog({
   propertyTypes,
   amenities,
 }: FilterDialogProps) {
+  const [selectedFeeds, setSelectedFeeds] = useState<number[]>(
+    mockFeeds.map((f) => f.id)
+  );
+
   // const handlePriceChange = (value: number[]) => {
   //   onFiltersChange({
   //     ...filters,
@@ -83,6 +119,16 @@ export function FilterDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
+          {/* Feed filter */}
+          <FeedFilter
+            feeds={mockFeeds}
+            selectedFeeds={selectedFeeds}
+            onChange={setSelectedFeeds}
+          />
+
+          <div className="border-t border-gray-200" />
+
+          {/* Price filter */}
           <div className="space-y-2">
             <Label>Price Range</Label>
             <div className="flex items-center gap-4">
@@ -122,53 +168,29 @@ export function FilterDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Property Type</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {propertyTypes.map((type) => (
-                <Button
-                  key={type}
-                  variant={
-                    filters.propertyType === type ? "default" : "outline"
-                  }
-                  className="w-full justify-start"
-                  onClick={() =>
-                    onFiltersChange({
-                      ...filters,
-                      propertyType: filters.propertyType === type ? null : type,
-                    })
-                  }
-                >
-                  {type}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <div className="border-t border-gray-200" />
 
-          <div className="space-y-2">
-            <Label>Amenities</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {amenities.map((amenity) => (
-                <Button
-                  key={amenity}
-                  variant={
-                    filters.amenities?.includes(amenity) ? "default" : "outline"
-                  }
-                  className="w-full justify-start"
-                  onClick={() =>
-                    onFiltersChange({
-                      ...filters,
-                      amenities: filters.amenities?.includes(amenity)
-                        ? filters.amenities.filter((a) => a !== amenity)
-                        : [...(filters.amenities || []), amenity],
-                    })
-                  }
-                >
-                  {amenity}
-                </Button>
-              ))}
-            </div>
-          </div>
+          {/* Rooms and Beds filter */}
+          <RoomsAndBeds
+            bedrooms={filters.bedrooms}
+            beds={filters.beds}
+            bathrooms={filters.bathrooms}
+            onChange={(type, value) =>
+              onFiltersChange({
+                ...filters,
+                [type]: value,
+              })
+            }
+          />
+
+          <div className="border-t border-gray-200" />
+
+          {/* Amenities filter */}
+          <AmenitiesFilter
+            amenities={amenities}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+          />
         </div>
         <DialogFooter className="flex justify-between items-center">
           <Button

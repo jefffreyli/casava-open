@@ -32,8 +32,9 @@ export interface FilterValues {
   priceMax: number;
   startDate: string;
   endDate: string;
-  bedrooms: string;
-  bathrooms: string;
+  bedrooms?: number;
+  beds?: number;
+  bathrooms?: number;
   keywords: string;
   intent?: ListingIntent;
   source?: ListingSource;

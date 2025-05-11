@@ -10,6 +10,7 @@ import { DateFilter } from "./DateFilter";
 import { RoomFilter } from "./RoomFilter";
 // import { KeywordFilter } from "./KeywordFilters";
 import { FilterValues, City } from "@/types";
+import RoomsAndBedsFilter from "./RoomsAndBedsFilter";
 
 interface FiltersProps {
   onFilterChange: (filters: FilterValues) => void;
@@ -22,8 +23,9 @@ const defaultFilters: FilterValues = {
   priceMax: 3000,
   startDate: "",
   endDate: "",
-  bedrooms: "",
-  bathrooms: "",
+  bedrooms: 0,
+  beds: 0,
+  bathrooms: 0,
   keywords: "",
   intent: undefined,
 };
@@ -55,9 +57,12 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
     updateFilterCount({ ...filters, startDate, endDate });
   };
 
-  const handleRoomChange = (type: "bedrooms" | "bathrooms", value: string) => {
-    setFilters((prev) => ({ ...prev, [type]: value }));
-    updateFilterCount({ ...filters, [type]: value });
+  const handleRoomChange = (
+    type: "bedrooms" | "bathrooms" | "beds",
+    value: number | undefined
+  ) => {
+    setFilters((prev) => ({ ...prev, [type]: value ?? 0 }));
+    updateFilterCount({ ...filters, [type]: value ?? 0 });
   };
 
   /* Commented out keyword functionality
@@ -145,9 +150,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
               endDate={filters.endDate}
               onChange={handleDateChange}
             />
-            <RoomFilter
-              selectedBedrooms={filters.bedrooms}
-              selectedBathrooms={filters.bathrooms}
+            <RoomsAndBedsFilter
+              bedrooms={filters.bedrooms}
+              beds={filters.beds}
+              bathrooms={filters.bathrooms}
               onChange={handleRoomChange}
             />
             {/* <KeywordFilter
@@ -203,9 +209,10 @@ export function Filters({ onFilterChange, isMobile = false }: FiltersProps) {
             endDate={filters.endDate}
             onChange={handleDateChange}
           />
-          <RoomFilter
-            selectedBedrooms={filters.bedrooms}
-            selectedBathrooms={filters.bathrooms}
+          <RoomsAndBedsFilter
+            bedrooms={filters.bedrooms}
+            beds={filters.beds}
+            bathrooms={filters.bathrooms}
             onChange={handleRoomChange}
           />
           {/* <KeywordFilter
