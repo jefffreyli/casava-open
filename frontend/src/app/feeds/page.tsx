@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { FeedList } from "@/app/feeds/FeedList";
 import { Feed } from "@/types/feed";
 import { Header } from "@/components/layout/Header";
-
+import { Footer } from "@/components/layout/Footer";
 // Mock data for existing feeds
 const mockFeeds: Feed[] = [
   { id: 1, name: "Tech News", source: "Facebook", updatedAt: "2 hours ago" },
@@ -43,6 +43,7 @@ export default function Feeds() {
           <FeedList feeds={mockFeeds} />
         </div>
       </main>
+      <Footer />
     </div>
   );
 }
