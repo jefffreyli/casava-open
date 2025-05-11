@@ -98,7 +98,7 @@ export const checkOnboardingStatus: (
     const user = await prisma.user.findUnique({
       where: { email: email as string },
       select: {
-        hasOnbarded: true,
+        hasOnboarded: true,
       },
     });
 
@@ -107,7 +107,7 @@ export const checkOnboardingStatus: (
       return;
     }
 
-    res.status(200).json({ hasOnboarded: user.hasOnbarded });
+    res.status(200).json({ hasOnboarded: user.hasOnboarded });
   } catch (error) {
     logger.error("Check onboarding status error:", error);
     res.status(500).json({ error: "Internal server error" });

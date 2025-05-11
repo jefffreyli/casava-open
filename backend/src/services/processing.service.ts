@@ -2,6 +2,7 @@ import {
   StandardizedListing,
   ContactMethod,
   Address,
+  ListingIntent,
 } from "../types/listing.types";
 import logger from "../utils/logger";
 import { OpenAI } from "openai";
@@ -47,6 +48,8 @@ const standardizedListingSchema = z
     post_time: z.string(),
     post_url: z.string(),
     userId: z.string().optional(),
+    intent: z.nativeEnum(ListingIntent).default(ListingIntent.OFFERING),
+    feed_link: z.string().default(""),
   })
   .transform((data) => ({
     ...data,
@@ -119,6 +122,9 @@ export async function processListingService(
           postalCode: 10001,
           country: "USA",
         },
+        feed_link: transformedData.feed_link || raw.feed_link || "",
+        intent: transformedData.intent || ListingIntent.OFFERING,
+        userId: transformedData.userId || "",
       };
 
       // Validate the transformed data against our schema
@@ -126,7 +132,13 @@ export async function processListingService(
         dataWithRequiredFields
       );
       logger.info("Successfully parsed and validated listing data");
-      return validatedData;
+      // Ensure userId and feed_link are always strings and intent is set
+      return {
+        ...validatedData,
+        feed_link: validatedData.feed_link || "",
+        userId: validatedData.userId || "",
+        intent: validatedData.intent || ListingIntent.OFFERING,
+      };
     } catch (parseError: unknown) {
       logger.error("Failed to parse OpenAI response:", {
         error: parseError,
@@ -183,7 +195,9 @@ export async function processListingsBatchWithOpenAI(
           // Add userId if provided
           const processedListing = {
             ...result.value,
-            userId: userId || undefined,
+            userId: userId || result.value.userId || "",
+            feed_link: result.value.feed_link || "",
+            intent: result.value.intent || ListingIntent.OFFERING,
           };
           standardizedListings.push(processedListing);
           logger.debug("Successfully processed and added listing to results");

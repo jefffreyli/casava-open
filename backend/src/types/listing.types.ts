@@ -27,15 +27,6 @@ export interface Address {
   country: string;
 }
 
-export interface User {
-  id: string;
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  userType?: string;
-  hasOnboarded: boolean;
-}
-
 export interface StandardizedListing {
   casava_id: string;
   source_id: string;
@@ -50,12 +41,13 @@ export interface StandardizedListing {
   amenities: string[];
   contactMethod: ContactMethod;
   images: string[];
-  parking?: boolean;
-  gender_preference?: string;
+  parking: boolean;
+  gender_preference: string;
   post_time: string;
   post_url: string;
-  intent?: ListingIntent;
-  userId?: string;
+  intent: ListingIntent;
+  userId: string;
+  feed_link: string;
 }
 
 // Archive

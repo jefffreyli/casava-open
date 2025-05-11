@@ -16,10 +16,10 @@ import { listingController } from "../controllers/listing.controller";
 const router = express.Router();
 
 // Get all listings (with optional filtering)
-router.get("/", listingController.getListings);
+router.get("/", listingController.queryAllListings);
 
 // Get listing by ID
-router.get("/:id", listingController.getListingById);
+router.get("/:id", listingController.queryListingById);
 
 // Create new listing
 router.post("/", listingController.createListing);

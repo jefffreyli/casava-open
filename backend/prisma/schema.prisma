@@ -40,6 +40,8 @@ model Listing {
   userId             String?
   user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  // Track what feed the listing came from
+  feed_link          String
   @@index([userId])
 }
 
@@ -59,8 +61,6 @@ model User {
   email       String    @unique
   firstName   String?
   lastName    String?
-  userType    String?
-  hasOnboarded Boolean   @default(false)
   created_at  DateTime  @default(now())
   updated_at  DateTime  @updatedAt
   rssFeeds    RssFeed[] // Relation to RssFeed model

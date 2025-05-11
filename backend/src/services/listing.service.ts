@@ -160,6 +160,7 @@ export const listingService = {
           created_at: new Date(),
           updated_at: new Date(),
           userId: data.userId,
+          feed_link: data.feed_link,
         },
         include: {
           user: true,
