@@ -1,14 +1,9 @@
 import express from "express";
-import {
-  addNewUser,
-  onboardUser,
-  checkOnboardingStatus,
-} from "../controllers/user.controller";
+import { addNewUser } from "../controllers/user.controller";
 
 const router = express.Router();
 
+// User routes
 router.post("/addNewUser", addNewUser);
-router.post("/onboardUser", onboardUser);
-router.get("/checkOnboardingStatus", checkOnboardingStatus);
 
 export default router;

@@ -20,38 +20,11 @@ export async function middleware(request: NextRequest) {
   }
 
   const enableProtectedRoutes = false;
-  const protectedRoutes = ["/explore", "/onboarding", "/signin", "/signup"];
+  const protectedRoutes = ["/explore", "/signin", "/signup"];
   if (enableProtectedRoutes && protectedRoutes.includes(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Check if user has completed onboarding
-  const session = await auth();
-  if (session?.user?.email) {
-    try {
-      const response = await fetch(
-        "http://localhost:3001/api/user/checkOnboardingStatus"
-      );
-
-      if (response.ok) {
-        const { hasOnboarded } = await response.json();
-
-        // User has not onboarded yet, redirect to onboarding
-        if (!hasOnboarded && pathname !== "/onboarding") {
-          return NextResponse.redirect(new URL("/onboarding", request.url));
-        }
-
-        // User accesses /onboarding when onboarded already, redirect to explore
-        if (hasOnboarded && pathname === "/onboarding") {
-          return NextResponse.redirect(new URL("/explore", request.url));
-        }
-      }
-    } catch (error) {
-      console.error("Error checking onboarding status:", error);
-    }
-  }
-
-  // For all other routes, allow access
   return NextResponse.next();
 }
 
