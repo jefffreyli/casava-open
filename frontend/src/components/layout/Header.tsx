@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut } from "lucide-react";
+import { User, LogOut, Rss, Plus, Compass } from "lucide-react";
 
 export function Header() {
   const { data: session } = useSession();
@@ -20,7 +20,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
-      <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4">
+      <div className="max-w-7xl mx-auto flex h-16 items-center justify-between">
         {/* Left section with logo */}
         <div className="flex items-center">
           <Link href="/" className="flex items-center">
@@ -31,8 +31,33 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Authentication Nav */}
         <div className="flex items-center space-x-3">
+          {/* Navigation Links */}
+          <div className="flex items-center space-x-3">
+            <Link
+              href="/explore"
+              className="h-10 w-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors"
+              aria-label="Explore"
+            >
+              <Compass className="h-5 w-5" />
+            </Link>
+            <Link
+              href="/feeds"
+              className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-blue-200 transition-colors"
+              aria-label="View RSS Feeds"
+            >
+              <Rss className="h-5 w-5" />
+            </Link>
+            <Link
+              href="/create-new-feed"
+              className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
+              aria-label="Create New Feed"
+            >
+              <Plus className="h-5 w-5" />
+            </Link>
+          </div>
+
+          {/* Profile link */}
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
