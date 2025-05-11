@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Settings } from "lucide-react";
-import { FeedOptions } from "./FeedOptions";
-import { GenerateFeed } from "./GenerateFeed";
+import { FeedOptions } from "../../components/create-new-feed/FeedOptions";
+import { GenerateFeed } from "../../components/create-new-feed/GenerateFeed";
 import { FeedSource } from "@/types/feed";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";

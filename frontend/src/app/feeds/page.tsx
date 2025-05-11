@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { FeedList } from "@/app/feeds/FeedList";
+import { FeedList } from "@/components/feeds/FeedList";
 import { Feed } from "@/types/feed";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
