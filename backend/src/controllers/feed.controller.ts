@@ -2,7 +2,14 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
 import { feedService } from "../services/feed.service";
 import logger from "../utils/logger";
-import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types";
+import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types"; // Ensure this DTO doesn't require userId
+
+// Define a type for the payload coming from the client for creating a feed
+interface FeedCreationClientPayload {
+  name: string;
+  craigslistUrl: string;
+  sourceType?: string;
+}
 
 export const feedController = {
   createNewFeed: (async (req: Request, res: Response, next: NextFunction) => {
@@ -17,26 +24,20 @@ export const feedController = {
         .json({ error: "User not authenticated via backend token" });
     }
 
-    // Expect only name, craigslistUrl, and optionally sourceType from the body.
-    // userId will come from the token.
-    const { name, craigslistUrl, sourceType } = req.body as Omit<
-      RssFeedCreateDTO,
-      "userId"
-    >; // RssFeedCreateDTO might need adjustment
+    const { name, craigslistUrl, sourceType } =
+      req.body as FeedCreationClientPayload;
 
     if (!name || !craigslistUrl) {
       logger.warn(
         "[FEED CONTROLLER] createNewFeed - Missing required fields: name or craigslistUrl",
         { body: req.body }
       );
-      // Send a proper error response
       return res
         .status(400)
         .json({ error: "Missing required fields: name, craigslistUrl" });
     }
 
     try {
-      // Prepare data for the service, using the CUID from the token.
       const feedPayloadForService = {
         name,
         craigslistUrl,
@@ -56,12 +57,12 @@ export const feedController = {
         `[FEED CONTROLLER] Error in createNewFeed controller for user ${authenticatedUserCuid}:`,
         error
       );
-      next(error); // Pass to error handling middleware
+      next(error);
     }
   }) as RequestHandler,
 
   getAllUserFeeds: (async (req: Request, res: Response, next: NextFunction) => {
-    const authenticatedUserId = req.backendUser?.id; // This is the CUID from the JWT
+    const authenticatedUserId = req.backendUser?.id;
 
     if (!authenticatedUserId) {
       logger.warn(
@@ -72,11 +73,8 @@ export const feedController = {
         .json({ error: "User not authenticated via backend token" });
     }
 
-    // The userId query parameter is no longer needed or checked here.
-    // We rely solely on the authenticatedUserId from the token.
-
     try {
-      const feeds = await feedService.getUserFeeds(authenticatedUserId); // Pass CUID to service
+      const feeds = await feedService.getUserFeeds(authenticatedUserId);
       logger.info(
         `[FEED CONTROLLER] Fetched ${feeds.length} feeds for user ${authenticatedUserId}`
       );
@@ -91,8 +89,8 @@ export const feedController = {
   }) as RequestHandler,
 
   getFeedDetails: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params; // This is RssFeed.id (CUID of the feed record)
-    const authenticatedUserId = req.backendUser?.id; // User's CUID from token
+    const { feedId } = req.params;
+    const authenticatedUserId = req.backendUser?.id;
 
     if (!authenticatedUserId) {
       logger.warn(`[FEED CONTROLLER] getFeedDetails - User not authenticated.`);
@@ -122,9 +120,9 @@ export const feedController = {
   }) as RequestHandler,
 
   updateUserFeed: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params; // RssFeed.id
-    const authenticatedUserId = req.backendUser?.id; // User's CUID
-    const updatePayload = req.body as RssFeedUpdateDTO;
+    const { feedId } = req.params;
+    const authenticatedUserId = req.backendUser?.id;
+    const updatePayload = req.body as RssFeedUpdateDTO; // This DTO shouldn't contain userId
 
     if (!authenticatedUserId) {
       logger.warn(`[FEED CONTROLLER] updateUserFeed - User not authenticated.`);
@@ -161,8 +159,8 @@ export const feedController = {
   }) as RequestHandler,
 
   deleteUserFeed: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params; // RssFeed.id
-    const authenticatedUserId = req.backendUser?.id; // User's CUID
+    const { feedId } = req.params;
+    const authenticatedUserId = req.backendUser?.id;
 
     if (!authenticatedUserId) {
       logger.warn(`[FEED CONTROLLER] deleteUserFeed - User not authenticated.`);

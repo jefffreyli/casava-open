@@ -31,7 +31,10 @@ const authCodesStore = new Map<string, AuthCodeRecord>();
 const refreshTokensStore = new Map<string, RefreshTokenRecord>();
 
 // Environment variables
-const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || "1h";
+const ACCESS_TOKEN_EXPIRES_IN = parseInt(
+  process.env.ACCESS_TOKEN_EXPIRES_IN || "3600",
+  10
+);
 const REFRESH_TOKEN_EXPIRES_IN_SECONDS = parseInt(
   process.env.REFRESH_TOKEN_EXPIRES_IN_SECONDS || "2592000",
   10
@@ -46,7 +49,12 @@ const BACKEND_JWT_AUDIENCE = process.env.BACKEND_JWT_AUDIENCE;
 
 // Validate critical JWT variables
 if (!BACKEND_JWT_SECRET || !BACKEND_JWT_ISSUER || !BACKEND_JWT_AUDIENCE) {
-  logger.error("Missing required JWT environment variables");
+  logger.error("Missing required JWT environment variables:", {
+    hasSecret: !!BACKEND_JWT_SECRET,
+    hasIssuer: !!BACKEND_JWT_ISSUER,
+    hasAudience: !!BACKEND_JWT_AUDIENCE,
+    accessTokenExpiresIn: ACCESS_TOKEN_EXPIRES_IN,
+  });
   process.exit(1);
 }
 
@@ -178,11 +186,20 @@ export const oauthService = {
     const options: SignOptions = {
       issuer: BACKEND_JWT_ISSUER,
       audience: BACKEND_JWT_AUDIENCE,
-      expiresIn: ACCESS_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
       algorithm: "HS256",
     };
 
-    return jwt.sign(payload, BACKEND_JWT_SECRET!, options);
+    logger.debug("Generating access token with options:", {
+      userId,
+      scope,
+      clientId,
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+      issuer: BACKEND_JWT_ISSUER,
+      audience: BACKEND_JWT_AUDIENCE,
+    });
+
+    return jwt.sign(payload, BACKEND_JWT_SECRET, options);
   },
 
   generateRefreshToken(

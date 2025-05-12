@@ -1,11 +1,13 @@
 // backend/src/services/feed.service.ts
 import { prisma } from "../utils/prisma";
-import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types"; // Ensure RssFeedCreateDTO doesn't mandate userId if it's coming from token
+// RssFeedCreateDTO is for data coming from controller after user is identified
+// RssFeedUpdateDTO for updating existing feeds
+import { RssFeedUpdateDTO } from "../types/feed.types";
 import logger from "../utils/logger";
 import crypto from "crypto";
 
-// This payload type is for data coming from the client for feed creation
-interface FeedCreationClientPayload {
+// Payload expected from the controller for creating a feed
+interface FeedCreationServicePayload {
   name: string;
   craigslistUrl: string;
   sourceType?: string;
@@ -13,7 +15,7 @@ interface FeedCreationClientPayload {
 
 export const feedService = {
   async createFeed(
-    feedPayload: FeedCreationClientPayload, // Data from client, without userId
+    feedPayload: FeedCreationServicePayload,
     actualUserCuid: string // CUID from the validated token
   ) {
     try {
@@ -21,7 +23,6 @@ export const feedService = {
         `Attempting to create feed titled "${feedPayload.name}" for user CUID: ${actualUserCuid}`
       );
 
-      // Optional: Verify user exists (though token validation should mean they do)
       const userExists = await prisma.user.findUnique({
         where: { id: actualUserCuid },
       });
@@ -30,9 +31,7 @@ export const feedService = {
         logger.error(
           `User with CUID ${actualUserCuid} not found in database. Cannot create feed.`
         );
-        throw new Error( // This error should be caught by the controller
-          `User with ID ${actualUserCuid} not found.`
-        );
+        throw new Error(`User with ID ${actualUserCuid} not found.`);
       }
 
       const feedId = crypto.randomBytes(8).toString("hex");
@@ -62,9 +61,8 @@ export const feedService = {
     userCuid: string // Expecting CUID from the token
   ) {
     try {
-      // Directly query RssFeed table using the userId (which is the CUID)
       const feeds = await prisma.rssFeed.findMany({
-        where: { userId: userCuid },
+        where: { userId: userCuid }, // Query by the CUID
         orderBy: { createdAt: "desc" },
       });
       logger.info(`Retrieved ${feeds.length} feeds for user CUID ${userCuid}`);
@@ -78,7 +76,7 @@ export const feedService = {
   async getFeedById(feedActualId: string, authenticatedUserCuid: string) {
     try {
       const feed = await prisma.rssFeed.findFirst({
-        where: { id: feedActualId, userId: authenticatedUserCuid }, // Check ownership
+        where: { id: feedActualId, userId: authenticatedUserCuid },
       });
 
       if (feed) {
@@ -104,7 +102,7 @@ export const feedService = {
   async updateFeed(
     feedActualId: string,
     authenticatedUserCuid: string,
-    data: RssFeedUpdateDTO // Should not contain userId
+    data: RssFeedUpdateDTO
   ) {
     try {
       const existingFeed = await prisma.rssFeed.findFirst({

@@ -7,8 +7,12 @@ const BACKEND_JWT_ISSUER = process.env.BACKEND_JWT_ISSUER;
 const BACKEND_JWT_AUDIENCE = process.env.BACKEND_JWT_AUDIENCE;
 
 // Validate required environment variables
-if (!BACKEND_JWT_SECRET) {
-  logger.error("Missing required JWT secret for backend authentication");
+if (!BACKEND_JWT_SECRET || !BACKEND_JWT_ISSUER || !BACKEND_JWT_AUDIENCE) {
+  logger.error("Missing required JWT environment variables:", {
+    hasSecret: !!BACKEND_JWT_SECRET,
+    hasIssuer: !!BACKEND_JWT_ISSUER,
+    hasAudience: !!BACKEND_JWT_AUDIENCE,
+  });
   process.exit(1);
 }
 
@@ -43,6 +47,14 @@ export const verifyBackendToken = (
 
     const token = authHeader.split(" ")[1];
 
+    // Log verification attempt details
+    logger.debug("Attempting token verification with:", {
+      issuer: BACKEND_JWT_ISSUER,
+      audience: BACKEND_JWT_AUDIENCE,
+      tokenStart: token.substring(0, 30),
+      tokenEnd: token.substring(token.length - 30),
+    });
+
     // Verify token
     jwt.verify(
       token,
@@ -54,11 +66,24 @@ export const verifyBackendToken = (
       },
       (err, decoded) => {
         if (err) {
-          logger.warn("Token verification failed:", err.message);
+          logger.warn("Token verification failed:", {
+            errorName: err.name,
+            errorMessage: err.message,
+            expectedIssuer: BACKEND_JWT_ISSUER,
+            expectedAudience: BACKEND_JWT_AUDIENCE,
+            tokenStart: token.substring(0, 30),
+            tokenEnd: token.substring(token.length - 30),
+          });
+
           if (err.name === "TokenExpiredError") {
             res
               .status(401)
               .json({ error: "unauthorized", message: "Token expired" });
+          } else if (err.name === "JsonWebTokenError") {
+            res.status(403).json({
+              error: "forbidden",
+              message: `Invalid token: ${err.message}`,
+            });
           } else {
             res
               .status(403)

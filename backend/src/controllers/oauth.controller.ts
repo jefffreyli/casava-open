@@ -5,10 +5,18 @@ import logger from "../utils/logger";
 // Environment variables
 const FRONTEND_CLIENT_ID = process.env.FRONTEND_CLIENT_ID;
 const FRONTEND_REDIRECT_URI = process.env.FRONTEND_REDIRECT_URI;
+const ACCESS_TOKEN_EXPIRES_IN = parseInt(
+  process.env.ACCESS_TOKEN_EXPIRES_IN || "3600",
+  10
+);
 
 // Validate required environment variables
 if (!FRONTEND_CLIENT_ID || !FRONTEND_REDIRECT_URI) {
-  logger.error("Missing required OAuth environment variables");
+  logger.error("Missing required OAuth environment variables:", {
+    hasClientId: !!FRONTEND_CLIENT_ID,
+    hasRedirectUri: !!FRONTEND_REDIRECT_URI,
+    accessTokenExpiresIn: ACCESS_TOKEN_EXPIRES_IN,
+  });
   process.exit(1);
 }
 
@@ -163,13 +171,15 @@ export const oauthController = {
         // Delete used auth code
         oauthService.deleteAuthCode(code);
 
+        logger.debug("Sending token response:", {
+          expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+          scope: authCode.scope.join(" "),
+        });
+
         return res.status(200).json({
           access_token: accessToken,
           token_type: "Bearer",
-          expires_in: parseInt(
-            process.env.ACCESS_TOKEN_EXPIRES_IN || "3600",
-            10
-          ),
+          expires_in: ACCESS_TOKEN_EXPIRES_IN,
           refresh_token: refreshToken,
           scope: authCode.scope.join(" "),
         });
@@ -196,13 +206,15 @@ export const oauthController = {
           client_id
         );
 
+        logger.debug("Sending refresh token response:", {
+          expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+          scope: refreshTokenData.scope.join(" "),
+        });
+
         return res.status(200).json({
           access_token: accessToken,
           token_type: "Bearer",
-          expires_in: parseInt(
-            process.env.ACCESS_TOKEN_EXPIRES_IN || "3600",
-            10
-          ),
+          expires_in: ACCESS_TOKEN_EXPIRES_IN,
           scope: refreshTokenData.scope.join(" "),
         });
       } else {
