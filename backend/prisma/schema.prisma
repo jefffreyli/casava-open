@@ -1,19 +1,92 @@
 // backend/prisma/schema.prisma
 
-generator client {
+generator client_backend { // Renamed for clarity
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
+  output   = "./node_modules/.prisma/client" // For the backend itself
+}
+
+generator client_frontend {
+  provider = "prisma-client-js"
+  // This path tells Prisma to generate another client specifically for the frontend.
+  // It needs to be relative to THIS schema.prisma file (in backend/prisma/).
+  // It will place the generated client into the frontend's node_modules.
+  output   = "../../frontend/node_modules/.prisma/client"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url      = env("DATABASE_URL") // From backend/.env
+}
+
+// --- NextAuth Models (Required by @auth/prisma-adapter) ---
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// --- Combined User Model (For NextAuth and Your Application) ---
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  rssFeeds      RssFeed[]
+  listings      Listing[]
+  @@map("users")
+}
+
+// --- Your Application-Specific Models (Managed by Backend) ---
+model RssFeed {
+  id            String   @id @default(cuid())
+  name          String
+  feedId        String   @unique
+  craigslistUrl String
+  sourceType    String   @default("craigslist")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@map("rss_feeds")
 }
 
 model Listing {
   id                 String        @id @default(cuid())
   casava_id          String        @unique
-  source_id          String // This would ideally be the ID of a Source record
+  source_id          String
   title              String
   description        String
   address_street     String
@@ -33,59 +106,27 @@ model Listing {
   gender_preference  String?
   post_time          String
   post_url           String        @unique
-  source             ListingSource // e.g., craigslist, facebook
+  source             ListingSource
   intent             ListingIntent
   created_at         DateTime      @default(now())
   updated_at         DateTime      @updatedAt
-  
   userId             String?
   user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  feed_link          String // Could be the RssFeed.id or RssFeed.feedId it came from
-  // Optional: If you want a direct relation to RssFeed
-  // rssFeed            RssFeed?      @relation(fields: [rssFeedId], references: [id])
-  // rssFeedId          String?
-
+  feed_link          String
   @@index([userId])
+  @@map("listings")
 }
 
-model Source { // Represents a specific scraping source like "Craigslist SF Sublets"
+model Source {
   id          String        @id @default(cuid())
-  type        ListingSource // craigslist or facebook
-  name        String        // e.g., "Craigslist Seattle Sublets"
-  url         String        @unique // The base URL that is scraped for this source
-  group_id    String?       // For Facebook groups
+  type        ListingSource
+  name        String
+  url         String        @unique
+  group_id    String?
   max_posts   Int           @default(20)
   city        String
   last_scrape DateTime?
-  // listings    Listing[] // If source_id in Listing refers to this
-}
-
-model User {
-  id          String    @id @default(cuid())
-  email       String    @unique
-  firstName   String?
-  lastName    String?
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
-  rssFeeds    RssFeed[] 
-  listings    Listing[] 
-}
-
-model RssFeed { // Represents a user's saved feed configuration
-  id            String   @id @default(cuid())
-  name          String   // User-defined name for the feed, e.g., "Downtown Apartments"
-  feedId        String   @unique // Publicly accessible feed ID (if used for on-demand RSS)
-  craigslistUrl String   // The specific Craigslist search URL to monitor
-  sourceType    String   @default("craigslist") // e.g., "craigslist", "facebook"
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // listings      Listing[] // If you want a direct relation from RssFeed to its Listings
-
-  @@index([userId])
+  @@map("sources")
 }
 
 enum ListingSource {

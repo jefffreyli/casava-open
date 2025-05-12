@@ -10,8 +10,8 @@ const API_BASE_URL =
 export interface FeedCreateData {
   name: string;
   craigslistUrl: string;
-  // userId is handled by the hook using the session
   sourceType?: string;
+  // userId (email) is sent in body for backend service, auth is via cookie
 }
 
 export interface FeedUpdateData {
@@ -22,8 +22,8 @@ export interface FeedUpdateData {
 
 interface UseFeedsReturn {
   feeds: Feed[];
-  isLoading: boolean; // For fetching the list of feeds
-  isMutating: boolean; // For CUD operations (Create, Update, Delete)
+  isLoading: boolean;
+  isMutating: boolean;
   error: string | null;
   fetchFeeds: () => Promise<void>;
   createFeed: (feedData: FeedCreateData) => Promise<Feed | null>;
@@ -40,48 +40,71 @@ export default function useFeeds(): UseFeedsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
 
-  const userId = session?.user?.email;
-  // Change later maybe to usd CUID
+  const userEmailForAPIQuery = session?.user?.email;
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
   const fetchFeeds = useCallback(async () => {
-    if (!userId) {
-      setFeeds([]); // Clear feeds if no user
+    if (sessionStatus === "loading") {
+      return;
+    }
+    if (sessionStatus === "unauthenticated" || !userEmailForAPIQuery) {
+      setFeeds([]);
       setIsLoading(false);
-      // setError("Please sign in to view your feeds.");
       return;
     }
 
     setIsLoading(true);
     clearError();
     try {
+      if (!userEmailForAPIQuery) {
+        throw new Error("User email is not available for API request query.");
+      }
       const response = await fetch(
-        `${API_BASE_URL}/feeds?userId=${encodeURIComponent(userId)}`
+        `${API_BASE_URL}/feeds?userId=${encodeURIComponent(
+          userEmailForAPIQuery
+        )}`,
+        {
+          // Cookies sent automatically if CORS on backend allows credentials
+        }
       );
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.error || `Failed to fetch feeds: ${response.statusText}`
+        if (response.status === 401 || response.status === 403) {
+          console.error(
+            "Auth error fetching feeds:",
+            errorData.error || response.statusText
+          );
+          setError(
+            errorData.error || "You are not authorized to view these feeds."
+          );
+        } else {
+          throw new Error(
+            errorData.error ||
+              `Failed to fetch feeds: ${response.statusText} (${response.status})`
+          );
+        }
+        setFeeds([]);
+      } else {
+        const data: any[] = await response.json();
+        setFeeds(
+          data.map((feedFromApi) => ({
+            id: feedFromApi.id,
+            name: feedFromApi.name,
+            craigslistUrl: feedFromApi.craigslistUrl,
+            source: (feedFromApi.sourceType as FeedSource) || "Craigslist",
+            updatedAt: feedFromApi.updatedAt,
+            createdAt: feedFromApi.createdAt,
+            feedId: feedFromApi.feedId,
+            userId: feedFromApi.userId, // This is the CUID from backend
+          }))
         );
       }
-      const data: any[] = await response.json(); // Backend returns RssFeed model directly
-      setFeeds(
-        data.map((feedFromApi) => ({
-          id: feedFromApi.id,
-          name: feedFromApi.name,
-          craigslistUrl: feedFromApi.craigslistUrl,
-          source: (feedFromApi.sourceType as FeedSource) || "Craigslist", // Map sourceType
-          updatedAt: feedFromApi.updatedAt,
-          createdAt: feedFromApi.createdAt,
-          feedId: feedFromApi.feedId,
-          userId: feedFromApi.userId,
-        }))
-      );
     } catch (err) {
       const errorMessage =
         err instanceof Error
@@ -93,15 +116,16 @@ export default function useFeeds(): UseFeedsReturn {
     } finally {
       setIsLoading(false);
     }
-  }, [userId, clearError]);
+  }, [userEmailForAPIQuery, clearError, sessionStatus]);
 
   useEffect(() => {
-    // Fetch feeds when the hook is first used or when userId changes (e.g., on login/logout)
-    fetchFeeds();
-  }, [fetchFeeds]); // userId is a dependency of fetchFeeds
+    if (sessionStatus !== "loading") {
+      fetchFeeds();
+    }
+  }, [fetchFeeds, sessionStatus]);
 
   const createFeed = async (feedData: FeedCreateData): Promise<Feed | null> => {
-    if (!userId) {
+    if (sessionStatus !== "authenticated" || !userEmailForAPIQuery) {
       setError("You must be signed in to create a feed.");
       return null;
     }
@@ -110,8 +134,7 @@ export default function useFeeds(): UseFeedsReturn {
     try {
       const payload = {
         ...feedData,
-        userId,
-        sourceType: feedData.sourceType || "craigslist",
+        userId: userEmailForAPIQuery, // Backend service expects email in body for its current logic
       };
       const response = await fetch(`${API_BASE_URL}/feeds`, {
         method: "POST",
@@ -121,7 +144,8 @@ export default function useFeeds(): UseFeedsReturn {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `Failed to create feed: ${response.statusText}`
+          errorData.error ||
+            `Failed to create feed: ${response.statusText} (${response.status})`
         );
       }
       const newFeedFromApi: any = await response.json();
@@ -159,14 +183,14 @@ export default function useFeeds(): UseFeedsReturn {
     feedId: string,
     feedData: FeedUpdateData
   ): Promise<Feed | null> => {
-    if (!userId) {
+    if (sessionStatus !== "authenticated" || !userEmailForAPIQuery) {
       setError("You must be signed in to update a feed.");
       return null;
     }
     setIsMutating(true);
     clearError();
     try {
-      const payload = { ...feedData, userId }; // Include userId for backend authorization check
+      const payload = { ...feedData, userId: userEmailForAPIQuery };
       const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -175,7 +199,8 @@ export default function useFeeds(): UseFeedsReturn {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `Failed to update feed: ${response.statusText}`
+          errorData.error ||
+            `Failed to update feed: ${response.statusText} (${response.status})`
         );
       }
       const updatedFeedFromApi: any = await response.json();
@@ -185,7 +210,7 @@ export default function useFeeds(): UseFeedsReturn {
         craigslistUrl: updatedFeedFromApi.craigslistUrl,
         source: (updatedFeedFromApi.sourceType as FeedSource) || "Craigslist",
         updatedAt: updatedFeedFromApi.updatedAt,
-        createdAt: updatedFeedFromApi.createdAt, // createdAt doesn't change on update
+        createdAt: updatedFeedFromApi.createdAt,
         feedId: updatedFeedFromApi.feedId,
         userId: updatedFeedFromApi.userId,
       };
@@ -207,7 +232,7 @@ export default function useFeeds(): UseFeedsReturn {
   };
 
   const deleteFeed = async (feedId: string): Promise<boolean> => {
-    if (!userId) {
+    if (sessionStatus !== "authenticated" || !userEmailForAPIQuery) {
       setError("You must be signed in to delete a feed.");
       return false;
     }
@@ -217,13 +242,13 @@ export default function useFeeds(): UseFeedsReturn {
       const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }), // Include userId for backend authorization check
+        body: JSON.stringify({ userId: userEmailForAPIQuery }),
       });
-      if (!response.ok) {
-        // For DELETE, 204 No Content is success, but here we expect a body on error
+      if (!response.ok && response.status !== 204) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `Failed to delete feed: ${response.statusText}`
+          errorData.error ||
+            `Failed to delete feed: ${response.statusText} (${response.status})`
         );
       }
       setFeeds((prevFeeds) => prevFeeds.filter((f) => f.id !== feedId));

@@ -1,5 +1,6 @@
-import { Router } from "express";
+import { Router, RequestHandler } from "express";
 import { feedController } from "../controllers/feed.controller";
+import { authenticateToken } from "../middleware/auth.middleware";
 
 const router = Router();
 
