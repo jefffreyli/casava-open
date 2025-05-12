@@ -1,3 +1,5 @@
+// backend/prisma/schema.prisma
+
 generator client {
   provider = "prisma-client-js"
   output   = "../node_modules/.prisma/client"
@@ -11,7 +13,7 @@ datasource db {
 model Listing {
   id                 String        @id @default(cuid())
   casava_id          String        @unique
-  source_id          String
+  source_id          String // This would ideally be the ID of a Source record
   title              String
   description        String
   address_street     String
@@ -31,29 +33,32 @@ model Listing {
   gender_preference  String?
   post_time          String
   post_url           String        @unique
-  source             ListingSource
+  source             ListingSource // e.g., craigslist, facebook
   intent             ListingIntent
   created_at         DateTime      @default(now())
   updated_at         DateTime      @updatedAt
   
-  // Relate listing posts to users
   userId             String?
   user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  // Track what feed the listing came from
-  feed_link          String
+  feed_link          String // Could be the RssFeed.id or RssFeed.feedId it came from
+  // Optional: If you want a direct relation to RssFeed
+  // rssFeed            RssFeed?      @relation(fields: [rssFeedId], references: [id])
+  // rssFeedId          String?
+
   @@index([userId])
 }
 
-model Source {
+model Source { // Represents a specific scraping source like "Craigslist SF Sublets"
   id          String        @id @default(cuid())
-  type        ListingSource
-  name        String
-  url         String
-  group_id    String?
+  type        ListingSource // craigslist or facebook
+  name        String        // e.g., "Craigslist Seattle Sublets"
+  url         String        @unique // The base URL that is scraped for this source
+  group_id    String?       // For Facebook groups
   max_posts   Int           @default(20)
   city        String
   last_scrape DateTime?
+  // listings    Listing[] // If source_id in Listing refers to this
 }
 
 model User {
@@ -63,20 +68,22 @@ model User {
   lastName    String?
   created_at  DateTime  @default(now())
   updated_at  DateTime  @updatedAt
-  rssFeeds    RssFeed[] // Relation to RssFeed model
-  listings    Listing[] // New relation to Listing model
+  rssFeeds    RssFeed[] 
+  listings    Listing[] 
 }
 
-// New Model for RSS Feeds
-model RssFeed {
+model RssFeed { // Represents a user's saved feed configuration
   id            String   @id @default(cuid())
-  feedId        String   @unique // Publicly accessible feed ID
-  craigslistUrl String
+  name          String   // User-defined name for the feed, e.g., "Downtown Apartments"
+  feedId        String   @unique // Publicly accessible feed ID (if used for on-demand RSS)
+  craigslistUrl String   // The specific Craigslist search URL to monitor
+  sourceType    String   @default("craigslist") // e.g., "craigslist", "facebook"
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // listings      Listing[] // If you want a direct relation from RssFeed to its Listings
 
   @@index([userId])
 }

@@ -14,6 +14,7 @@ import processingRoutes from "./processing.routes";
 import scraperRoutes from "./scraper.routes";
 import userRoutes from "./user.routes";
 import rssRoutes from "./rss.routes";
+import feedRoutes from "./feed.routes"; // Import new feed routes
 
 const router = Router();
 
@@ -22,5 +23,5 @@ router.use("/processing", processingRoutes);
 router.use("/scraper", scraperRoutes);
 router.use("/user", userRoutes);
 router.use("/rss", rssRoutes);
-
+router.use("/feeds", feedRoutes);
 export default router;
