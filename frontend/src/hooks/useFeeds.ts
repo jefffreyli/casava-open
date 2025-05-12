@@ -53,6 +53,11 @@ export default function useFeeds(): UseFeedsReturn {
       return;
     }
     if (sessionStatus === "unauthenticated" || !userEmailForAPIQuery) {
+      console.log("[useFeeds] Authentication status:", {
+        status: sessionStatus,
+        userEmail: userEmailForAPIQuery,
+        hasSession: !!session,
+      });
       setFeeds([]);
       setIsLoading(false);
       return;
@@ -64,12 +69,33 @@ export default function useFeeds(): UseFeedsReturn {
       if (!userEmailForAPIQuery) {
         throw new Error("User email is not available for API request query.");
       }
+
+      console.log("[useFeeds] Making API request with:", {
+        userEmail: userEmailForAPIQuery,
+        sessionStatus,
+        credentials: "include", // Confirm credentials are being sent
+      });
+
+      // Debug cookie transmission
+      const testCookieEndpoint = `${API_BASE_URL}/user/test-cookies`;
+      try {
+        const cookieTest = await fetch(testCookieEndpoint, {
+          method: "GET",
+          credentials: "include",
+        });
+        const cookieResult = await cookieTest.json();
+        console.log("[useFeeds] Cookie test result:", cookieResult);
+      } catch (e) {
+        console.error("[useFeeds] Cookie test failed:", e);
+      }
+
       const response = await fetch(
         `${API_BASE_URL}/feeds?userId=${encodeURIComponent(
           userEmailForAPIQuery
         )}`,
         {
-          // Cookies sent automatically if CORS on backend allows credentials
+          method: "GET",
+          credentials: "include",
         }
       );
 
@@ -140,6 +166,7 @@ export default function useFeeds(): UseFeedsReturn {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        credentials: "include",
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -195,6 +222,7 @@ export default function useFeeds(): UseFeedsReturn {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        credentials: "include",
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -243,6 +271,7 @@ export default function useFeeds(): UseFeedsReturn {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: userEmailForAPIQuery }),
+        credentials: "include",
       });
       if (!response.ok && response.status !== 204) {
         const errorData = await response.json().catch(() => ({}));

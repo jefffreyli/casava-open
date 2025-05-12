@@ -6,4 +6,24 @@ const router = express.Router();
 // User routes
 router.post("/addNewUser", addNewUser);
 
+// Add a test endpoint for debugging cookies
+router.get("/test-cookies", (req, res) => {
+  const cookies = req.cookies;
+  const cookieNames = Object.keys(cookies || {});
+  const authCookies = cookieNames.filter(
+    (name) => name.includes("auth") || name.includes("session")
+  );
+
+  res.json({
+    hasCookies: !!cookies && Object.keys(cookies).length > 0,
+    cookieCount: Object.keys(cookies || {}).length,
+    authCookies,
+    headers: {
+      origin: req.headers.origin,
+      referer: req.headers.referer,
+      cookie: req.headers.cookie ? "present" : "missing",
+    },
+  });
+});
+
 export default router;

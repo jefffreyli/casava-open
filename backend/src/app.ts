@@ -23,7 +23,7 @@ app.use(cookieParser());
 
 app.use((req: Request, res: Response, next: NextFunction) => {
   logger.info(`Incoming request: ${req.method} ${req.originalUrl}`);
-  // logger.debug('Cookies: ', req.cookies); // Uncomment for debugging cookies
+  logger.debug("Cookies: ", req.cookies); // Uncomment for debugging cookies
   next();
 });
 

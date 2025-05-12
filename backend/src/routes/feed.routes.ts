@@ -5,18 +5,18 @@ import { authenticateToken } from "../middleware/auth.middleware";
 const router = Router();
 
 // Route to create a new feed
-router.post("/", feedController.createNewFeed);
+router.post("/", authenticateToken, feedController.createNewFeed);
 
 // Route to get all feeds for a user
-router.get("/", feedController.getAllUserFeeds);
+router.get("/", authenticateToken, feedController.getAllUserFeeds);
 
 // Route to get a specific feed by its ID
-router.get("/:feedId", feedController.getFeedDetails);
+router.get("/:feedId", authenticateToken, feedController.getFeedDetails);
 
 // Route to update a feed
-router.put("/:feedId", feedController.updateUserFeed);
+router.put("/:feedId", authenticateToken, feedController.updateUserFeed);
 
 // Route to delete a feed
-router.delete("/:feedId", feedController.deleteUserFeed);
+router.delete("/:feedId", authenticateToken, feedController.deleteUserFeed);
 
 export default router;

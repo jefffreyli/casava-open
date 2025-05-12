@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/Footer";
 import { useRouter } from "next/navigation";
 import useFeeds, { FeedCreateData } from "@/hooks/useFeeds";
 import { useSession } from "next-auth/react";
+import { AuthDebugger } from "@/components/AuthDebugger";
 
 export default function CreateNewFeedPage() {
   const router = useRouter();
@@ -105,11 +106,14 @@ export default function CreateNewFeedPage() {
                 </p>
               </div>
             ) : (
-              <FeedForm
-                onSubmit={handleCreateFeed}
-                onCancel={handleCancel}
-                isLoading={isMutating}
-              />
+              <>
+                <FeedForm
+                  onSubmit={handleCreateFeed}
+                  onCancel={handleCancel}
+                  isLoading={isMutating}
+                />
+                <AuthDebugger />
+              </>
             )}
           </div>
         </div>
