@@ -15,6 +15,7 @@ import scraperRoutes from "./scraper.routes";
 import userRoutes from "./user.routes";
 import rssRoutes from "./rss.routes";
 import feedRoutes from "./feed.routes"; // Import new feed routes
+import oauthRouter from "./oauth.routes";
 
 const router = Router();
 
@@ -24,4 +25,5 @@ router.use("/scraper", scraperRoutes);
 router.use("/user", userRoutes);
 router.use("/rss", rssRoutes);
 router.use("/feeds", feedRoutes);
+router.use("/oauth2", oauthRouter);
 export default router;

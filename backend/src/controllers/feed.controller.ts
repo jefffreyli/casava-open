@@ -1,3 +1,4 @@
+// backend/src/controllers/feed.controller.ts
 import { Request, Response, NextFunction, RequestHandler } from "express";
 import { feedService } from "../services/feed.service";
 import logger from "../utils/logger";
@@ -5,102 +6,115 @@ import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types";
 
 export const feedController = {
   createNewFeed: (async (req: Request, res: Response, next: NextFunction) => {
-    // const userId = req.user?.id; // Get CUID from authenticated user
-    // if (!userId) {
-    //   return next({ status: 401, message: "User not authenticated" });
-    // }
-    // The RssFeedCreateDTO expects 'userId' to be the email for now as per useFeeds hook.
-    // This is a bit inconsistent. Ideally, the backend should always work with CUIDs after auth.
-    // For now, we'll keep the DTO structure and the service will resolve email to CUID.
-    // However, the auth middleware *should* verify that the user performing the action
-    // is the one whose email is in `req.body.userId`. This is a temporary measure.
-    // A better approach: frontend sends JWT, backend extracts CUID, service uses CUID.
-    // The `userId` in `RssFeedCreateDTO` should ideally be the CUID directly.
+    const authenticatedUserCuid = req.backendUser?.id;
 
-    const authUserId = req.user?.id; // CUID from token
-    const {
-      name,
-      craigslistUrl,
-      userId: emailFromBody,
-      sourceType,
-    } = req.body as RssFeedCreateDTO;
+    if (!authenticatedUserCuid) {
+      logger.warn(
+        `[FEED CONTROLLER] createNewFeed - User not authenticated. Token might be missing or invalid.`
+      );
+      return res
+        .status(401)
+        .json({ error: "User not authenticated via backend token" });
+    }
 
-    // Authorization check: The authenticated user (authUserId) must match the user
-    // for whom the feed is being created (derived from emailFromBody).
-    // This check should be robust. For now, we assume feedService handles email-to-CUID mapping
-    // and then checks if the CUID matches authUserId implicitly or explicitly.
-    // This part needs careful review to ensure correct authorization.
+    // Expect only name, craigslistUrl, and optionally sourceType from the body.
+    // userId will come from the token.
+    const { name, craigslistUrl, sourceType } = req.body as Omit<
+      RssFeedCreateDTO,
+      "userId"
+    >; // RssFeedCreateDTO might need adjustment
 
-    if (!name || !craigslistUrl || !emailFromBody) {
-      // emailFromBody is expected by current RssFeedCreateDTO
-      return next({
-        status: 400,
-        message: "Missing required fields: name, craigslistUrl, userId (email)",
-      });
+    if (!name || !craigslistUrl) {
+      logger.warn(
+        "[FEED CONTROLLER] createNewFeed - Missing required fields: name or craigslistUrl",
+        { body: req.body }
+      );
+      // Send a proper error response
+      return res
+        .status(400)
+        .json({ error: "Missing required fields: name, craigslistUrl" });
     }
 
     try {
-      const feedData: RssFeedCreateDTO = {
+      // Prepare data for the service, using the CUID from the token.
+      const feedPayloadForService = {
         name,
         craigslistUrl,
-        userId: emailFromBody, // Keep as email for now, service resolves it
         sourceType,
       };
-      // Pass authUserId for authorization checks if feedService is adapted
-      const newFeed = await feedService.createFeed(feedData, authUserId);
+
+      const newFeed = await feedService.createFeed(
+        feedPayloadForService,
+        authenticatedUserCuid // Pass the CUID from the token
+      );
+      logger.info(
+        `[FEED CONTROLLER] Feed created successfully with ID ${newFeed.id} for user ${authenticatedUserCuid}`
+      );
       res.status(201).json(newFeed);
     } catch (error) {
-      logger.error("Error in createNewFeed controller:", error);
-      next(error);
+      logger.error(
+        `[FEED CONTROLLER] Error in createNewFeed controller for user ${authenticatedUserCuid}:`,
+        error
+      );
+      next(error); // Pass to error handling middleware
     }
   }) as RequestHandler,
 
   getAllUserFeeds: (async (req: Request, res: Response, next: NextFunction) => {
-    const authenticatedUserId = req.user?.id; // CUID from token
-    const authenticatedUserEmail = req.user?.email; // Email from token (if available)
+    const authenticatedUserId = req.backendUser?.id; // This is the CUID from the JWT
 
-    if (!authenticatedUserId || !authenticatedUserEmail) {
-      return next({
-        status: 401,
-        message: "User not authenticated or email missing in token",
-      });
+    if (!authenticatedUserId) {
+      logger.warn(
+        `[FEED CONTROLLER] getAllUserFeeds - User not authenticated. Token might be missing or invalid.`
+      );
+      return res
+        .status(401)
+        .json({ error: "User not authenticated via backend token" });
     }
 
-    // The current feedService.getUserFeeds expects an email.
-    // We should use the authenticated user's email.
+    // The userId query parameter is no longer needed or checked here.
+    // We rely solely on the authenticatedUserId from the token.
+
     try {
-      // The service will then look up the User by this email to get their CUID.
-      const feeds = await feedService.getUserFeeds(
-        authenticatedUserEmail,
-        authenticatedUserId
+      const feeds = await feedService.getUserFeeds(authenticatedUserId); // Pass CUID to service
+      logger.info(
+        `[FEED CONTROLLER] Fetched ${feeds.length} feeds for user ${authenticatedUserId}`
       );
-      res.status(200).json(feeds);
+      return res.status(200).json(feeds);
     } catch (error) {
-      logger.error("Error in getAllUserFeeds controller:", error);
+      logger.error(
+        `[FEED CONTROLLER] Error in getAllUserFeeds controller for user ${authenticatedUserId}:`,
+        error
+      );
       next(error);
     }
   }) as RequestHandler,
 
   getFeedDetails: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params;
-    const authenticatedUserId = req.user?.id; // CUID from token
+    const { feedId } = req.params; // This is RssFeed.id (CUID of the feed record)
+    const authenticatedUserId = req.backendUser?.id; // User's CUID from token
 
     if (!authenticatedUserId) {
-      return next({ status: 401, message: "User not authenticated" });
+      logger.warn(`[FEED CONTROLLER] getFeedDetails - User not authenticated.`);
+      return res
+        .status(401)
+        .json({ error: "User not authenticated via backend token" });
     }
+
     try {
-      // Pass authenticatedUserId for authorization check
       const feed = await feedService.getFeedById(feedId, authenticatedUserId);
       if (!feed) {
-        return next({
-          status: 404,
-          message: "Feed not found or not authorized",
-        });
+        logger.warn(
+          `[FEED CONTROLLER] Feed ${feedId} not found or not authorized for user ${authenticatedUserId}.`
+        );
+        return res
+          .status(404)
+          .json({ error: "Feed not found or not authorized" });
       }
       res.status(200).json(feed);
     } catch (error) {
       logger.error(
-        `Error in getFeedDetails controller for feed ${feedId}:`,
+        `[FEED CONTROLLER] Error in getFeedDetails for feed ${feedId}, user ${authenticatedUserId}:`,
         error
       );
       next(error);
@@ -108,30 +122,38 @@ export const feedController = {
   }) as RequestHandler,
 
   updateUserFeed: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params;
-    const authenticatedUserId = req.user?.id; // CUID from token
+    const { feedId } = req.params; // RssFeed.id
+    const authenticatedUserId = req.backendUser?.id; // User's CUID
     const updatePayload = req.body as RssFeedUpdateDTO;
 
     if (!authenticatedUserId) {
-      return next({ status: 401, message: "User not authenticated" });
+      logger.warn(`[FEED CONTROLLER] updateUserFeed - User not authenticated.`);
+      return res
+        .status(401)
+        .json({ error: "User not authenticated via backend token" });
     }
 
     try {
       const updatedFeed = await feedService.updateFeed(
         feedId,
-        authenticatedUserId, // Use CUID for authorization
+        authenticatedUserId,
         updatePayload
       );
       if (!updatedFeed) {
-        return next({
-          status: 404,
-          message: "Feed not found or user not authorized to update",
-        });
+        logger.warn(
+          `[FEED CONTROLLER] Feed ${feedId} not found or user ${authenticatedUserId} not authorized to update.`
+        );
+        return res
+          .status(404)
+          .json({ error: "Feed not found or user not authorized to update" });
       }
+      logger.info(
+        `[FEED CONTROLLER] Feed ${feedId} updated successfully for user ${authenticatedUserId}.`
+      );
       res.status(200).json(updatedFeed);
     } catch (error) {
       logger.error(
-        `Error in updateUserFeed controller for feed ${feedId}:`,
+        `[FEED CONTROLLER] Error in updateUserFeed for feed ${feedId}, user ${authenticatedUserId}:`,
         error
       );
       next(error);
@@ -139,25 +161,33 @@ export const feedController = {
   }) as RequestHandler,
 
   deleteUserFeed: (async (req: Request, res: Response, next: NextFunction) => {
-    const { feedId } = req.params;
-    const authenticatedUserId = req.user?.id; // CUID from token
+    const { feedId } = req.params; // RssFeed.id
+    const authenticatedUserId = req.backendUser?.id; // User's CUID
 
     if (!authenticatedUserId) {
-      return next({ status: 401, message: "User not authenticated" });
+      logger.warn(`[FEED CONTROLLER] deleteUserFeed - User not authenticated.`);
+      return res
+        .status(401)
+        .json({ error: "User not authenticated via backend token" });
     }
 
     try {
-      const success = await feedService.deleteFeed(feedId, authenticatedUserId); // Use CUID for authorization
+      const success = await feedService.deleteFeed(feedId, authenticatedUserId);
       if (!success) {
-        return next({
-          status: 404,
-          message: "Feed not found or user not authorized to delete",
-        });
+        logger.warn(
+          `[FEED CONTROLLER] Feed ${feedId} not found or user ${authenticatedUserId} not authorized to delete.`
+        );
+        return res
+          .status(404)
+          .json({ error: "Feed not found or user not authorized to delete" });
       }
+      logger.info(
+        `[FEED CONTROLLER] Feed ${feedId} deleted successfully for user ${authenticatedUserId}.`
+      );
       res.status(204).send();
     } catch (error) {
       logger.error(
-        `Error in deleteUserFeed controller for feed ${feedId}:`,
+        `[FEED CONTROLLER] Error in deleteUserFeed for feed ${feedId}, user ${authenticatedUserId}:`,
         error
       );
       next(error);

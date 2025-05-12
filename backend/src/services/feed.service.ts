@@ -1,126 +1,100 @@
+// backend/src/services/feed.service.ts
 import { prisma } from "../utils/prisma";
-import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types";
+import { RssFeedCreateDTO, RssFeedUpdateDTO } from "../types/feed.types"; // Ensure RssFeedCreateDTO doesn't mandate userId if it's coming from token
 import logger from "../utils/logger";
 import crypto from "crypto";
 
+// This payload type is for data coming from the client for feed creation
+interface FeedCreationClientPayload {
+  name: string;
+  craigslistUrl: string;
+  sourceType?: string;
+}
+
 export const feedService = {
   async createFeed(
-    {
-      name,
-      craigslistUrl,
-      userId: userEmailFromClient,
-      sourceType = "craigslist",
-    }: RssFeedCreateDTO,
-    authenticatedUserId?: string
+    feedPayload: FeedCreationClientPayload, // Data from client, without userId
+    actualUserCuid: string // CUID from the validated token
   ) {
     try {
       logger.info(
-        `Attempting to create feed. User email from client: ${userEmailFromClient}`
+        `Attempting to create feed titled "${feedPayload.name}" for user CUID: ${actualUserCuid}`
       );
-      const user = await prisma.user.findUnique({
-        where: { email: userEmailFromClient },
+
+      // Optional: Verify user exists (though token validation should mean they do)
+      const userExists = await prisma.user.findUnique({
+        where: { id: actualUserCuid },
       });
 
-      if (!user) {
+      if (!userExists) {
         logger.error(
-          `User not found with email: ${userEmailFromClient}. Cannot create feed.`
+          `User with CUID ${actualUserCuid} not found in database. Cannot create feed.`
         );
-        throw new Error(`User with email ${userEmailFromClient} not found.`);
-      }
-
-      // Authorization check: Ensure the authenticated user is the one for whom the feed is being created
-      if (authenticatedUserId && user.id !== authenticatedUserId) {
-        logger.error(
-          `Auth mismatch: Token user ${authenticatedUserId} vs target user ${user.id} for email ${userEmailFromClient}`
-        );
-        throw new Error(
-          "Forbidden: You are not authorized to create a feed for this user."
+        throw new Error( // This error should be caught by the controller
+          `User with ID ${actualUserCuid} not found.`
         );
       }
-      const actualUserId = user.id; // This is the CUID
 
       const feedId = crypto.randomBytes(8).toString("hex");
       const newFeed = await prisma.rssFeed.create({
         data: {
-          name,
-          craigslistUrl,
-          userId: actualUserId,
-          sourceType,
+          name: feedPayload.name,
+          craigslistUrl: feedPayload.craigslistUrl,
+          userId: actualUserCuid, // Use the CUID from the token
+          sourceType: feedPayload.sourceType || "craigslist",
           feedId,
         },
       });
       logger.info(
-        `Feed created successfully with ID ${newFeed.id} for user CUID ${actualUserId}`
+        `Feed created successfully with ID ${newFeed.id} for user CUID ${actualUserCuid}`
       );
       return newFeed;
     } catch (error) {
+      logger.error(
+        `Error creating feed for user CUID ${actualUserCuid}:`,
+        error
+      );
       throw error;
     }
   },
 
   async getUserFeeds(
-    userEmailFromClient: string,
-    authenticatedUserId?: string
+    userCuid: string // Expecting CUID from the token
   ) {
     try {
-      const user = await prisma.user.findUnique({
-        where: { email: userEmailFromClient },
-        select: { id: true },
-      });
-
-      if (!user) {
-        logger.info(
-          `User not found with email ${userEmailFromClient} when fetching feeds. Returning empty list.`
-        );
-        return [];
-      }
-
-      // Authorization check
-      if (authenticatedUserId && user.id !== authenticatedUserId) {
-        logger.warn(
-          `Auth mismatch: Token user ${authenticatedUserId} attempting to fetch feeds for user ${user.id} (email: ${userEmailFromClient})`
-        );
-        throw new Error(
-          "Forbidden: You are not authorized to view these feeds."
-        );
-      }
-
+      // Directly query RssFeed table using the userId (which is the CUID)
       const feeds = await prisma.rssFeed.findMany({
-        where: { userId: user.id },
+        where: { userId: userCuid },
         orderBy: { createdAt: "desc" },
       });
-      logger.info(
-        `Retrieved ${feeds.length} feeds for user CUID ${user.id} (email: ${userEmailFromClient})`
-      );
+      logger.info(`Retrieved ${feeds.length} feeds for user CUID ${userCuid}`);
       return feeds;
     } catch (error) {
-      // ... (error handling)
+      logger.error(`Error fetching feeds for user CUID ${userCuid}:`, error);
       throw error;
     }
   },
 
-  async getFeedById(feedActualId: string, authenticatedUserId: string) {
-    // authenticatedUserId is now the CUID
+  async getFeedById(feedActualId: string, authenticatedUserCuid: string) {
     try {
       const feed = await prisma.rssFeed.findFirst({
-        // findFirst to check ownership before returning
-        where: { id: feedActualId, userId: authenticatedUserId },
+        where: { id: feedActualId, userId: authenticatedUserCuid }, // Check ownership
       });
 
       if (feed) {
         logger.info(
-          `Retrieved feed ${feedActualId} for user ${authenticatedUserId}`
+          `Retrieved feed ${feedActualId} for user ${authenticatedUserCuid}`
         );
       } else {
         logger.warn(
-          `Feed ${feedActualId} not found or not owned by user ${authenticatedUserId}`
+          `Feed ${feedActualId} not found or not owned by user ${authenticatedUserCuid}`
         );
-        return null; // Return null if not found or not owned
+        return null;
       }
       return feed;
     } catch (error) {
       logger.error(
-        `Error retrieving feed ${feedActualId} for user ${authenticatedUserId}:`,
+        `Error retrieving feed ${feedActualId} for user ${authenticatedUserCuid}:`,
         error
       );
       throw error;
@@ -129,69 +103,66 @@ export const feedService = {
 
   async updateFeed(
     feedActualId: string,
-    authenticatedUserId: string,
-    data: RssFeedUpdateDTO
+    authenticatedUserCuid: string,
+    data: RssFeedUpdateDTO // Should not contain userId
   ) {
-    // authenticatedUserId is CUID
     try {
-      // First, verify the feed exists and belongs to the user
       const existingFeed = await prisma.rssFeed.findFirst({
-        where: { id: feedActualId, userId: authenticatedUserId },
+        where: { id: feedActualId, userId: authenticatedUserCuid },
       });
 
       if (!existingFeed) {
         logger.warn(
-          `Feed ${feedActualId} not found or user ${authenticatedUserId} is not authorized to update.`
+          `Feed ${feedActualId} not found or user ${authenticatedUserCuid} is not authorized to update.`
         );
         return null;
       }
 
       const updatedFeed = await prisma.rssFeed.update({
-        where: { id: feedActualId }, // id is unique, ownership already checked
+        where: { id: feedActualId },
         data: {
           name: data.name,
           craigslistUrl: data.craigslistUrl,
           sourceType: data.sourceType,
-          updatedAt: new Date(), // Explicitly set updatedAt
+          updatedAt: new Date(),
         },
       });
       logger.info(
-        `Feed ${feedActualId} updated for user ${authenticatedUserId}`
+        `Feed ${feedActualId} updated for user ${authenticatedUserCuid}`
       );
       return updatedFeed;
     } catch (error) {
       logger.error(
-        `Error updating feed ${feedActualId} for user ${authenticatedUserId}:`,
+        `Error updating feed ${feedActualId} for user ${authenticatedUserCuid}:`,
         error
       );
       throw error;
     }
   },
 
-  async deleteFeed(feedActualId: string, authenticatedUserId: string) {
-    // authenticatedUserId is CUID
+  async deleteFeed(feedActualId: string, authenticatedUserCuid: string) {
     try {
       const existingFeed = await prisma.rssFeed.findFirst({
-        where: { id: feedActualId, userId: authenticatedUserId },
+        where: { id: feedActualId, userId: authenticatedUserCuid },
       });
 
       if (!existingFeed) {
         logger.warn(
-          `Feed ${feedActualId} not found or user ${authenticatedUserId} is not authorized to delete.`
+          `Feed ${feedActualId} not found or user ${authenticatedUserCuid} is not authorized to delete.`
         );
         return false;
       }
 
       await prisma.rssFeed.delete({
-        where: { id: feedActualId }, // id is unique, ownership already checked
+        where: { id: feedActualId },
       });
       logger.info(
-        `Feed ${feedActualId} deleted for user ${authenticatedUserId}`
+        `Feed ${feedActualId} deleted for user ${authenticatedUserCuid}`
       );
       return true;
     } catch (error) {
       logger.error(
-        `Error deleting feed ${feedActualId} for user ${authenticatedUserId}:`,
+        `Error deleting feed ${feedActualId} for user ${authenticatedUserCuid}:`,
         error
       );
       throw error;

@@ -1,8 +1,8 @@
 export interface RssFeedCreateDTO {
   name: string;
   craigslistUrl: string;
-  userId: string;
-  sourceType?: string; // Optional, defaults to 'craigslist'
+
+  sourceType?: string;
 }
 
 export interface RssFeedUpdateDTO {

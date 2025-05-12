@@ -36,7 +36,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async session({ session, token }) {
       if (token.sub && session.user) {
-        // (session.user as any).id = token.sub; // Optionally expose CUID if needed client-side
+        (session.user as any).id = token.sub; // Expose CUID in session for OAuth flow
       }
       if (token.email && session.user) {
         session.user.email = token.email as string;
