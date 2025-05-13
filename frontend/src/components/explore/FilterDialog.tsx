@@ -44,7 +44,7 @@ export function FilterDialog({
           <DialogTitle>Filters</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          {/* Add your filter components here */}
+          {/* Add filter components here */}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onReset}>
               Reset

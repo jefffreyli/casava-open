@@ -1,6 +1,21 @@
 import { useState, useCallback } from "react";
 import { FilterValues } from "@/types/filters";
-import { DEFAULT_FILTERS } from "@/components/explore/constants";
+
+const DEFAULT_FILTERS: FilterValues = {
+  city: "",
+  priceMin: 0,
+  priceMax: 0,
+  startDate: "",
+  endDate: "",
+  bedrooms: 0,
+  beds: 0,
+  bathrooms: 0,
+  keywords: "",
+  propertyType: null,
+  amenities: null,
+  minPrice: null,
+  maxPrice: null,
+};
 
 interface UseSearchStateReturn {
   location: string;

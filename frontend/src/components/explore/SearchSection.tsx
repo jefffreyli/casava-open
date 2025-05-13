@@ -2,7 +2,7 @@ import React from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FilterDialog } from "./filters/FilterDialog";
+import { FilterDialog } from "./FilterDialog";
 import { FilterValues } from "@/types/filters";
 
 interface SearchSectionProps {
