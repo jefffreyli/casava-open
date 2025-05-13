@@ -21,10 +21,10 @@ datasource db {
 // --- NextAuth Models (Required by @auth/prisma-adapter) ---
 model Account {
   id                String  @id @default(cuid())
-  userId            String
+  user_id           String
   type              String
   provider          String
-  providerAccountId String
+  provider_account_id String
   refresh_token     String? @db.Text
   access_token      String? @db.Text
   expires_at        Int?
@@ -32,17 +32,17 @@ model Account {
   scope             String?
   id_token          String? @db.Text
   session_state     String?
-  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@unique([provider, providerAccountId])
+  user              User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@unique([provider, provider_account_id])
   @@map("accounts")
 }
 
 model Session {
   id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
+  session_token String   @unique
+  user_id       String
   expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   @@map("sessions")
 }
 
@@ -59,11 +59,11 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String?   @unique
-  emailVerified DateTime?
+  email_verified DateTime?
   image         String?
   accounts      Account[]
   sessions      Session[]
-  rssFeeds      RssFeed[]
+  rss_feeds     RssFeed[]
   listings      Listing[]
   @@map("users")
 }
@@ -72,14 +72,14 @@ model User {
 model RssFeed {
   id            String   @id @default(cuid())
   name          String
-  feedId        String   @unique
-  craigslistUrl String
-  sourceType    String   @default("craigslist")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId])
+  feed_id       String   @unique
+  craigslist_url String
+  source_type   String   @default("craigslist")
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  user_id       String
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@index([user_id])
   @@map("rss_feeds")
 }
 
@@ -92,7 +92,7 @@ model Listing {
   address_street     String
   address_city       String
   address_state      String
-  address_postalCode Int
+  address_postal_code Int
   address_country    String
   price              Float
   available_from     DateTime

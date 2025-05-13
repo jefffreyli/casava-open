@@ -15,24 +15,24 @@ export enum ListingSource {
 export interface Listing {
   id: string;
   price: string | number;
-  price_negotiable?: boolean;
-  property_type: string;
+  priceNegotiable?: boolean;
+  propertyType: string;
   bedrooms?: number;
   bathrooms?: number;
   location: string;
-  available_from: string;
-  available_until: string;
-  utilities_included?: boolean | string;
+  availableFrom: string;
+  availableUntil: string;
+  utilitiesIncluded?: boolean | string;
   parking?: boolean | string;
-  gender_preference?: string;
-  post_time: string;
-  post_url: string;
-  image_url?: string | string[];
+  genderPreference?: string;
+  postTime: string;
+  postUrl: string;
+  imageUrl?: string | string[];
   description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  post_id?: string;
+  contactInfo?: string;
+  securityDeposit?: string;
+  userName?: string;
+  postId?: string;
   intent: ListingIntent;
   source?: ListingSource; // Track source platform
   title?: string; // Added for Craigslist listings which have titles

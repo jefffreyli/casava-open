@@ -23,17 +23,17 @@ const addressSchema = z.object({
 
 const standardizedListingSchema = z
   .object({
-    casava_id: z.string().default(() => crypto.randomUUID()),
-    source_id: z.string(),
+    casavaId: z.string().default(() => crypto.randomUUID()),
+    sourceId: z.string(),
     id: z.string(),
     title: z.string(),
     description: z.string(),
     address: addressSchema,
     price: z.number().default(0),
-    available_from: z
+    availableFrom: z
       .string()
       .default(() => new Date().toISOString().split("T")[0]),
-    available_to: z.string().default(() => {
+    availableTo: z.string().default(() => {
       const date = new Date();
       date.setFullYear(date.getFullYear() + 1);
       return date.toISOString().split("T")[0];
@@ -41,20 +41,20 @@ const standardizedListingSchema = z
     rooms: z.number().default(1),
     bathrooms: z.number().default(1),
     amenities: z.array(z.string()).default([]),
-    contact_method: z.nativeEnum(ContactMethod).default(ContactMethod.OTHER),
+    contactMethod: z.nativeEnum(ContactMethod).default(ContactMethod.OTHER),
     images: z.array(z.string()).default([]),
     parking: z.boolean().default(false),
-    gender_preference: z.string().default("N/A"),
-    post_time: z.string(),
-    post_url: z.string(),
-    user_id: z.string().optional(),
+    genderPreference: z.string().default("N/A"),
+    postTime: z.string(),
+    postUrl: z.string(),
+    userId: z.string().optional(),
     intent: z.nativeEnum(ListingIntent).default(ListingIntent.OFFERING),
-    feed_link: z.string().default(""),
+    feedId: z.string().default(""),
   })
   .transform((data) => ({
     ...data,
-    available_from: new Date(data.available_from),
-    available_to: new Date(data.available_to),
+    availableFrom: new Date(data.availableFrom),
+    availableTo: new Date(data.availableTo),
   }));
 
 /**
@@ -68,8 +68,8 @@ export async function processListingService(
   logger.info("Starting OpenAI processing for single listing");
   try {
     // Extract required fields from raw data
-    const postTime = raw.date || raw.post_time || new Date().toISOString();
-    const postUrl = raw.url || raw.post_url || raw.facebookUrl || "";
+    const postTime = raw.date || raw.postTime || new Date().toISOString();
+    const postUrl = raw.url || raw.postUrl || raw.facebookUrl || "";
     const listingId = raw.id || raw.feedbackId || "";
 
     const prompt = generatePrompt(raw, {
@@ -111,9 +111,9 @@ export async function processListingService(
       const dataWithRequiredFields = {
         ...transformedData,
         id: listingId,
-        post_time: postTime,
-        post_url: postUrl,
-        source_id: listingId,
+        postTime: postTime,
+        postUrl: postUrl,
+        sourceId: listingId,
         // Ensure address is included with defaults
         address: transformedData.address || {
           street: "Not specified street",
@@ -122,9 +122,9 @@ export async function processListingService(
           postalCode: 10001,
           country: "USA",
         },
-        feed_link: transformedData.feed_link || raw.feed_link || "",
+        feedId: transformedData.feedId || raw.feedId || "",
         intent: transformedData.intent || ListingIntent.OFFERING,
-        user_id: transformedData.user_id || "",
+        userId: transformedData.userId || "",
       };
 
       // Validate the transformed data against our schema
@@ -135,14 +135,14 @@ export async function processListingService(
       // Ensure userId and feed_link are always strings and intent is set
       return {
         ...validatedData,
-        feed_link: validatedData.feed_link || "",
-        user_id: validatedData.user_id || "",
+        feedId: validatedData.feedId || "",
+        userId: validatedData.userId || "",
         intent: validatedData.intent || ListingIntent.OFFERING,
-        available_from: validatedData.available_from || new Date(),
-        available_to:
-          validatedData.available_to ||
+        availableFrom: validatedData.availableFrom || new Date(),
+        availableTo:
+          validatedData.availableTo ||
           new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
-        contact_method: validatedData.contact_method || ContactMethod.OTHER,
+        contactMethod: validatedData.contactMethod || ContactMethod.OTHER,
       };
     } catch (parseError: unknown) {
       logger.error("Failed to parse OpenAI response:", {
@@ -200,14 +200,14 @@ export async function processListingsBatchWithOpenAI(
           // Add userId if provided
           const processedListing = {
             ...result.value,
-            user_id: userId || result.value.user_id || "",
-            feed_link: result.value.feed_link || "",
+            userId: userId || result.value.userId || "",
+            feedId: result.value.feedId || "",
             intent: result.value.intent || ListingIntent.OFFERING,
-            available_from: result.value.available_from || new Date(),
-            available_to:
-              result.value.available_to ||
+            availableFrom: result.value.availableFrom || new Date(),
+            availableTo:
+              result.value.availableTo ||
               new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
-            contact_method: result.value.contact_method || ContactMethod.OTHER,
+            contactMethod: result.value.contactMethod || ContactMethod.OTHER,
           };
           standardizedListings.push(processedListing);
           logger.debug("Successfully processed and added listing to results");
@@ -283,10 +283,10 @@ ${JSON.stringify(raw, null, 2)}
 
 Required fields that MUST be included in your response:
 - id: "${requiredFields.listingId}"
-- post_time: "${requiredFields.postTime}"
-- post_url: "${requiredFields.postUrl}"
-- available_from: "${today}" (use today's date if not specified)
-- available_to: "${nextYearStr}" (use one year from today if not specified)
+- postTime: "${requiredFields.postTime}"
+- postUrl: "${requiredFields.postUrl}"
+- availableFrom: "${today}" (use today's date if not specified)
+- availableTo: "${nextYearStr}" (use one year from today if not specified)
 - address: {
     "street": "Not specified",
     "city": "Seattle",
@@ -301,8 +301,8 @@ Instructions:
    - Description: Rewrite in a neutral, factual tone (max 500 chars)
    - Price: Convert to a number, removing currency symbols and commas. Use 0 if not specified.
    - Dates: Convert to YYYY-MM-DD format. If dates are not specified:
-     * available_from: Use today's date (${today})
-     * available_to: Use one year from today (${nextYearStr})
+     * availableFrom: Use today's date (${today})
+     * availableTo: Use one year from today (${nextYearStr})
    - Rooms/Bathrooms: Extract as numbers, use 1 as default
    - Address: MUST be included with all fields. If not found in raw data, use:
      * street: "Not specified"
@@ -345,18 +345,18 @@ Example response format:
     "country": "USA"
   },
   "price": 2000,
-  "available_from": "${today}",
-  "available_to": "${nextYearStr}",
+  "availableFrom": "${today}",
+  "availableTo": "${nextYearStr}",
   "rooms": 2,
   "bathrooms": 1,
   "amenities": ["washer", "dryer", "parking", "utilities"],
-  "contact_method": "EMAIL",
+  "contactMethod": "EMAIL",
   "images": ["https://www.example.com/image1.jpg"],
   "parking": false,
-  "gender_preference": "N/A",
-  "post_time": "${requiredFields.postTime}",
-  "post_url": "${requiredFields.postUrl}",
-  "user_id": "user_123",
+  "genderPreference": "N/A",
+  "postTime": "${requiredFields.postTime}",
+  "postUrl": "${requiredFields.postUrl}",
+  "userId": "user_123",
 }
 
 Default values for missing fields:
@@ -364,13 +364,13 @@ Default values for missing fields:
 - rooms: 1
 - bathrooms: 1
 - amenities: []
-- contact_method: "OTHER"
+- contactMethod: "OTHER"
 - images: []
 - parking: false
-- gender_preference: "N/A"
-- available_from: "${today}"
-- available_to: "${nextYearStr}"
-- user_id: undefined
+- genderPreference: "N/A"
+- availableFrom: "${today}"
+- availableTo: "${nextYearStr}"
+- userId: undefined
 - address: {
     street: "Not specified street",
     city: "Not specified city",

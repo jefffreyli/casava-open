@@ -12,7 +12,7 @@
  */
 import { Request, Response, RequestHandler } from "express";
 import { listingService } from "../services/listing.service";
-import { NotFoundError, BadRequestError } from "../types";
+import { NotFoundError } from "../types/error.types";
 import { StandardizedListing } from "../types/listing.types";
 import logger from "../utils/logger";
 import crypto from "crypto";

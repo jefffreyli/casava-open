@@ -20,18 +20,18 @@ export function ListingCard({ listing }: ListingCardProps) {
     id,
     price,
     location,
-    available_from,
-    available_until,
-    image_url,
-    property_type,
+    availableFrom,
+    availableUntil,
+    imageUrl,
+    propertyType,
     bedrooms,
     bathrooms,
-    gender_preference,
-    utilities_included,
+    genderPreference,
+    utilitiesIncluded,
     parking,
-    post_time,
+    postTime,
     description,
-    user_name,
+    userName,
     title,
     attachments,
     intent,
@@ -73,14 +73,14 @@ export function ListingCard({ listing }: ListingCardProps) {
       };
 
       // Try to extract from image_url
-      if (Array.isArray(image_url)) {
-        image_url.forEach((url) => {
+      if (Array.isArray(imageUrl)) {
+        imageUrl.forEach((url) => {
           if (typeof url === "string" && url.trim()) {
             addUniqueImage(url);
           }
         });
-      } else if (typeof image_url === "string" && image_url.trim()) {
-        addUniqueImage(image_url);
+      } else if (typeof imageUrl === "string" && imageUrl.trim()) {
+        addUniqueImage(imageUrl);
       }
 
       // Extract from attachments
@@ -110,7 +110,7 @@ export function ListingCard({ listing }: ListingCardProps) {
     };
 
     setImages(extractImages());
-  }, [id, image_url, attachments]);
+  }, [id, imageUrl, attachments]);
 
   // Format price display - improved to handle different price formats
   const formattedPrice = React.useMemo(() => {
@@ -126,16 +126,16 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   // Format post time as relative time with proper fallbacks
   const timeAgo = React.useMemo(() => {
-    if (!post_time) return "Recently posted";
+    if (!postTime) return "Recently posted";
 
     try {
       // post_time is a string based on your types, so directly parse it
-      const postDate = new Date(post_time);
+      const postDate = new Date(postTime);
 
       // If parsing failed, try alternative formats
       if (isNaN(postDate.getTime())) {
         // Try to extract date parts using regex
-        const dateMatch = String(post_time).match(
+        const dateMatch = String(postTime).match(
           /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/
         );
         if (dateMatch) {
@@ -155,7 +155,7 @@ export function ListingCard({ listing }: ListingCardProps) {
           const fallbackDate = new Date();
           fallbackDate.setDate(fallbackDate.getDate() - randomDays);
           console.warn(
-            `Failed to parse date ${post_time} for listing ${id}, using fallback`
+            `Failed to parse date ${postTime} for listing ${id}, using fallback`
           );
           return calculateRelativeTime(fallbackDate.toISOString());
         }
@@ -167,7 +167,7 @@ export function ListingCard({ listing }: ListingCardProps) {
       console.error("Error formatting post time", error);
       return "Recently posted";
     }
-  }, [post_time, id]);
+  }, [postTime, id]);
   // Format location correctly with fallbacks
   const displayLocation = React.useMemo(() => {
     if (!location) return "Location not specified";
@@ -193,12 +193,12 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   // Format utilities and parking text with improved handling
   const getUtilitiesText = () => {
-    if (utilities_included === true) {
+    if (utilitiesIncluded === true) {
       return "Utilities included";
-    } else if (utilities_included === false) {
+    } else if (utilitiesIncluded === false) {
       return "Utilities not included";
-    } else if (typeof utilities_included === "string") {
-      return utilities_included;
+    } else if (typeof utilitiesIncluded === "string") {
+      return utilitiesIncluded;
     }
     return "Utilities info unavailable";
   };
@@ -242,8 +242,8 @@ export function ListingCard({ listing }: ListingCardProps) {
   const titleText =
     title ||
     (isLookingForHousing
-      ? `${user_name || "User"} looking in ${displayLocation.split(",")[0]}`
-      : property_type.toLowerCase().includes("studio")
+      ? `${userName || "User"} looking in ${displayLocation.split(",")[0]}`
+      : propertyType.toLowerCase().includes("studio")
       ? `Studio in ${displayLocation.split(",")[0]}`
       : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
           bathrooms
@@ -253,7 +253,7 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const badgeText = isLookingForHousing
     ? "Looking for Housing"
-    : `Posted by ${getFirstName(user_name) || "User"}`;
+    : `Posted by ${getFirstName(userName) || "User"}`;
 
   const badgeIcon = isLookingForHousing ? (
     <MagnifyingGlass size={14} weight="fill" />
@@ -297,7 +297,7 @@ export function ListingCard({ listing }: ListingCardProps) {
               <>
                 <BaseSixtyFourImage
                   src={images[currentImageIndex]}
-                  alt={property_type || "Property listing"}
+                  alt={propertyType || "Property listing"}
                   fill
                   className="object-cover"
                   priority={true}
@@ -404,7 +404,7 @@ export function ListingCard({ listing }: ListingCardProps) {
               <span className="font-medium">
                 {isLookingForHousing ? "Needed" : "Available"}:
               </span>{" "}
-              {formatDate(available_from)} to {formatDate(available_until)}
+              {formatDate(availableFrom)} to {formatDate(availableUntil)}
             </div>
 
             {/* Truncated description */}
@@ -416,12 +416,12 @@ export function ListingCard({ listing }: ListingCardProps) {
 
             {/* Utilities included and parking info */}
             {!isLookingForHousing &&
-              (utilities_included !== undefined || parking !== undefined) && (
+              (utilitiesIncluded !== undefined || parking !== undefined) && (
                 <div className="text-gray-600 text-sm mb-3">
-                  {utilities_included !== undefined && (
+                  {utilitiesIncluded !== undefined && (
                     <span>{getUtilitiesText()}</span>
                   )}
-                  {utilities_included !== undefined &&
+                  {utilitiesIncluded !== undefined &&
                     parking !== undefined && <span> • </span>}
                   {parking !== undefined && <span>{getParkingText()}</span>}
                 </div>
@@ -430,12 +430,13 @@ export function ListingCard({ listing }: ListingCardProps) {
             {/* Special preferences for those looking */}
             {isLookingForHousing && (
               <div className="flex flex-wrap gap-1 mb-3">
-                {gender_preference && gender_preference !== "Not specified" && (
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                    {gender_preference}
-                  </span>
-                )}
-                {utilities_included && (
+                {genderPreference &&
+                  genderPreference !== "Not specified" && (
+                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                      {genderPreference}
+                    </span>
+                  )}
+                {utilitiesIncluded && (
                   <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
                     Utilities Preferred
                   </span>

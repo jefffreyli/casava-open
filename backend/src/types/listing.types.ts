@@ -28,26 +28,26 @@ export interface Address {
 }
 
 export interface StandardizedListing {
-  casava_id: string;
-  source_id: string;
+  casavaId: string;
+  sourceId: string;
   title: string;
   description: string;
   address: Address;
   price: number;
-  available_from: Date;
-  available_to: Date;
+  availableFrom: Date;
+  availableTo: Date;
   rooms: number;
   bathrooms: number;
   amenities: string[];
-  contact_method: ContactMethod;
+  contactMethod: ContactMethod;
   images: string[];
   parking: boolean;
-  gender_preference: string;
-  post_time: string;
-  post_url: string;
+  genderPreference: string;
+  postTime: string;
+  postUrl: string;
   intent: ListingIntent;
-  user_id: string;
-  feed_link: string;
+  userId: string;
+  feedId: string;
 }
 
 // Archive

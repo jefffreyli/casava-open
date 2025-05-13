@@ -21,15 +21,15 @@ export enum ContactMethod {
 
 export interface Listing {
   id: string;
-  casava_id: string;
-  source_id: string;
+  casavaId: string;
+  sourceId: string;
   title: string;
   description: string;
-  address_street: string;
-  address_city: string;
-  address_state: string;
-  address_postalCode: number;
-  address_country: string;
+  addressStreet: string;
+  addressCity: string;
+  addressState: string;
+  addressPostalCode: number;
+  addressCountry: string;
   price: number;
   availableFrom: Date;
   availableTo: Date;
@@ -39,13 +39,13 @@ export interface Listing {
   contactMethod: ContactMethod;
   images: string[];
   parking: boolean;
-  gender_preference: string;
-  post_time: string;
-  post_url: string;
+  genderPreference: string;
+  postTime: string;
+  postUrl: string;
   source: ListingSource;
   intent: ListingIntent;
   userId: string;
-  feed_link: string;
+  feedLink: string;
 }
 
 export interface FacebookListing extends Listing {
