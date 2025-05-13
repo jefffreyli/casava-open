@@ -1,4 +1,3 @@
-// frontend/src/hooks/useFeeds.ts
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
@@ -6,7 +5,7 @@ import { Feed, FeedSource } from "@/types/feed";
 import { useSession } from "next-auth/react";
 import {
   getAccessToken,
-  refreshToken, // refreshToken is called by getAccessToken internally
+  refreshToken,
   clearTokens,
   redirectToAuthorize,
 } from "@/lib/oauthClient";
