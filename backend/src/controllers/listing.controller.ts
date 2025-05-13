@@ -10,17 +10,18 @@
  * - Error handling
  * - Service layer delegation
  */
-import { Request, Response } from "express";
+import { Request, Response, RequestHandler } from "express";
 import { listingService } from "../services/listing.service";
 import { NotFoundError, BadRequestError } from "../types";
 import { StandardizedListing } from "../types/listing.types";
 import logger from "../utils/logger";
+import crypto from "crypto";
 
 export const listingController = {
   /**
    * Get all listings with optional filtering
    */
-  async queryAllListings(req: Request, res: Response) {
+  queryAllListings: (async (req: Request, res: Response) => {
     try {
       const listings = await listingService.findAll(req.query);
       res.json(listings);
@@ -28,12 +29,12 @@ export const listingController = {
       logger.error("Error getting listings:", error);
       res.status(500).json({ error: "Failed to get listings" });
     }
-  },
+  }) as RequestHandler,
 
   /**
    * Get a single listing by ID
    */
-  async queryListingById(req: Request, res: Response) {
+  queryListingById: (async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const listing = await listingService.findById(id);
@@ -51,12 +52,12 @@ export const listingController = {
         res.status(500).json({ error: "Failed to get listing" });
       }
     }
-  },
+  }) as RequestHandler,
 
   /**
-   * Get listings by user ID
+   * Get listings by user ID with browser caching
    */
-  async queryListingsByUserId(req: Request, res: Response) {
+  queryListingsByUserId: (async (req: Request, res: Response) => {
     try {
       const { userId } = req.params;
       const listings = await listingService.findByUserId(userId);
@@ -64,6 +65,25 @@ export const listingController = {
       if (!listings || listings.length === 0) {
         return res.status(200).json({ listings: [] });
       }
+
+      // Generate ETag from listings data
+      const listingsString = JSON.stringify(listings);
+      const etag = crypto
+        .createHash("md5")
+        .update(listingsString)
+        .digest("hex");
+
+      // Check if client's cached version matches
+      if (req.headers["if-none-match"] === etag) {
+        return res.status(304).end(); // Not Modified
+      }
+
+      // Set cache headers
+      res.set({
+        ETag: etag,
+        "Cache-Control": "private, max-age=3600", // Cache for 1 hour
+        Vary: "Accept-Encoding", // Vary cache by encoding
+      });
 
       res.json({ listings });
     } catch (error) {
@@ -73,12 +93,12 @@ export const listingController = {
       );
       res.status(500).json({ error: "Failed to get listings" });
     }
-  },
+  }) as RequestHandler,
 
   /**
    * Create a new listing
    */
-  async createListing(req: Request, res: Response) {
+  createListing: (async (req: Request, res: Response) => {
     try {
       const listingData: StandardizedListing = {
         ...req.body,
@@ -96,12 +116,12 @@ export const listingController = {
       logger.error("Error creating listing:", error);
       res.status(500).json({ error: "Failed to create listing" });
     }
-  },
+  }) as RequestHandler,
 
   /**
    * Update an existing listing
    */
-  async updateListing(req: Request, res: Response) {
+  updateListing: (async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const listingData: Partial<StandardizedListing> = {
@@ -127,12 +147,12 @@ export const listingController = {
         res.status(500).json({ error: "Failed to update listing" });
       }
     }
-  },
+  }) as RequestHandler,
 
   /**
    * Delete a listing
    */
-  async deleteListing(req: Request, res: Response) {
+  deleteListing: (async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       await listingService.delete(id);
@@ -145,5 +165,5 @@ export const listingController = {
         res.status(500).json({ error: "Failed to delete listing" });
       }
     }
-  },
+  }) as RequestHandler,
 };

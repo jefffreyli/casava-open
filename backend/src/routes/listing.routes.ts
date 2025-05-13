@@ -21,6 +21,9 @@ router.get("/", listingController.queryAllListings);
 // Get listing by ID
 router.get("/:id", listingController.queryListingById);
 
+// Get listings by user ID
+router.get("/user/:userId", listingController.queryListingsByUserId);
+
 // Create new listing
 router.post("/", listingController.createListing);
 

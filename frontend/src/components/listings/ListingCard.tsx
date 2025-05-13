@@ -2,15 +2,9 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Listing, ListingIntent, ListingSource } from "@/types";
-import {
-  truncateText,
-  calculateRelativeTime,
-} from "@/lib/utils";
+import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
-import {
-  FacebookLogo,
-  MagnifyingGlass,
-} from "@phosphor-icons/react/dist/ssr";
+import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import CompareButton from "../ui/compare-button";
 import useComparisonStore from "@/hooks/useComparisonStore";
@@ -251,10 +245,11 @@ export function ListingCard({ listing }: ListingCardProps) {
     (isLookingForHousing
       ? `${user_name || "User"} looking in ${displayLocation.split(",")[0]}`
       : property_type.toLowerCase().includes("studio")
-        ? `Studio in ${displayLocation.split(",")[0]}`
-        : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${bathrooms
-          ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
-          : ""
+      ? `Studio in ${displayLocation.split(",")[0]}`
+      : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
+          bathrooms
+            ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
+            : ""
         } in ${displayLocation.split(",")[0]}`);
 
   const badgeText = isLookingForHousing
@@ -293,8 +288,9 @@ export function ListingCard({ listing }: ListingCardProps) {
               }
             >
               <Heart
-                className={`h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : "text-white"
-                  } drop-shadow-sm`}
+                className={`h-4 w-4 ${
+                  isFavorite ? "fill-red-500 text-red-500" : "text-white"
+                } drop-shadow-sm`}
               />
             </button>
 
@@ -304,12 +300,13 @@ export function ListingCard({ listing }: ListingCardProps) {
                   src={images[currentImageIndex]}
                   alt={property_type || "Property listing"}
                   fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 600px) 50vw, 28vw"
                   className="object-cover"
                   priority={true}
-                  onError={(e: { target: HTMLImageElement; }) => {
+                  onError={(
+                    e: React.SyntheticEvent<HTMLImageElement, Event>
+                  ) => {
                     // Handle image load errors
-                    const target = e.target as HTMLImageElement;
+                    const target = e.currentTarget;
                     target.onerror = null;
                     target.src = "https://placehold.co/600x400?text=No+Image";
                     console.error(
@@ -344,10 +341,11 @@ export function ListingCard({ listing }: ListingCardProps) {
                       {images.map((_, index) => (
                         <span
                           key={index}
-                          className={`h-2 w-2 rounded-full ${index === currentImageIndex
+                          className={`h-2 w-2 rounded-full ${
+                            index === currentImageIndex
                               ? "bg-white shadow-sm"
                               : "bg-white/50"
-                            }`}
+                          }`}
                         />
                       ))}
                     </div>

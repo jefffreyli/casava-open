@@ -74,7 +74,7 @@ export const SearchSection = ({
               amenities={AMENITIES}
             />
 
-            <Button
+            {/* <Button
               onClick={onCompareClick}
               variant="outline"
               className="flex items-center gap-2 bg-white rounded-2xl border border-primary/10 hover:border-primary/20 hover:bg-white w-[140px] justify-between transition-colors"
@@ -89,7 +89,7 @@ export const SearchSection = ({
                   {comparisonCount}
                 </span>
               )}
-            </Button>
+            </Button> */}
           </div>
 
       </div>

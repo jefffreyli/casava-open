@@ -168,10 +168,10 @@ export function FilterDialog({
             </div>
           </div>
 
-          <div className="border-t border-gray-200" />
+          {/* <div className="border-t border-gray-200" /> */}
 
           {/* Rooms and Beds filter */}
-          <RoomsAndBeds
+          {/* <RoomsAndBeds
             bedrooms={filters.bedrooms}
             beds={filters.beds}
             bathrooms={filters.bathrooms}
@@ -181,17 +181,17 @@ export function FilterDialog({
                 [type]: value,
               })
             }
-          />
+          /> */}
 
           <div className="border-t border-gray-200" />
 
           {/* Amenities filter */}
-          <AmenitiesFilter
+          {/* <AmenitiesFilter
             amenities={amenities}
             filters={filters}
             onFiltersChange={onFiltersChange}
-          />
-        </div>
+          /> */}
+        </div> 
         <DialogFooter className="flex justify-between items-center">
           <Button
             variant="ghost"

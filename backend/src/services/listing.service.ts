@@ -92,7 +92,7 @@ export const listingService = {
       const listings = await prisma.listing.findMany({
         where,
         orderBy: {
-          created_at: "desc",
+          createdAt: "desc",
         },
         include: {
           user: true,
@@ -126,6 +126,29 @@ export const listingService = {
   },
 
   /**
+   * Find listings by user ID
+   */
+  async findByUserId(userId: string) {
+    try {
+      const listings = await prisma.listing.findMany({
+        where: { userId },
+        include: {
+          user: true, // Include the full user object
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      logger.info(`Found ${listings.length} listings for user ${userId}`);
+      return listings;
+    } catch (error) {
+      logger.error(`Error finding listings for user ${userId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
    * Create a new listing
    */
   async create(data: StandardizedListing) {
@@ -135,32 +158,32 @@ export const listingService = {
           title: data.title,
           description: data.description,
           price: Number(data.price),
-          address_street: data.address.street,
-          address_city: data.address.city,
-          address_state: data.address.state,
-          address_postalCode: data.address.postalCode,
-          address_country: data.address.country,
+          addressStreet: data.address.street,
+          addressCity: data.address.city,
+          addressState: data.address.state,
+          addressPostalCode: data.address.postalCode,
+          addressCountry: data.address.country,
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
           contactMethod: data.contactMethod,
           images: data.images,
           parking: data.parking,
-          gender_preference: data.gender_preference,
-          post_time: data.post_time,
-          post_url: data.post_url,
-          source: data.post_url.includes("craigslist")
+          genderPreference: data.genderPreference,
+          postTime: data.postTime,
+          postUrl: data.postUrl,
+          source: data.postUrl.includes("craigslist")
             ? "craigslist"
             : "facebook",
           intent: "OFFERING",
-          casava_id: data.casava_id,
-          source_id: data.source_id,
+          casavaId: data.casavaId,
+          sourceId: data.sourceId,
           availableFrom: data.availableFrom,
           availableTo: data.availableTo,
-          created_at: new Date(),
-          updated_at: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
           userId: data.userId,
-          feed_link: data.feed_link,
+          feedLink: data.feedLink,
         },
         include: {
           user: true,
@@ -185,21 +208,21 @@ export const listingService = {
           title: data.title,
           description: data.description,
           price: data.price ? Number(data.price) : undefined,
-          address_street: data.address?.street,
-          address_city: data.address?.city,
-          address_state: data.address?.state,
-          address_postalCode: data.address?.postalCode,
-          address_country: data.address?.country,
+          addressStreet: data.address?.street,
+          addressCity: data.address?.city,
+          addressState: data.address?.state,
+          addressPostalCode: data.address?.postalCode,
+          addressCountry: data.address?.country,
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
           contactMethod: data.contactMethod,
           images: data.images,
           parking: data.parking,
-          gender_preference: data.gender_preference,
+          genderPreference: data.genderPreference,
           availableFrom: data.availableFrom,
           availableTo: data.availableTo,
-          updated_at: new Date(),
+          updatedAt: new Date(),
           userId: data.userId,
         },
         include: {
@@ -210,29 +233,6 @@ export const listingService = {
       return listing;
     } catch (error) {
       logger.error(`Error updating listing with ID ${id}:`, error);
-      throw error;
-    }
-  },
-
-  /**
-   * Find listings by user ID
-   */
-  async findByUserId(userId: string) {
-    try {
-      const listings = await prisma.listing.findMany({
-        where: { userId },
-        include: {
-          user: true, // Include the full user object
-        },
-        orderBy: {
-          created_at: "desc",
-        },
-      });
-
-      logger.info(`Found ${listings.length} listings for user ${userId}`);
-      return listings;
-    } catch (error) {
-      logger.error(`Error finding listings for user ${userId}:`, error);
       throw error;
     }
   },
