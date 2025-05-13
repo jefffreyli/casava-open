@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { FilterValues, City } from "@/types/filters";
+import { FilterValues } from "@/types/filters";
 import { DEFAULT_FILTERS } from "@/components/explore/constants";
 
 interface UseSearchStateReturn {

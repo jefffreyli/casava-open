@@ -1,30 +1,7 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
 
-export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  // Allow API routes for waitlist functionality
-  if (pathname.startsWith("/api")) {
-    return NextResponse.next();
-  }
-
-  // Allow Next.js resources and static files
-  if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/public") ||
-    pathname.includes(".") // Files like favicon.ico, etc.
-  ) {
-    return NextResponse.next();
-  }
-
-  const enableProtectedRoutes = false;
-  const protectedRoutes = ["/explore", "/signin", "/signup"];
-  if (enableProtectedRoutes && protectedRoutes.includes(pathname)) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
+export function middleware() {
+  // Add your middleware logic here
   return NextResponse.next();
 }
 

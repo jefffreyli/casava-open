@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ListingComparison } from "@/components/ListingComparison";
@@ -8,46 +8,25 @@ import { MainContent } from "@/components/explore/MainContent";
 import useListings from "@/hooks/useListings";
 import useComparisonStore from "@/hooks/useComparisonStore";
 import { useSearchState } from "@/hooks/useSearchState";
-import type { FilterValues } from "@/types/filters";
 
 export default function Explore() {
   const { filteredListings, isLoading, error, filterListings, fetchListings } =
     useListings();
   const { count } = useComparisonStore();
   const [showComparison, setShowComparison] = useState<boolean>(false);
-  const [isMounted, setIsMounted] = useState(false);
 
   const {
     location,
     setLocation,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
     guests,
     setGuests,
     filters,
-    setFilters,
     handleFilterChange,
     handleFilterReset,
     getActiveFilterCount,
   } = useSearchState();
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const handleSearch = () => {
-    const searchFilters: FilterValues = {
-      ...filters,
-      city: location || filters.city,
-      startDate: startDate?.toISOString() || filters.startDate,
-      endDate: endDate?.toISOString() || filters.endDate,
-    };
-    filterListings(searchFilters, location);
-  };
-
-  const handleFilterApply = () => {
     filterListings(filters, location);
   };
 
@@ -70,23 +49,15 @@ export default function Explore() {
         <SearchSection
           location={location}
           onLocationChange={setLocation}
-          startDate={startDate}
-          endDate={endDate}
-          onDateChange={(start, end) => {
-            setStartDate(start);
-            setEndDate(end);
-          }}
           guests={guests}
           onGuestsChange={setGuests}
           filters={filters}
-          onFiltersChange={handleFilterChange}
-          onFilterApply={handleFilterApply}
+          onFilterChange={handleFilterChange}
           onFilterReset={handleFilterReset}
           activeFilterCount={getActiveFilterCount()}
           onSearch={handleSearch}
           onCompareClick={() => setShowComparison(true)}
           comparisonCount={count}
-          isMounted={isMounted}
         />
 
         <MainContent

@@ -4,9 +4,16 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 
+interface TestResponse {
+  success?: boolean;
+  message?: string;
+  error?: string;
+  cookies?: Record<string, string>;
+}
+
 export function AuthDebugger() {
   const { data: session, status } = useSession();
-  const [testResponse, setTestResponse] = useState<any>(null);
+  const [testResponse, setTestResponse] = useState<TestResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const testCookies = async () => {
@@ -18,7 +25,7 @@ export function AuthDebugger() {
         method: "GET",
         credentials: "include",
       });
-      const data = await response.json();
+      const data: TestResponse = await response.json();
       setTestResponse(data);
     } catch (error) {
       console.error("Error testing cookies:", error);

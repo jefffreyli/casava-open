@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Rss, SlidersHorizontal, Plus, Edit3, Trash2 } from "lucide-react";
+import { Rss, Edit3, Trash2 } from "lucide-react";
 import { Feed } from "@/types/feed";
 import { Button } from "@/components/ui/button";
 
@@ -28,7 +28,7 @@ export function FeedList({
         hour: "2-digit",
         minute: "2-digit",
       });
-    } catch (e) {
+    } catch {
       return "Invalid Date";
     }
   };
@@ -67,7 +67,6 @@ export function FeedList({
                 </p>
               </div>
               <div className="flex items-center space-x-2 flex-shrink-0">
-                {/* Placeholder for view items, link to /explore filtered by this feed later */}
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/explore?feedId=${feed.id}`}>View Listings</Link>
                 </Button>
@@ -87,13 +86,6 @@ export function FeedList({
                 >
                   <Trash2 className="h-4 w-4 text-gray-500 hover:text-red-600" />
                 </Button>
-
-                {/* <button
-                  className="text-gray-400 hover:text-orange-500"
-                  aria-label={`Settings for ${feed.name}`}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </button> */}
               </div>
             </div>
           ))}
@@ -105,7 +97,8 @@ export function FeedList({
             No feeds created yet.
           </p>
           <p className="text-gray-400 text-sm">
-            Click "Create New Feed" to start monitoring Craigslist searches.
+            Click &ldquo;Create New Feed&rdquo; to start monitoring Craigslist
+            searches.
           </p>
         </div>
       )}

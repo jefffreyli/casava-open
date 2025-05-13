@@ -1,14 +1,15 @@
-import NextAuth from "next-auth";
+import "next-auth";
+
+export interface ExtendedUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  image?: string | null;
+}
 
 declare module "next-auth" {
   interface Session {
-    accessToken?: string;
-    idToken?: string;
-    user: {
-      email?: string | null;
-      name?: string | null;
-      image?: string | null;
-    };
+    user: ExtendedUser;
   }
 }
 

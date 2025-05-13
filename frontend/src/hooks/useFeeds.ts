@@ -3,12 +3,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { Feed, FeedSource } from "@/types/feed";
 import { useSession } from "next-auth/react";
-import {
-  getAccessToken,
-  refreshToken,
-  clearTokens,
-  redirectToAuthorize,
-} from "@/lib/oauthClient";
+import { getAccessToken, clearTokens } from "@/lib/oauthClient";
+import { ExtendedUser } from "@/types/next-auth";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api";
@@ -23,6 +19,17 @@ export interface FeedUpdateData {
   name?: string;
   craigslistUrl?: string;
   sourceType?: string;
+}
+
+interface ApiResponse {
+  id: string;
+  name: string;
+  craigslistUrl: string;
+  sourceType: string;
+  updatedAt: string;
+  createdAt: string;
+  feedId: string;
+  userId: string;
 }
 
 interface UseFeedsReturn {
@@ -43,7 +50,7 @@ interface UseFeedsReturn {
 const makeAuthenticatedRequest = async (
   url: string,
   options: RequestInit,
-  userIdForOAuth: string // This is the CUID for getAccessToken/refreshToken calls
+  userIdForOAuth: string
 ): Promise<Response> => {
   let accessToken = await getAccessToken(userIdForOAuth);
 
@@ -73,13 +80,11 @@ const makeAuthenticatedRequest = async (
 
   let response = await makeRequestInternal(accessToken);
 
-  // Only attempt refresh on 401. Other errors (403, 500) are not token expiry issues.
   if (response.status === 401) {
     console.log(
       "[useFeeds] Received 401. Attempting token refresh via getAccessToken logic."
     );
     try {
-      // Clear tokens to force a fresh token fetch
       clearTokens();
       accessToken = await getAccessToken(userIdForOAuth);
 
@@ -105,7 +110,7 @@ const makeAuthenticatedRequest = async (
         error instanceof Error &&
         error.message === "Authentication process initiated"
       ) {
-        throw error; // Let the UI handle the redirect
+        throw error;
       }
       throw new Error("Failed to refresh authentication token");
     }
@@ -130,7 +135,9 @@ export default function useFeeds(): UseFeedsReturn {
   const [error, setError] = useState<string | null>(null);
   const { data: session, status: sessionStatus } = useSession();
 
-  const userIdForOAuth = (session?.user as any)?.id;
+  const userIdForOAuth = session?.user
+    ? (session.user as ExtendedUser).id
+    : undefined;
 
   console.log("[Auth Flow] NextAuth Session CUID:", {
     userIdForOAuth,
@@ -177,7 +184,7 @@ export default function useFeeds(): UseFeedsReturn {
         );
       }
 
-      const data: any[] = await response.json();
+      const data: ApiResponse[] = await response.json();
       setFeeds(
         data.map((feedFromApi) => ({
           id: feedFromApi.id,
@@ -247,7 +254,7 @@ export default function useFeeds(): UseFeedsReturn {
             `Failed to create feed: ${response.statusText}`
         );
       }
-      const newFeedFromApi: any = await response.json();
+      const newFeedFromApi: ApiResponse = await response.json();
       const newFeed: Feed = {
         id: newFeedFromApi.id,
         name: newFeedFromApi.name,
@@ -309,7 +316,7 @@ export default function useFeeds(): UseFeedsReturn {
             `Failed to update feed: ${response.statusText}`
         );
       }
-      const updatedFeedFromApi: any = await response.json();
+      const updatedFeedFromApi: ApiResponse = await response.json();
       const updatedFeed: Feed = {
         id: updatedFeedFromApi.id,
         name: updatedFeedFromApi.name,

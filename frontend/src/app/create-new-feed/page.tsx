@@ -15,6 +15,8 @@ export default function CreateNewFeedPage() {
   const router = useRouter();
   const { createFeed, isMutating, error: hookError, clearError } = useFeeds();
   const [operationError, setOperationError] = useState<string | null>(null);
+  // session is used indirectly via sessionStatus
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: session, status: sessionStatus } = useSession();
 
   const handleCreateFeed = async (feedData: Omit<FeedCreateData, "userId">) => {

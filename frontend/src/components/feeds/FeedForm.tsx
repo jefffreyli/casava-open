@@ -23,7 +23,6 @@ export function FeedForm({
 }: FeedFormProps) {
   const [name, setName] = useState("");
   const [craigslistUrl, setCraigslistUrl] = useState("");
-  const sourceType = "Craigslist";
 
   useEffect(() => {
     if (initialData) {
@@ -85,8 +84,6 @@ export function FeedForm({
           className="mt-1"
         />
       </div>
-      {/* Hidden sourceType or make it selectable if supporting more than Craigslist */}
-      {/* <input type="hidden" value={sourceType} /> */}
       <div className="flex justify-end space-x-2">
         <Button
           type="button"

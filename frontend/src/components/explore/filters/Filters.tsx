@@ -7,7 +7,6 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { CityFilter } from "./CityFilter";
 import { PriceFilter } from "./PriceFilter";
 import { DateFilter } from "./DateFilter";
-import { RoomFilter } from "./RoomFilter";
 // import { KeywordFilter } from "./KeywordFilters";
 import { FilterValues, City } from "@/types";
 import RoomsAndBedsFilter from "./RoomsAndBedsFilter";

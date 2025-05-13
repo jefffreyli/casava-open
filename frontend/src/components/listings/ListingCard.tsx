@@ -1,6 +1,5 @@
 // src/components/listings/ListingCard.tsx
 import React, { useState, useEffect } from "react";
-import Image from "next/image";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";

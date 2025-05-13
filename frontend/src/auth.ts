@@ -3,6 +3,18 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { PrismaClient } from "@prisma/client";
+import { Session } from "next-auth";
+
+interface ExtendedUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  image?: string | null;
+}
+
+interface ExtendedSession extends Session {
+  user: ExtendedUser;
+}
 
 const prisma = new PrismaClient();
 
@@ -34,14 +46,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // The adapter ensures token.sub is populated correctly on sign-in.
       return token;
     },
-    async session({ session, token }) {
+    async session({ session, token }): Promise<ExtendedSession> {
       if (token.sub && session.user) {
-        (session.user as any).id = token.sub; // Expose CUID in session for OAuth flow
+        (session.user as ExtendedUser).id = token.sub; // Expose CUID in session for OAuth flow
       }
       if (token.email && session.user) {
         session.user.email = token.email as string;
       }
-      return session;
+      return session as ExtendedSession;
     },
   },
 });

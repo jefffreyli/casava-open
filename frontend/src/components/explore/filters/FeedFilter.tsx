@@ -3,8 +3,8 @@ import { Feed } from "@/types/feed";
 
 interface FeedFilterProps {
   feeds: Feed[];
-  selectedFeeds: number[];
-  onChange: (ids: number[]) => void;
+  selectedFeeds: string[];
+  onChange: (ids: string[]) => void;
 }
 
 const FeedFilter: React.FC<FeedFilterProps> = ({
@@ -12,7 +12,7 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
   selectedFeeds,
   onChange,
 }) => {
-  const handleToggle = (id: number) => {
+  const handleToggle = (id: string) => {
     if (selectedFeeds.includes(id)) {
       onChange(selectedFeeds.filter((fid) => fid !== id));
     } else {

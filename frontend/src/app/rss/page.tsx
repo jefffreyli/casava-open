@@ -172,7 +172,7 @@ export default function RssManagerPage() {
             throw new Error(
               errorJson.error || `Failed to fetch feed: ${response.statusText}`
             );
-          } catch (e) {
+          } catch {
             throw new Error(
               `Failed to fetch feed: ${response.statusText}. Response not JSON. ` +
                 errorText.substring(0, 100)

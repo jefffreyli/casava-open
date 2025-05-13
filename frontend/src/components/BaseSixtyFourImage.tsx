@@ -1,5 +1,5 @@
-import React from 'react';
-import Image from 'next/image';
+import React from "react";
+import Image from "next/image";
 
 interface BaseSixtyFourImageProps {
   src: string;
@@ -23,47 +23,20 @@ const BaseSixtyFourImage: React.FC<BaseSixtyFourImageProps> = ({
   onError,
 }) => {
   // Fix URLs that incorrectly combine https:// with data: URIs
-  const processedSrc = src.startsWith('https://data:') 
-    ? src.replace('https://', '') 
+  const processedSrc = src.startsWith("https://data:")
+    ? src.replace("https://", "")
     : src;
-  
-  // Check if it's a base64 data URI
-  const isBase64 = processedSrc.startsWith('data:');
 
-  if (isBase64) {
-    // For base64 images, use a regular img tag with additional styling to match Image behavior
-    return fill ? (
-      <div className="absolute inset-0">
-        <img
-          src={processedSrc}
-          alt={alt}
-          className={`${className || ''} object-cover w-full h-full`}
-          onError={onError}
-        />
-      </div>
-    ) : (
-      <img
-        src={processedSrc}
-        alt={alt}
-        width={width}
-        height={height}
-        className={className}
-        onError={onError}
-      />
-    );
-  }
-
-  // For regular URLs, use Next.js Image component
   return (
     <Image
       src={processedSrc}
       alt={alt}
-      width={width}
-      height={height}
+      width={width || 0}
+      height={height || 0}
       fill={fill}
       className={className}
       priority={priority}
-      unoptimized={true}
+      unoptimized={true} // Required for base64 images
       onError={onError}
     />
   );
