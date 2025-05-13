@@ -5,10 +5,10 @@ import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import CompareButton from "../ui/compare-button";
+import CompareButton from "@/components/ui/compare-button";
 import useComparisonStore from "@/hooks/useComparisonStore";
-import { ListingModal } from "./ListingModal";
-import BaseSixtyFourImage from "../BaseSixtyFourImage";
+import { ListingModal } from "@/components/explore/listings/ListingModal";
+import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 
 interface ListingCardProps {
   listing: Listing;

@@ -13,7 +13,7 @@
 
 export class AppError extends Error {
   status: number;
-  
+
   constructor(message: string, status: number = 500) {
     super(message);
     this.status = status;
@@ -23,40 +23,43 @@ export class AppError extends Error {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message: string = 'Resource not found') {
+  constructor(message: string = "Resource not found") {
     super(message, 404);
   }
 }
 
 export class BadRequestError extends AppError {
-  constructor(message: string = 'Bad request') {
+  constructor(message: string = "Bad request") {
     super(message, 400);
   }
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message: string = 'Unauthorized') {
+  constructor(message: string = "Unauthorized") {
     super(message, 401);
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message: string = 'Forbidden') {
+  constructor(message: string = "Forbidden") {
     super(message, 403);
   }
 }
 
 export class ValidationError extends AppError {
   errors: Record<string, string>;
-  
-  constructor(message: string = 'Validation error', errors: Record<string, string> = {}) {
+
+  constructor(
+    message: string = "Validation error",
+    errors: Record<string, string> = {}
+  ) {
     super(message, 422);
     this.errors = errors;
   }
 }
 
 export class InternalServerError extends AppError {
-  constructor(message: string = 'Internal server error') {
+  constructor(message: string = "Internal server error") {
     super(message, 500);
   }
 }
@@ -67,3 +70,14 @@ export interface ErrorResponse {
   stack?: string;
   errors?: Record<string, string>;
 }
+
+// Export all error types as a namespace
+export const ErrorTypes = {
+  AppError,
+  NotFoundError,
+  BadRequestError,
+  UnauthorizedError,
+  ForbiddenError,
+  ValidationError,
+  InternalServerError,
+} as const;
