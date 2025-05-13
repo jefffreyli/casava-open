@@ -133,6 +133,13 @@ export default function useFeeds(): UseFeedsReturn {
 
   const userIdForOAuth = (session?.user as any)?.id;
 
+  console.log("[Auth Flow] NextAuth Session CUID:", {
+    userIdForOAuth,
+    sessionStatus,
+    hasSession: !!session,
+    hasUser: !!session?.user,
+  });
+
   const clearError = useCallback(() => {
     setError(null);
   }, []);

@@ -30,10 +30,10 @@ const standardizedListingSchema = z
     description: z.string(),
     address: addressSchema,
     price: z.number().default(0),
-    availableFrom: z
+    available_from: z
       .string()
       .default(() => new Date().toISOString().split("T")[0]),
-    availableTo: z.string().default(() => {
+    available_to: z.string().default(() => {
       const date = new Date();
       date.setFullYear(date.getFullYear() + 1);
       return date.toISOString().split("T")[0];
@@ -41,20 +41,20 @@ const standardizedListingSchema = z
     rooms: z.number().default(1),
     bathrooms: z.number().default(1),
     amenities: z.array(z.string()).default([]),
-    contactMethod: z.nativeEnum(ContactMethod).default(ContactMethod.OTHER),
+    contact_method: z.nativeEnum(ContactMethod).default(ContactMethod.OTHER),
     images: z.array(z.string()).default([]),
     parking: z.boolean().default(false),
     gender_preference: z.string().default("N/A"),
     post_time: z.string(),
     post_url: z.string(),
-    userId: z.string().optional(),
+    user_id: z.string().optional(),
     intent: z.nativeEnum(ListingIntent).default(ListingIntent.OFFERING),
     feed_link: z.string().default(""),
   })
   .transform((data) => ({
     ...data,
-    availableFrom: new Date(data.availableFrom),
-    availableTo: new Date(data.availableTo),
+    available_from: new Date(data.available_from),
+    available_to: new Date(data.available_to),
   }));
 
 /**
@@ -124,7 +124,7 @@ export async function processListingService(
         },
         feed_link: transformedData.feed_link || raw.feed_link || "",
         intent: transformedData.intent || ListingIntent.OFFERING,
-        userId: transformedData.userId || "",
+        user_id: transformedData.user_id || "",
       };
 
       // Validate the transformed data against our schema
@@ -136,8 +136,13 @@ export async function processListingService(
       return {
         ...validatedData,
         feed_link: validatedData.feed_link || "",
-        userId: validatedData.userId || "",
+        user_id: validatedData.user_id || "",
         intent: validatedData.intent || ListingIntent.OFFERING,
+        available_from: validatedData.available_from || new Date(),
+        available_to:
+          validatedData.available_to ||
+          new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+        contact_method: validatedData.contact_method || ContactMethod.OTHER,
       };
     } catch (parseError: unknown) {
       logger.error("Failed to parse OpenAI response:", {
@@ -195,9 +200,14 @@ export async function processListingsBatchWithOpenAI(
           // Add userId if provided
           const processedListing = {
             ...result.value,
-            userId: userId || result.value.userId || "",
+            user_id: userId || result.value.user_id || "",
             feed_link: result.value.feed_link || "",
             intent: result.value.intent || ListingIntent.OFFERING,
+            available_from: result.value.available_from || new Date(),
+            available_to:
+              result.value.available_to ||
+              new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+            contact_method: result.value.contact_method || ContactMethod.OTHER,
           };
           standardizedListings.push(processedListing);
           logger.debug("Successfully processed and added listing to results");
@@ -275,8 +285,8 @@ Required fields that MUST be included in your response:
 - id: "${requiredFields.listingId}"
 - post_time: "${requiredFields.postTime}"
 - post_url: "${requiredFields.postUrl}"
-- availableFrom: "${today}" (use today's date if not specified)
-- availableTo: "${nextYearStr}" (use one year from today if not specified)
+- available_from: "${today}" (use today's date if not specified)
+- available_to: "${nextYearStr}" (use one year from today if not specified)
 - address: {
     "street": "Not specified",
     "city": "Seattle",
@@ -291,8 +301,8 @@ Instructions:
    - Description: Rewrite in a neutral, factual tone (max 500 chars)
    - Price: Convert to a number, removing currency symbols and commas. Use 0 if not specified.
    - Dates: Convert to YYYY-MM-DD format. If dates are not specified:
-     * availableFrom: Use today's date (${today})
-     * availableTo: Use one year from today (${nextYearStr})
+     * available_from: Use today's date (${today})
+     * available_to: Use one year from today (${nextYearStr})
    - Rooms/Bathrooms: Extract as numbers, use 1 as default
    - Address: MUST be included with all fields. If not found in raw data, use:
      * street: "Not specified"
@@ -335,18 +345,18 @@ Example response format:
     "country": "USA"
   },
   "price": 2000,
-  "availableFrom": "${today}",
-  "availableTo": "${nextYearStr}",
+  "available_from": "${today}",
+  "available_to": "${nextYearStr}",
   "rooms": 2,
   "bathrooms": 1,
   "amenities": ["washer", "dryer", "parking", "utilities"],
-  "contactMethod": "EMAIL",
+  "contact_method": "EMAIL",
   "images": ["https://www.example.com/image1.jpg"],
   "parking": false,
   "gender_preference": "N/A",
   "post_time": "${requiredFields.postTime}",
   "post_url": "${requiredFields.postUrl}",
-  "userId": "user_123",
+  "user_id": "user_123",
 }
 
 Default values for missing fields:
@@ -354,13 +364,13 @@ Default values for missing fields:
 - rooms: 1
 - bathrooms: 1
 - amenities: []
-- contactMethod: "OTHER"
+- contact_method: "OTHER"
 - images: []
 - parking: false
 - gender_preference: "N/A"
-- availableFrom: "${today}"
-- availableTo: "${nextYearStr}"
-- userId: undefined
+- available_from: "${today}"
+- available_to: "${nextYearStr}"
+- user_id: undefined
 - address: {
     street: "Not specified street",
     city: "Not specified city",

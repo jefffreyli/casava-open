@@ -103,8 +103,8 @@ export const listingController = {
       const listingData: StandardizedListing = {
         ...req.body,
         id: req.body.id || crypto.randomUUID(),
-        availableFrom: new Date(req.body.availableFrom),
-        availableTo: new Date(req.body.availableTo),
+        available_from: new Date(req.body.available_from),
+        available_to: new Date(req.body.available_to),
         price: Number(req.body.price),
         rooms: Number(req.body.rooms),
         bathrooms: Number(req.body.bathrooms),
@@ -129,11 +129,11 @@ export const listingController = {
         price: req.body.price ? Number(req.body.price) : undefined,
         rooms: req.body.rooms ? Number(req.body.rooms) : undefined,
         bathrooms: req.body.bathrooms ? Number(req.body.bathrooms) : undefined,
-        availableFrom: req.body.availableFrom
-          ? new Date(req.body.availableFrom)
+        available_from: req.body.available_from
+          ? new Date(req.body.available_from)
           : undefined,
-        availableTo: req.body.availableTo
-          ? new Date(req.body.availableTo)
+        available_to: req.body.available_to
+          ? new Date(req.body.available_to)
           : undefined,
       };
 

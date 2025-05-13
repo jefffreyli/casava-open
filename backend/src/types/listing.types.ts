@@ -34,19 +34,19 @@ export interface StandardizedListing {
   description: string;
   address: Address;
   price: number;
-  availableFrom: Date;
-  availableTo: Date;
+  available_from: Date;
+  available_to: Date;
   rooms: number;
   bathrooms: number;
   amenities: string[];
-  contactMethod: ContactMethod;
+  contact_method: ContactMethod;
   images: string[];
   parking: boolean;
   gender_preference: string;
   post_time: string;
   post_url: string;
   intent: ListingIntent;
-  userId: string;
+  user_id: string;
   feed_link: string;
 }
 

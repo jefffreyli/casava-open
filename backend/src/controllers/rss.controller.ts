@@ -816,31 +816,26 @@ export const getRssFeed = async (
       const listingDataForDb = {
         casava_id,
         source_id: sourceRecord.id,
-        title:
-          standardizedListing.title ||
-          originalHtmlItem?.title ||
-          "Untitled Listing",
-        description:
-          standardizedListing.description ||
-          originalHtmlItem?.initialDescription ||
-          "",
+        title: standardizedListing.title,
+        description: standardizedListing.description,
+        price: standardizedListing.price,
+        available_from: standardizedListing.available_from
+          ? new Date(standardizedListing.available_from)
+          : null,
+        available_to: standardizedListing.available_to
+          ? new Date(standardizedListing.available_to)
+          : null,
+        rooms: standardizedListing.rooms,
+        bathrooms: standardizedListing.bathrooms,
+        amenities: standardizedListing.amenities,
+        contact_method:
+          standardizedListing.contact_method || ContactMethod.OTHER,
         address_street: standardizedListing.address?.street,
         address_city:
           standardizedListing.address?.city || originalHtmlItem?.locationText,
         address_state: standardizedListing.address?.state,
         address_postalCode: standardizedListing.address?.postalCode,
         address_country: standardizedListing.address?.country,
-        price: isNaN(price) ? null : price,
-        availableFrom: standardizedListing.availableFrom
-          ? new Date(standardizedListing.availableFrom)
-          : new Date(),
-        availableTo: standardizedListing.availableTo
-          ? new Date(standardizedListing.availableTo)
-          : null,
-        rooms: isNaN(rooms) ? null : rooms,
-        bathrooms: isNaN(bathrooms) ? null : bathrooms,
-        amenities: standardizedListing.amenities || [],
-        contactMethod: standardizedListing.contactMethod || ContactMethod.OTHER,
         images: allImages,
         parking: standardizedListing.parking,
         gender_preference: standardizedListing.gender_preference,
@@ -880,7 +875,6 @@ export const getRssFeed = async (
 
     if (listingsForCurrentRssFeed.length > 0) {
       listingsForCurrentRssFeed.forEach((item: PrismaListing) => {
-        /* ... (same as V6) ... */
         const itemTitle = escapeXml(item.title || "Untitled Listing");
         let itemDescriptionHtml = `<strong>${itemTitle}</strong><br/>`;
         if (item.price !== null)

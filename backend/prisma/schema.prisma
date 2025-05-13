@@ -95,12 +95,12 @@ model Listing {
   address_postalCode Int
   address_country    String
   price              Float
-  availableFrom      DateTime
-  availableTo        DateTime
+  available_from     DateTime
+  available_to       DateTime
   rooms              Int
   bathrooms          Float
   amenities          String[]
-  contactMethod      ContactMethod
+  contact_method     ContactMethod
   images             String[]
   parking            Boolean?
   gender_preference  String?
@@ -110,10 +110,10 @@ model Listing {
   intent             ListingIntent
   created_at         DateTime      @default(now())
   updated_at         DateTime      @updatedAt
-  userId             String?
-  user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user_id            String?
+  user               User?         @relation(fields: [user_id], references: [id], onDelete: SetNull)
   feed_link          String
-  @@index([userId])
+  @@index([user_id])
   @@map("listings")
 }
 

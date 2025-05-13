@@ -13,6 +13,7 @@
 import { prisma } from "../utils/prisma";
 import { StandardizedListing } from "../types/listing.types";
 import logger from "../utils/logger";
+import { ListingSource } from "../types/listing.types";
 
 export const listingService = {
   /**
@@ -92,7 +93,7 @@ export const listingService = {
       const listings = await prisma.listing.findMany({
         where,
         orderBy: {
-          createdAt: "desc",
+          created_at: "desc",
         },
         include: {
           user: true,
@@ -136,7 +137,7 @@ export const listingService = {
           user: true, // Include the full user object
         },
         orderBy: {
-          createdAt: "desc",
+          created_at: "desc",
         },
       });
 
@@ -157,33 +158,30 @@ export const listingService = {
         data: {
           title: data.title,
           description: data.description,
-          price: Number(data.price),
-          addressStreet: data.address.street,
-          addressCity: data.address.city,
-          addressState: data.address.state,
-          addressPostalCode: data.address.postalCode,
-          addressCountry: data.address.country,
+          price: data.price ? Number(data.price) : 0,
+          address_street: data.address?.street,
+          address_city: data.address?.city,
+          address_state: data.address?.state,
+          address_postalCode: data.address?.postalCode,
+          address_country: data.address?.country,
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
-          contactMethod: data.contactMethod,
+          contactMethod: data.contact_method,
           images: data.images,
           parking: data.parking,
-          genderPreference: data.genderPreference,
-          postTime: data.postTime,
-          postUrl: data.postUrl,
-          source: data.postUrl.includes("craigslist")
-            ? "craigslist"
-            : "facebook",
-          intent: "OFFERING",
-          casavaId: data.casavaId,
-          sourceId: data.sourceId,
-          availableFrom: data.availableFrom,
-          availableTo: data.availableTo,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          userId: data.userId,
-          feedLink: data.feedLink,
+          gender_preference: data.gender_preference,
+          availableFrom: data.available_from,
+          availableTo: data.available_to,
+          updated_at: new Date(),
+          userId: data.user_id,
+          casava_id: data.casava_id,
+          source_id: data.source_id,
+          post_time: data.post_time,
+          post_url: data.post_url,
+          source: ListingSource.CRAIGSLIST,
+          intent: data.intent,
+          feed_link: data.feed_link,
         },
         include: {
           user: true,
@@ -208,22 +206,22 @@ export const listingService = {
           title: data.title,
           description: data.description,
           price: data.price ? Number(data.price) : undefined,
-          addressStreet: data.address?.street,
-          addressCity: data.address?.city,
-          addressState: data.address?.state,
-          addressPostalCode: data.address?.postalCode,
-          addressCountry: data.address?.country,
+          address_street: data.address?.street,
+          address_city: data.address?.city,
+          address_state: data.address?.state,
+          address_postalCode: data.address?.postalCode,
+          address_country: data.address?.country,
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
-          contactMethod: data.contactMethod,
+          contactMethod: data.contact_method,
           images: data.images,
           parking: data.parking,
-          genderPreference: data.genderPreference,
-          availableFrom: data.availableFrom,
-          availableTo: data.availableTo,
-          updatedAt: new Date(),
-          userId: data.userId,
+          gender_preference: data.gender_preference,
+          availableFrom: data.available_from,
+          availableTo: data.available_to,
+          updated_at: new Date(),
+          userId: data.user_id,
         },
         include: {
           user: true,

@@ -23,7 +23,6 @@ export function FeedForm({
 }: FeedFormProps) {
   const [name, setName] = useState("");
   const [craigslistUrl, setCraigslistUrl] = useState("");
-  // Assuming sourceType is 'craigslist' for now as per user's current focus
   const sourceType = "Craigslist";
 
   useEffect(() => {

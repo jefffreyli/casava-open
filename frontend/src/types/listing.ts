@@ -10,46 +10,42 @@ export enum ListingSource {
   CRAIGSLIST = "craigslist",
 }
 
+export enum ContactMethod {
+  PHONE = "PHONE",
+  EMAIL = "EMAIL",
+  TEXT = "TEXT",
+  WHATSAPP = "WHATSAPP",
+  MESSENGER = "MESSENGER",
+  OTHER = "OTHER",
+}
+
 export interface Listing {
   id: string;
-  price: string | number;
-  price_negotiable?: boolean;
-  property_type: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  location: string;
-  available_from: string;
-  available_until: string;
-  utilities_included?: boolean | string;
-  parking?: boolean | string;
-  gender_preference?: string;
+  casava_id: string;
+  source_id: string;
+  title: string;
+  description: string;
+  address_street: string;
+  address_city: string;
+  address_state: string;
+  address_postalCode: number;
+  address_country: string;
+  price: number;
+  availableFrom: Date;
+  availableTo: Date;
+  rooms: number;
+  bathrooms: number;
+  amenities: string[];
+  contactMethod: ContactMethod;
+  images: string[];
+  parking: boolean;
+  gender_preference: string;
   post_time: string;
   post_url: string;
-  image_url?: string | string[];
-  description?: string;
-  contact_info?: string;
-  security_deposit?: string;
-  user_name?: string;
-  post_id?: string;
+  source: ListingSource;
   intent: ListingIntent;
-  source?: ListingSource;
-  title?: string;
-  attachments?: Array<{
-    __typename?: string;
-    photo_image?: {
-      uri: string;
-      height: number;
-      width: number;
-    };
-    url?: string;
-    id?: string;
-    thumbnail?: string;
-    image?: {
-      uri: string;
-      height: number;
-      width: number;
-    };
-  }>;
+  userId: string;
+  feed_link: string;
 }
 
 export interface FacebookListing extends Listing {

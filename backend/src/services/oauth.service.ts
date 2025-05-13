@@ -103,6 +103,14 @@ export const oauthService = {
       used: false,
     });
 
+    logger.info("[Auth Flow] Generating auth code with CUID:", {
+      userId,
+      clientId,
+      scope,
+      codeChallengeMethod,
+      expiresAt: new Date(Date.now() + AUTH_CODE_EXPIRES_IN_SECONDS * 1000),
+    });
+
     logger.info(
       `Generated auth code for client ${clientId} and user ${userId}`
     );
@@ -189,6 +197,14 @@ export const oauthService = {
       expiresIn: ACCESS_TOKEN_EXPIRES_IN,
       algorithm: "HS256",
     };
+
+    logger.info("[Auth Flow] Generating access token with CUID in sub claim:", {
+      userId,
+      scope,
+      clientId,
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+      tokenType: "JWT",
+    });
 
     logger.debug("Generating access token with options:", {
       userId,

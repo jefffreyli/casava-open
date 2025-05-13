@@ -114,6 +114,14 @@ export const verifyBackendToken = (
           return;
         }
 
+        logger.info("[Auth Flow] Verified backend token with CUID:", {
+          userId,
+          scope,
+          clientId,
+          requestPath: req.path,
+          requestMethod: req.method,
+        });
+
         // Attach user information to request
         req.backendUser = {
           id: userId,

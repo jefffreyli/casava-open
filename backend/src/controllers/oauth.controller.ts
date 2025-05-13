@@ -72,6 +72,15 @@ export const oauthController = {
         return res.redirect(errorUrl.toString());
       }
 
+      logger.info("[Auth Flow] Received OAuth authorize request with CUID:", {
+        user_id,
+        client_id,
+        redirect_uri,
+        scope,
+        code_challenge_method,
+        hasCodeChallenge: !!code_challenge,
+      });
+
       // Verify user exists and validate CUID format
       const user = await oauthService.findUserById(user_id as string);
       if (!user) {
