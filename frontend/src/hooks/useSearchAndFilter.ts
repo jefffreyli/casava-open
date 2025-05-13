@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { FilterValues } from "@/types/filters";
 
 const DEFAULT_FILTERS: FilterValues = {
+  feedId: "feedId",
   city: "",
   priceMin: 0,
   priceMax: 0,
@@ -17,7 +18,7 @@ const DEFAULT_FILTERS: FilterValues = {
   maxPrice: null,
 };
 
-interface UseSearchStateReturn {
+interface UseSearchAndFilterReturn {
   location: string;
   setLocation: (location: string) => void;
   startDate: Date | undefined;
@@ -26,39 +27,39 @@ interface UseSearchStateReturn {
   setEndDate: (date: Date | undefined) => void;
   guests: number;
   setGuests: (guests: number) => void;
-  filters: FilterValues;
-  setFilters: (filters: FilterValues) => void;
+  filterValues: FilterValues;
+  setFilterValues: (filterValues: FilterValues) => void;
   handleFilterChange: (newFilters: FilterValues) => void;
   handleFilterReset: () => void;
   getActiveFilterCount: () => number;
 }
 
-export const useSearchState = (): UseSearchStateReturn => {
+export const useSearchAndFilter = (): UseSearchAndFilterReturn => {
   const [location, setLocation] = useState<string>("");
   const [startDate, setStartDate] = useState<Date>();
   const [endDate, setEndDate] = useState<Date>();
   const [guests, setGuests] = useState<number>(0);
-  const [filters, setFilters] = useState<FilterValues>(DEFAULT_FILTERS);
+  const [filterValues, setFilterValues] = useState<FilterValues>(DEFAULT_FILTERS);
 
   const handleFilterChange = useCallback((newFilters: FilterValues) => {
-    setFilters(newFilters);
+    setFilterValues(newFilters);
   }, []);
 
   const handleFilterReset = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
+    setFilterValues(DEFAULT_FILTERS);
   }, []);
 
   const getActiveFilterCount = useCallback(() => {
     let count = 0;
     if (
-      filters.priceMin !== DEFAULT_FILTERS.priceMin ||
-      filters.priceMax !== DEFAULT_FILTERS.priceMax
+      filterValues.priceMin !== DEFAULT_FILTERS.priceMin ||
+      filterValues.priceMax !== DEFAULT_FILTERS.priceMax
     )
       count++;
-    if (filters.bedrooms) count++;
-    if (filters.bathrooms) count++;
+    if (filterValues.bedrooms) count++;
+    if (filterValues.bathrooms) count++;
     return count;
-  }, [filters]);
+  }, [filterValues]);
 
   return {
     location,
@@ -69,8 +70,8 @@ export const useSearchState = (): UseSearchStateReturn => {
     setEndDate,
     guests,
     setGuests,
-    filters,
-    setFilters,
+    filterValues,
+    setFilterValues,
     handleFilterChange,
     handleFilterReset,
     getActiveFilterCount,

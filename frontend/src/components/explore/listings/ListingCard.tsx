@@ -421,8 +421,9 @@ export function ListingCard({ listing }: ListingCardProps) {
                   {utilitiesIncluded !== undefined && (
                     <span>{getUtilitiesText()}</span>
                   )}
-                  {utilitiesIncluded !== undefined &&
-                    parking !== undefined && <span> • </span>}
+                  {utilitiesIncluded !== undefined && parking !== undefined && (
+                    <span> • </span>
+                  )}
                   {parking !== undefined && <span>{getParkingText()}</span>}
                 </div>
               )}
@@ -430,12 +431,11 @@ export function ListingCard({ listing }: ListingCardProps) {
             {/* Special preferences for those looking */}
             {isLookingForHousing && (
               <div className="flex flex-wrap gap-1 mb-3">
-                {genderPreference &&
-                  genderPreference !== "Not specified" && (
-                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                      {genderPreference}
-                    </span>
-                  )}
+                {genderPreference && genderPreference !== "Not specified" && (
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    {genderPreference}
+                  </span>
+                )}
                 {utilitiesIncluded && (
                   <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
                     Utilities Preferred

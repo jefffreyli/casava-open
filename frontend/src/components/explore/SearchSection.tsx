@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/button";
 import { FilterDialog } from "./FilterDialog";
 import { FilterValues } from "@/types/filters";
 
+/**
+ * The search and filtering section at the top of the explore page.
+ */
+
 interface SearchSectionProps {
   location: string;
   onLocationChange: (location: string) => void;
@@ -39,7 +43,7 @@ export function SearchSection({
           <div className="flex-1 w-full">
             <Input
               type="text"
-              placeholder="Enter location..."
+              placeholder="Enter a city ..."
               value={location}
               onChange={(e) => onLocationChange(e.target.value)}
               className="w-full"
@@ -65,15 +69,6 @@ export function SearchSection({
               <Search className="h-4 w-4" />
               Search
             </Button>
-            {comparisonCount > 0 && (
-              <Button
-                variant="outline"
-                onClick={onCompareClick}
-                className="flex items-center gap-2"
-              >
-                Compare ({comparisonCount})
-              </Button>
-            )}
           </div>
         </div>
       </div>

@@ -38,7 +38,7 @@ export function ListingsGrid({
       case "newest":
       default:
         return (
-          new Date(b.post_time).getTime() - new Date(a.post_time).getTime()
+          new Date(b.postTime).getTime() - new Date(a.postTime).getTime()
         );
     }
   });

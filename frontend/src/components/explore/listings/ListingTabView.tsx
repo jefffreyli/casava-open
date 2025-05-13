@@ -2,7 +2,8 @@
 
 import React from "react";
 import { ListingsGrid } from "./ListingGrid";
-import { Listing, ListingIntent } from "@/types";
+import { Listing, ListingIntent } from "@/types/listing";
+import { useSearchAndFilter } from "@/hooks/useSearchAndFilter";
 
 interface ListingTabViewProps {
   listings: Listing[];
@@ -21,10 +22,15 @@ export function ListingTabView({
 
   // Filter listings based on the active tab
   const filteredListings = React.useMemo(() => {
+    // get the filters user has applied
+    const filters = useSearchAndFilter();
+
     if (activeTab === "ALL") {
       return listings;
     }
-    return listings.filter((listing) => listing.intent === activeTab);
+    return listings.filter((listing) => {
+      listing.feedId === filters.filterValues.feedId && listing.intent === activeTab;
+    });
   }, [listings, activeTab]);
 
   const offeringCount = React.useMemo(
@@ -95,10 +101,10 @@ export function ListingTabView({
             Housing Seekers
           </h3>
           <p className="text-blue-700">
-            This tab shows people who are looking for housing. They&apos;`ve posted
-            with specific needs, preferences, and budgets. If you have a place
-            that matches what they&apos;`re looking for, you can reach out to them
-            directly.
+            This tab shows people who are looking for housing. They&apos;`ve
+            posted with specific needs, preferences, and budgets. If you have a
+            place that matches what they&apos;`re looking for, you can reach out
+            to them directly.
           </p>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { ListingTabView } from "@/components/explore/listings/ListingTabView";
 import { ComparisonBar } from "@/components/ComparisonBar";
 import { ErrorDisplay } from "./ErrorDisplay";
-import { Listing } from "@/types";``
+import { Listing } from "@/types";
+``;
 
 interface MainContentProps {
   listings: Listing[];

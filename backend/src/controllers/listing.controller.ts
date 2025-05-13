@@ -24,6 +24,26 @@ export const listingController = {
   queryAllListings: (async (req: Request, res: Response) => {
     try {
       const listings = await listingService.findAll(req.query);
+
+      // Generate ETag from listings data
+      const listingsString = JSON.stringify(listings);
+      const etag = crypto
+        .createHash("md5")
+        .update(listingsString)
+        .digest("hex");
+
+      // Check if client's cached version matches
+      if (req.headers["if-none-match"] === etag) {
+        return res.status(304).end(); // Not Modified
+      }
+
+      // Set cache headers
+      res.set({
+        ETag: etag,
+        "Cache-Control": "public, max-age=300, stale-while-revalidate=60", // Cache for 5 minutes, stale for 1 minute
+        Vary: "Accept-Encoding", // Vary cache by encoding
+      });
+
       res.json(listings);
     } catch (error) {
       logger.error("Error getting listings:", error);
@@ -81,7 +101,7 @@ export const listingController = {
       // Set cache headers
       res.set({
         ETag: etag,
-        "Cache-Control": "private, max-age=3600", // Cache for 1 hour
+        "Cache-Control": "private, max-age=3600, stale-while-revalidate=60", // Cache for 1 hour, stale for 1 minute
         Vary: "Accept-Encoding", // Vary cache by encoding
       });
 

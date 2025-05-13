@@ -7,7 +7,7 @@ import { SearchSection } from "@/components/explore/SearchSection";
 import { MainContent } from "@/components/explore/MainContent";
 import useListings from "@/hooks/useListings";
 import useComparisonStore from "@/hooks/useComparisonStore";
-import { useSearchState } from "@/hooks/useSearchState";
+import { useSearchState } from "@/hooks/useSearchAndFilter";
 
 export default function Explore() {
   const { filteredListings, isLoading, error, filterListings, fetchListings } =

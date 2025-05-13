@@ -27,15 +27,16 @@ export const CITIES: City[] = [
 ];
 
 export interface FilterValues {
+  feedId: string;
   city: City;
-  priceMin: number;
-  priceMax: number;
-  startDate: string;
-  endDate: string;
+  priceMin?: number;
+  priceMax?: number;
+  startDate?: string;
+  endDate?: string;
   bedrooms?: number;
   beds?: number;
   bathrooms?: number;
-  keywords: string;
+  keywords?: string;
   intent?: ListingIntent;
   source?: ListingSource;
   propertyType?: string | null;
