@@ -112,7 +112,7 @@ model Listing {
   updated_at         DateTime      @updatedAt
   user_id            String?
   user               User?         @relation(fields: [user_id], references: [id], onDelete: SetNull)
-  feed_link          String
+  feed_id          String
   @@index([user_id])
   @@map("listings")
 }

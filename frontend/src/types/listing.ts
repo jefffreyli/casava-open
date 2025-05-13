@@ -19,17 +19,20 @@ export enum ContactMethod {
   OTHER = "OTHER",
 }
 
+export interface Address {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: number;
+  country: string;
+}
+
 export interface Listing {
-  id: string;
   casavaId: string;
   sourceId: string;
   title: string;
   description: string;
-  addressStreet: string;
-  addressCity: string;
-  addressState: string;
-  addressPostalCode: number;
-  addressCountry: string;
+  address: Address;
   price: number;
   availableFrom: Date;
   availableTo: Date;
@@ -42,10 +45,9 @@ export interface Listing {
   genderPreference: string;
   postTime: string;
   postUrl: string;
-  source: ListingSource;
   intent: ListingIntent;
   userId: string;
-  feedLink: string;
+  feedId: string;
 }
 
 export interface FacebookListing extends Listing {
