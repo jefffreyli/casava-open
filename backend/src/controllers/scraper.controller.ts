@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
-import { scrapeFacebook } from "../services/scraping/facebook/puppeteerScraper";
-import { fetchService } from "../services/scrape.service";
-import logger from "../utils/logger";
+import { scrapeFacebook } from "../services/scraping/facebook/puppeteerScraper.js";
+import { fetchService } from "../services/scrape.service.js";
+import logger from "../utils/logger.js";
 // import { scrapeCraigslist } from "../services/scraping/craigslist/puppeteerScraper2";
-import { ListingIntent, ListingSource } from "../types/listing.types";
-import { prisma } from "../utils/prisma";
+import { ListingIntent, ListingSource } from "../types/listing.types.js";
+import { prisma } from "../utils/prisma.js";
 // import { processListingService } from "../services/processing.service";
 
 export const scraperController = {

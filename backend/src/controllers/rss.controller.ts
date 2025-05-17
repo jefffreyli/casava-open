@@ -24,16 +24,16 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import puppeteer, { Browser, Page } from "puppeteer";
 import * as cheerio from "cheerio";
-import prisma from "../config/database";
+import prisma from "../config/database.js";
 import {
   ListingSource,
   ListingIntent,
   ContactMethod,
   Listing as PrismaListing,
 } from "@prisma/client";
-import { processListingsBatchWithOpenAI } from "../services/processing.service";
-import { StandardizedListing } from "../types";
-import { simplePLimit } from "../utils/simplePLimit"; // parallell limit
+import { processListingsBatchWithOpenAI } from "../services/processing.service.js";
+import { StandardizedListing } from "../types/listing.types.js";
+import { simplePLimit } from "../utils/simplePLimit.js"; // parallell limit
 
 const BRIGHTDATA_WEBSOCKET_URL = process.env.BRIGHTDATA_SCRAPING_BROWSER_URL;
 
@@ -752,28 +752,28 @@ export const getRssFeed = async (
     }
 
     for (const standardizedListing of processedListingsFromAI) {
-      if (!standardizedListing || !standardizedListing.post_url) {
+      if (!standardizedListing || !standardizedListing.postUrl) {
         console.warn(
           `[Feed: ${feedId}] OpenAI returned invalid item. Skipping.`
         );
         continue;
       }
       const originalHtmlItem = initialHtmlItems.find(
-        (item) => item.post_url === standardizedListing.post_url
+        (item) => item.post_url === standardizedListing.postUrl
       );
       if (
         !originalHtmlItem &&
         !successfullyProcessedForOpenAI.find(
-          (item) => item.post_url === standardizedListing.post_url
+          (item) => item.post_url === standardizedListing.postUrl
         )
       ) {
         console.warn(
-          `[Feed: ${feedId}] OpenAI processed a listing not clearly from initial scrape or RSS: ${standardizedListing.post_url}. Attempting to match by URL for safety.`
+          `[Feed: ${feedId}] OpenAI processed a listing not clearly from initial scrape or RSS: ${standardizedListing.postUrl}. Attempting to match by URL for safety.`
         );
         // This case should ideally not happen if successfullyProcessedForOpenAI is the source
         if (
           !initialHtmlItems.find(
-            (item) => item.post_url === standardizedListing.post_url
+            (item) => item.post_url === standardizedListing.postUrl
           )
         ) {
           continue;
@@ -781,7 +781,7 @@ export const getRssFeed = async (
       }
 
       const detailData = scrapedDetails.find(
-        (d) => d.post_url === standardizedListing.post_url
+        (d) => d.post_url === standardizedListing.postUrl
       );
       let allImagesSet = new Set<string>();
       // Start with images from the search results page (if any)
@@ -801,10 +801,10 @@ export const getRssFeed = async (
       const allImages = Array.from(allImagesSet);
 
       const pid =
-        standardizedListing.post_url.split("/").pop()?.replace(".html", "") ||
+        standardizedListing.postUrl.split("/").pop()?.replace(".html", "") ||
         crypto
           .createHash("md5")
-          .update(standardizedListing.post_url)
+          .update(standardizedListing.postUrl)
           .digest("hex");
       const casava_id = `cl-${sourceCity}-${pid}`;
       const price = parseFloat(
@@ -814,51 +814,74 @@ export const getRssFeed = async (
       const bathrooms = parseFloat(String(standardizedListing.bathrooms || ""));
 
       const listingDataForDb = {
-        casava_id,
-        source_id: sourceRecord.id,
+        casavaId: casava_id,
+        sourceId: sourceRecord.id,
         title: standardizedListing.title,
         description: standardizedListing.description,
         price: standardizedListing.price,
-        available_from: standardizedListing.available_from
-          ? new Date(standardizedListing.available_from)
-          : null,
-        available_to: standardizedListing.available_to
-          ? new Date(standardizedListing.available_to)
-          : null,
+        availableFrom: standardizedListing.postTime
+          ? new Date(standardizedListing.postTime)
+          : new Date(),
+        availableTo: standardizedListing.postTime
+          ? new Date(
+              new Date(standardizedListing.postTime).getTime() +
+                365 * 24 * 60 * 60 * 1000
+            )
+          : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // Default to 1 year from now
         rooms: standardizedListing.rooms,
         bathrooms: standardizedListing.bathrooms,
-        amenities: standardizedListing.amenities,
-        contact_method:
-          standardizedListing.contact_method || ContactMethod.OTHER,
-        address_street: standardizedListing.address?.street,
-        address_city:
-          standardizedListing.address?.city || originalHtmlItem?.locationText,
-        address_state: standardizedListing.address?.state,
-        address_postalCode: standardizedListing.address?.postalCode,
-        address_country: standardizedListing.address?.country,
-        images: allImages,
-        parking: standardizedListing.parking,
-        gender_preference: standardizedListing.gender_preference,
-        post_time:
-          standardizedListing.post_time ||
+        amenities:
+          (standardizedListing as any).jsonDataFromDetail?.amenities || [],
+        contactMethod:
+          (standardizedListing as any).jsonDataFromDetail?.contact_method ||
+          ContactMethod.OTHER,
+        addressStreet:
+          (standardizedListing as any).jsonDataFromDetail?.address?.street ||
+          "",
+        addressCity:
+          (standardizedListing as any).location ||
+          originalHtmlItem?.locationText ||
+          "",
+        addressState:
+          (standardizedListing as any).jsonDataFromDetail?.address?.state || "",
+        addressPostalCode: parseInt(
+          (standardizedListing as any).jsonDataFromDetail?.address
+            ?.postalCode || "0",
+          10
+        ),
+        addressCountry:
+          (standardizedListing as any).jsonDataFromDetail?.address?.country ||
+          "US",
+        images: standardizedListing.images,
+        parking:
+          (standardizedListing as any).jsonDataFromDetail?.parking === true,
+        genderPreference:
+          (standardizedListing as any).jsonDataFromDetail?.gender_preference ||
+          "",
+        postTime:
+          standardizedListing.postTime ||
           originalHtmlItem?.postDateISO ||
           new Date().toISOString(),
-        post_url: standardizedListing.post_url,
+        postUrl: standardizedListing.postUrl,
         source: ListingSource.craigslist,
-        intent: standardizedListing.intent || ListingIntent.OFFERING,
+        intent:
+          (standardizedListing as any).jsonDataFromDetail?.intent ||
+          ListingIntent.OFFERING,
+        feedId: feedId,
       };
+
       try {
         const upserted = await prisma.listing.upsert({
-          where: { post_url: listingDataForDb.post_url },
-          create: listingDataForDb as any,
-          update: { ...listingDataForDb, updated_at: new Date() } as any,
+          where: { postUrl: listingDataForDb.postUrl },
+          create: listingDataForDb,
+          update: { ...listingDataForDb, updatedAt: new Date() },
         });
         listingsForCurrentRssFeed.push(upserted);
       } catch (dbError) {
         console.error(
-          `[Feed: ${feedId}] DB Upsert Error for ${
-            listingDataForDb.post_url
-          }: ${(dbError as Error).message}`
+          `[Feed: ${feedId}] DB Upsert Error for ${listingDataForDb.postUrl}: ${
+            (dbError as Error).message
+          }`
         );
       }
     }
@@ -879,9 +902,9 @@ export const getRssFeed = async (
         let itemDescriptionHtml = `<strong>${itemTitle}</strong><br/>`;
         if (item.price !== null)
           itemDescriptionHtml += `Price: $${item.price}<br/>`;
-        if (item.address_city)
+        if (item.addressCity)
           itemDescriptionHtml += `Location: ${escapeXml(
-            item.address_city
+            item.addressCity
           )}<br/>`;
         if (item.rooms !== null)
           itemDescriptionHtml += `Bedrooms: ${item.rooms}<br/>`;
@@ -900,7 +923,7 @@ export const getRssFeed = async (
           )}</div><br/>`;
         }
         itemDescriptionHtml += `Posted: ${new Date(
-          item.post_time
+          item.postTime
         ).toLocaleDateString()}<br/>`;
         if (item.images && (item.images as string[]).length > 0) {
           itemDescriptionHtml += `Images:<br/>`;
@@ -918,10 +941,10 @@ export const getRssFeed = async (
         itemsXml += `
       <item>
         <title><![CDATA[${item.title || "Untitled Listing"}]]></title> 
-        <link>${escapeXml(item.post_url)}</link>
+        <link>${escapeXml(item.postUrl)}</link>
         <description><![CDATA[${itemDescriptionHtml}]]></description>
-        <pubDate>${new Date(item.post_time).toUTCString()}</pubDate>
-        <guid isPermaLink="true">${escapeXml(item.post_url)}</guid>
+        <pubDate>${new Date(item.postTime).toUTCString()}</pubDate>
+        <guid isPermaLink="true">${escapeXml(item.postUrl)}</guid>
       </item>`;
       });
     } else {

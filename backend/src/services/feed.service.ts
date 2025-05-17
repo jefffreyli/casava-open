@@ -1,9 +1,8 @@
-// backend/src/services/feed.service.ts
-import { prisma } from "../utils/prisma";
+import { prisma } from "../utils/prisma.js";
 // RssFeedCreateDTO is for data coming from controller after user is identified
 // RssFeedUpdateDTO for updating existing feeds
-import { RssFeedUpdateDTO } from "../types/feed.types";
-import logger from "../utils/logger";
+import { RssFeedUpdateDTO } from "../types/feed.types.js";
+import logger from "../utils/logger.js";
 import crypto from "crypto";
 
 // Payload expected from the controller for creating a feed

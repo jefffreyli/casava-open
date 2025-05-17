@@ -1,6 +1,6 @@
 // src/components/listings/ListingCard.tsx
-import React, { useState, useEffect } from "react";
-import { Listing, ListingIntent, ListingSource } from "@/types";
+import React, { useState } from "react";
+import { Listing, ListingIntent, ListingSource } from "@/types/listing";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
@@ -17,202 +17,28 @@ interface ListingCardProps {
 
 export function ListingCard({ listing }: ListingCardProps) {
   const {
-    id,
+    casavaId,
     price,
-    location,
+    address,
     availableFrom,
-    availableUntil,
-    imageUrl,
-    propertyType,
-    bedrooms,
+    availableTo,
+    images,
+    rooms,
     bathrooms,
     genderPreference,
-    utilitiesIncluded,
+    amenities,
     parking,
     postTime,
     description,
-    userName,
     title,
-    attachments,
     intent,
     source,
   } = listing;
 
   const [currentImageIndex] = useState(0);
-  const [images, setImages] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const { isSelected, toggle } = useComparisonStore();
-
-  const getFirstName = (fullName: string | undefined): string => {
-    if (!fullName) return "User";
-
-    // Split the name by spaces and take the first part
-    const nameParts = fullName.trim().split(/\s+/);
-    return nameParts[0] || "User";
-  };
-
-  // Extract images from listing data
-  useEffect(() => {
-    const extractImages = () => {
-      const extractedImages: string[] = [];
-      const seenUrls = new Set<string>(); // Track seen URLs to avoid duplicates
-
-      // Function to add an image URL only if it hasn't been seen before
-      const addUniqueImage = (url: string) => {
-        // Standardize URL format
-        const standardUrl = url.startsWith("http") ? url : `https://${url}`;
-
-        // Extract just the path part to compare (ignoring query params that might differ)
-        const urlPath = standardUrl.split("?")[0];
-
-        if (!seenUrls.has(urlPath)) {
-          seenUrls.add(urlPath);
-          extractedImages.push(standardUrl);
-        }
-      };
-
-      // Try to extract from image_url
-      if (Array.isArray(imageUrl)) {
-        imageUrl.forEach((url) => {
-          if (typeof url === "string" && url.trim()) {
-            addUniqueImage(url);
-          }
-        });
-      } else if (typeof imageUrl === "string" && imageUrl.trim()) {
-        addUniqueImage(imageUrl);
-      }
-
-      // Extract from attachments
-      if (attachments && Array.isArray(attachments)) {
-        attachments.forEach((attachment) => {
-          if (attachment) {
-            // Handle photo_image format
-            if (attachment.photo_image && attachment.photo_image.uri) {
-              addUniqueImage(attachment.photo_image.uri);
-            }
-            // Handle image format
-            else if (attachment.image && attachment.image.uri) {
-              addUniqueImage(attachment.image.uri);
-            }
-            // Handle thumbnail format
-            else if (
-              typeof attachment.thumbnail === "string" &&
-              attachment.thumbnail.trim()
-            ) {
-              addUniqueImage(attachment.thumbnail);
-            }
-          }
-        });
-      }
-
-      return extractedImages;
-    };
-
-    setImages(extractImages());
-  }, [id, imageUrl, attachments]);
-
-  // Format price display - improved to handle different price formats
-  const formattedPrice = React.useMemo(() => {
-    if (typeof price === "number") {
-      return price < 1000 ? `$${price}` : `$${price.toLocaleString()}`;
-    }
-    // Check if the price string already has a $ sign
-    if (typeof price === "string" && price.includes("$")) {
-      return price;
-    }
-    return price;
-  }, [price]);
-
-  // Format post time as relative time with proper fallbacks
-  const timeAgo = React.useMemo(() => {
-    if (!postTime) return "Recently posted";
-
-    try {
-      // post_time is a string based on your types, so directly parse it
-      const postDate = new Date(postTime);
-
-      // If parsing failed, try alternative formats
-      if (isNaN(postDate.getTime())) {
-        // Try to extract date parts using regex
-        const dateMatch = String(postTime).match(
-          /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/
-        );
-        if (dateMatch) {
-          const [, year, month, day, hour, minute, second] = dateMatch;
-          const fixedDate = new Date(
-            parseInt(year),
-            parseInt(month) - 1,
-            parseInt(day),
-            parseInt(hour),
-            parseInt(minute),
-            parseInt(second)
-          );
-          return calculateRelativeTime(fixedDate.toISOString());
-        } else {
-          // Last resort: current date minus random days (1-7) for visual variety
-          const randomDays = Math.floor(Math.random() * 7) + 1;
-          const fallbackDate = new Date();
-          fallbackDate.setDate(fallbackDate.getDate() - randomDays);
-          console.warn(
-            `Failed to parse date ${postTime} for listing ${id}, using fallback`
-          );
-          return calculateRelativeTime(fallbackDate.toISOString());
-        }
-      }
-
-      // Calculate relative time from parsed date
-      return calculateRelativeTime(postDate.toISOString());
-    } catch (error) {
-      console.error("Error formatting post time", error);
-      return "Recently posted";
-    }
-  }, [postTime, id]);
-  // Format location correctly with fallbacks
-  const displayLocation = React.useMemo(() => {
-    if (!location) return "Location not specified";
-
-    // Clean up location text if needed
-    if (typeof location === "string") {
-      // Remove any extraneous whitespace
-      const cleanedLocation = location.trim().replace(/\s+/g, " ");
-
-      // Fix capitalization if entirely lowercase
-      if (cleanedLocation === cleanedLocation.toLowerCase()) {
-        return cleanedLocation
-          .split(/,\s*/)
-          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-          .join(", ");
-      }
-
-      return cleanedLocation;
-    }
-
-    return location;
-  }, [location]);
-
-  // Format utilities and parking text with improved handling
-  const getUtilitiesText = () => {
-    if (utilitiesIncluded === true) {
-      return "Utilities included";
-    } else if (utilitiesIncluded === false) {
-      return "Utilities not included";
-    } else if (typeof utilitiesIncluded === "string") {
-      return utilitiesIncluded;
-    }
-    return "Utilities info unavailable";
-  };
-
-  const getParkingText = () => {
-    if (parking === true) {
-      return "Parking available";
-    } else if (parking === false) {
-      return "No parking";
-    } else if (typeof parking === "string") {
-      return parking;
-    }
-    return "Parking info unavailable";
-  };
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -240,20 +66,11 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   // Customize display text based on intent
   const titleText =
-    title ||
-    (isLookingForHousing
-      ? `${userName || "User"} looking in ${displayLocation.split(",")[0]}`
-      : propertyType.toLowerCase().includes("studio")
-      ? `Studio in ${displayLocation.split(",")[0]}`
-      : `${bedrooms ?? "1"} ${bedrooms === 1 ? "Bed" : "Beds"}${
-          bathrooms
-            ? ` / ${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`
-            : ""
-        } in ${displayLocation.split(",")[0]}`);
+    title || `${rooms} ${rooms === 1 ? "Room" : "Rooms"} in ${address.city}`;
 
   const badgeText = isLookingForHousing
     ? "Looking for Housing"
-    : `Posted by ${getFirstName(userName) || "User"}`;
+    : "Housing Available";
 
   const badgeIcon = isLookingForHousing ? (
     <MagnifyingGlass size={14} weight="fill" />
@@ -297,7 +114,7 @@ export function ListingCard({ listing }: ListingCardProps) {
               <>
                 <BaseSixtyFourImage
                   src={images[currentImageIndex]}
-                  alt={propertyType || "Property listing"}
+                  alt={title || "Property listing"}
                   fill
                   className="object-cover"
                   priority={true}
@@ -385,9 +202,9 @@ export function ListingCard({ listing }: ListingCardProps) {
           <div className="p-4 flex-grow flex flex-col">
             {/* Price and time ago */}
             <div className="flex items-center justify-between text-gray-600 text-sm mb-1">
-              <span className={priceStyle}>${formattedPrice}</span>
+              <span className={priceStyle}>${price}</span>
               <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                {timeAgo}
+                {calculateRelativeTime(postTime)}
               </span>
             </div>
 
@@ -397,14 +214,17 @@ export function ListingCard({ listing }: ListingCardProps) {
             </h3>
 
             {/* Location */}
-            <div className="text-gray-500 text-sm mb-2">{displayLocation}</div>
+            <div className="text-gray-500 text-sm mb-2">
+              {address.street}, {address.city}, {address.state}
+            </div>
 
             {/* Available dates */}
             <div className="text-gray-500 text-sm mb-3">
               <span className="font-medium">
                 {isLookingForHousing ? "Needed" : "Available"}:
               </span>{" "}
-              {formatDate(availableFrom)} to {formatDate(availableUntil)}
+              {availableFrom.toLocaleDateString()} to{" "}
+              {availableTo.toLocaleDateString()}
             </div>
 
             {/* Truncated description */}
@@ -415,30 +235,25 @@ export function ListingCard({ listing }: ListingCardProps) {
             )}
 
             {/* Utilities included and parking info */}
-            {!isLookingForHousing &&
-              (utilitiesIncluded !== undefined || parking !== undefined) && (
-                <div className="text-gray-600 text-sm mb-3">
-                  {utilitiesIncluded !== undefined && (
-                    <span>{getUtilitiesText()}</span>
-                  )}
-                  {utilitiesIncluded !== undefined && parking !== undefined && (
-                    <span> • </span>
-                  )}
-                  {parking !== undefined && <span>{getParkingText()}</span>}
-                </div>
-              )}
+            {!isLookingForHousing && (
+              <div className="text-gray-600 text-sm mb-3">
+                {amenities.length > 0 && <span>{amenities.join(", ")}</span>}
+                {amenities.length > 0 && parking && <span> • </span>}
+                {parking && <span>Parking available</span>}
+              </div>
+            )}
 
             {/* Special preferences for those looking */}
             {isLookingForHousing && (
               <div className="flex flex-wrap gap-1 mb-3">
-                {genderPreference && genderPreference !== "Not specified" && (
+                {genderPreference && (
                   <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
                     {genderPreference}
                   </span>
                 )}
-                {utilitiesIncluded && (
+                {amenities.length > 0 && (
                   <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                    Utilities Preferred
+                    {amenities.join(", ")}
                   </span>
                 )}
                 {parking && (
@@ -455,7 +270,7 @@ export function ListingCard({ listing }: ListingCardProps) {
                 <div className="flex items-center gap-2 justify-between w-full">
                   <CompareButton
                     listing={listing}
-                    isSelected={isSelected(listing.id)}
+                    isSelected={isSelected(casavaId)}
                     onToggle={toggle}
                     className="text-xs"
                   />
@@ -481,24 +296,4 @@ export function ListingCard({ listing }: ListingCardProps) {
       />
     </>
   );
-}
-
-// Helper function for date formatting
-function formatDate(dateString: string): string {
-  if (!dateString) return "Not specified";
-
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "Flexible";
-
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year:
-        date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-    });
-  } catch (error) {
-    console.error("Error formatting date:", error);
-    return "Flexible";
-  }
 }

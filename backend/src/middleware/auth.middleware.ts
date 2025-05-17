@@ -1,182 +1,162 @@
 // backend/src/middleware/auth.middleware.ts
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
-import logger from "../utils/logger";
+import { authService } from "../services/auth.service.js";
+import logger from "../utils/logger.js";
 
 declare global {
   namespace Express {
     interface Request {
-      user?: { id: string; email?: string };
+      user?: {
+        id: string;
+        role?: string;
+        jti?: string;
+        exp?: number;
+        email?: string; // Added email as per auth.routes.ts /me
+        name?: string; // Added name as per auth.routes.ts /me
+      };
     }
   }
 }
 
-const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+const ACCESS_TOKEN_COOKIE_MAX_AGE_MS =
+  parseInt(
+    process.env.ACCESS_TOKEN_EXPIRY_MINUTES ||
+      (parseInt(process.env.ACCESS_TOKEN_EXPIRY || "900", 10) / 60).toString(),
+    10
+  ) *
+  60 *
+  1000;
+const REFRESH_TOKEN_COOKIE_MAX_AGE_MS =
+  parseInt(process.env.REFRESH_TOKEN_EXPIRY_DAYS || "7", 10) *
+  24 *
+  60 *
+  60 *
+  1000;
 
-// **IMPORTANT**: After a successful sign-in (user appears in DB),
-// inspect your browser's cookies for http://localhost:3000 (frontend domain).
-// Find the exact name NextAuth is using for its session cookie.
-// For NextAuth.js v5 (@auth/core), it's usually 'authjs.session-token'.
-// Update EXACT_NEXTAUTH_SESSION_COOKIE_NAME if it's different.
-const EXACT_NEXTAUTH_SESSION_COOKIE_NAME = "authjs.session-token";
-
-// Fallback list, in case the primary name isn't found or for different environments/setups.
-const FALLBACK_NEXTAUTH_COOKIE_NAMES = [
-  "__Secure-authjs.session-token", // If served over HTTPS with Secure attribute
-  "__Host-authjs.session-token", // If HTTPS + other strict conditions
-  "next-auth.session-token", // Older NextAuth v4 name
-  "__Secure-next-auth.session-token", // Older v4 name with Secure attribute
-];
-
-export const authenticateToken = (
+export const authenticateTokenMiddleware = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
-  logger.error(
-    "!!!!!!!!!!!!!!!!!!!!!!!! AUTH MIDDLEWARE HAS BEEN HIT !!!!!!!!!!!!!!!!!!!!!!!!"
-  );
-  let token: string | undefined = undefined;
+  const path = req.path;
+  logger.debug(`[AuthMiddleware] Attempting authentication for path: ${path}`);
+  let accessToken = req.cookies.accessToken;
+  const isProduction = process.env.NODE_ENV === "production";
 
-  // Log all cookies received by the backend for this request
-  logger.debug(
-    `[AUTH MIDDLEWARE] Path: ${req.path}, All Request Cookies:`,
-    JSON.stringify(req.cookies, null, 2)
-  );
-
-  if (req.cookies) {
-    // 1. Try the exact, most likely current NextAuth.js v5 cookie name
-    if (req.cookies[EXACT_NEXTAUTH_SESSION_COOKIE_NAME]) {
-      token = req.cookies[EXACT_NEXTAUTH_SESSION_COOKIE_NAME];
-      if (typeof token === "string" && token.trim() !== "") {
-        logger.info(
-          `[AUTH MIDDLEWARE] Token found with exact name: '${EXACT_NEXTAUTH_SESSION_COOKIE_NAME}'. Value (start): ${token.substring(
-            0,
-            30
-          )}...`
-        );
-      } else {
-        logger.warn(
-          `[AUTH MIDDLEWARE] Cookie '${EXACT_NEXTAUTH_SESSION_COOKIE_NAME}' found but is empty or not a string. Value:`,
-          token
-        );
-        token = undefined; // Treat as not found
-      }
-    }
-
-    // 2. If not found with the exact name, iterate through fallbacks
-    if (!token) {
-      logger.info(
-        `[AUTH MIDDLEWARE] Exact cookie '${EXACT_NEXTAUTH_SESSION_COOKIE_NAME}' not found or invalid. Checking fallbacks.`
+  if (!accessToken) {
+    logger.info(
+      `[AuthMiddleware] No access token found in cookies for path: ${path}. Checking for refresh token.`
+    );
+    const clientRefreshToken = req.cookies.refreshToken;
+    if (clientRefreshToken) {
+      logger.debug(
+        `[AuthMiddleware] Refresh token found. Attempting to refresh access token for path: ${path}.`
       );
-      for (const cookieName of FALLBACK_NEXTAUTH_COOKIE_NAMES) {
-        if (req.cookies[cookieName]) {
-          const fallbackToken = req.cookies[cookieName];
-          if (
-            typeof fallbackToken === "string" &&
-            fallbackToken.trim() !== ""
-          ) {
-            token = fallbackToken;
-            logger.info(
-              `[AUTH MIDDLEWARE] Token found with fallback name: '${cookieName}'. Value (start): ${token.substring(
-                0,
-                30
-              )}...`
-            );
-            break; // Found a token, stop searching
-          } else {
-            logger.warn(
-              `[AUTH MIDDLEWARE] Fallback cookie '${cookieName}' found but is empty or not a string. Value:`,
-              fallbackToken
-            );
-          }
-        }
-      }
-    }
-  } else {
-    logger.warn(
-      "[AUTH MIDDLEWARE] req.cookies object is undefined. Is cookie-parser middleware missing or not running before this?"
-    );
-  }
-
-  // 3. Fallback to Authorization header (optional, useful for non-browser clients)
-  if (!token) {
-    const authHeader = req.headers["authorization"];
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const bearerToken = authHeader.split(" ")[1];
-      if (typeof bearerToken === "string" && bearerToken.trim() !== "") {
-        token = bearerToken;
+      try {
+        const newTokens = await authService.refreshAccessToken(
+          clientRefreshToken
+        );
         logger.info(
-          `[AUTH MIDDLEWARE] Token found in Authorization header. Value (start): ${token.substring(
-            0,
-            30
-          )}...`
+          `[AuthMiddleware] Access token refreshed successfully for path: ${path}.`
         );
-      } else {
+
+        res.cookie("accessToken", newTokens.accessToken, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax", // Corrected to lowercase "none"
+          maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE_MS,
+          path: "/",
+        });
+        res.cookie("refreshToken", newTokens.refreshToken, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax", // Corrected to lowercase "none"
+          maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
+          path: "/", // <<<< CHANGED TO "/"
+        });
+        logger.debug(
+          `[AuthMiddleware] New token cookies set after refresh. RefreshToken Path: /, SameSite: ${
+            isProduction ? "none" : "lax"
+          }, Secure: ${isProduction}`
+        );
+        accessToken = newTokens.accessToken; // Use the new access token for the current request
+      } catch (refreshError: any) {
         logger.warn(
-          "[AUTH MIDDLEWARE] Authorization header found but token is empty or not a string."
+          `[AuthMiddleware] Token refresh failed for path: ${path}. Error: ${refreshError.message}`
         );
+        // Clear potentially invalid cookies
+        res.clearCookie("accessToken", { path: "/" });
+        res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
+        logger.debug(
+          `[AuthMiddleware] Cookies cleared due to refresh failure for path: ${path}.`
+        );
+        return res.status(401).json({
+          message: "Session expired or invalid. Please log in again.",
+        });
       }
+    } else {
+      logger.info(
+        `[AuthMiddleware] No access token and no refresh token for path: ${path}. Unauthorized.`
+      );
+      return res
+        .status(401)
+        .json({ message: "Authentication required: No token provided." });
     }
-  }
-
-  if (!token) {
-    logger.warn(
-      "[AUTH MIDDLEWARE] Authentication token ultimately not found in cookies or Authorization header."
-    );
-    return res.status(401).json({ error: "Authentication token required" });
-  }
-
-  if (!NEXTAUTH_SECRET) {
-    logger.error(
-      "[AUTH MIDDLEWARE] NEXTAUTH_SECRET is not configured on the server."
-    );
-    return res
-      .status(500)
-      .json({ error: "Server configuration error: Auth secret missing" });
   }
 
   try {
-    logger.debug(
-      `[AUTH MIDDLEWARE] Attempting to verify token (start): ${token.substring(
-        0,
-        30
-      )}...`
-    );
-    const decoded = jwt.verify(token, NEXTAUTH_SECRET) as jwt.JwtPayload;
-
-    if (!decoded || !decoded.sub) {
-      logger.warn(
-        "[AUTH MIDDLEWARE] Token successfully verified but does not contain user CUID (sub)",
-        { decoded_payload: decoded }
+    const payload = await authService.verifyToken(accessToken);
+    if (payload && payload.userId && payload.jti && payload.exp) {
+      if (await authService.isTokenBlacklisted(payload.jti)) {
+        logger.warn(
+          `[AuthMiddleware] Access token JTI ${payload.jti} is blacklisted for user ${payload.userId}. Path: ${path}.`
+        );
+        res.clearCookie("accessToken", { path: "/" });
+        res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
+        return res
+          .status(401)
+          .json({ message: "Token revoked. Please log in again." });
+      }
+      // Populate req.user with all necessary fields from the token payload
+      req.user = {
+        id: payload.userId,
+        role: payload.role,
+        jti: payload.jti,
+        exp: payload.exp,
+        email: payload.email || undefined,
+        name: payload.name || undefined,
+      };
+      logger.info(
+        `[AuthMiddleware] User ${payload.userId} authenticated successfully for path: ${path}.`
       );
+      next();
+    } else {
+      logger.warn(
+        `[AuthMiddleware] Token verification returned null or incomplete payload (missing userId, jti, or exp) for path: ${path}. Token: ${accessToken.substring(
+          0,
+          20
+        )}...`
+      );
+      // Clear potentially invalid cookies if token is bad but not expired/blacklisted yet
+      res.clearCookie("accessToken", { path: "/" });
+      // Don't clear refreshToken here unless sure it's also compromised, to allow refresh attempt on next try.
+      // However, if accessToken is invalid, refresh might be the only way.
+      // If this path is hit often, investigate token generation or why verifyToken fails.
       return res
-        .status(403)
-        .json({ error: "Token malformed (missing user identifier)" });
+        .status(401)
+        .json({ message: "Forbidden: Invalid token payload content." });
     }
-
-    req.user = { id: decoded.sub, email: decoded.email as string | undefined };
-    logger.info(
-      `[AUTH MIDDLEWARE] User authenticated: ${req.user.id} (Email: ${
-        req.user.email || "N/A"
-      })`
+  } catch (error: any) {
+    logger.error(
+      `[AuthMiddleware] Unexpected error during token verification for path: ${path}. Error: ${
+        error.message
+      }. Token: ${accessToken.substring(0, 20)}...`
     );
-    next();
-  } catch (err: any) {
-    // Log the actual token that caused the error for deeper inspection
-    logger.warn(
-      `[AUTH MIDDLEWARE] Token verification error. Offending token (start): ${token.substring(
-        0,
-        30
-      )}... Error Type: ${err.name}, Message: ${err.message}`
-    );
-    if (err.name === "JsonWebTokenError") {
-      // This covers 'jwt malformed', 'invalid signature', etc.
-      return res.status(403).json({ error: `Token error: ${err.message}` });
-    } else if (err.name === "TokenExpiredError") {
-      return res.status(403).json({ error: "Token expired" });
-    }
-    // Catch-all for other verification errors
-    return res.status(403).json({ error: "Invalid token" });
+    // Clear cookies if token is malformed or causes verification error
+    res.clearCookie("accessToken", { path: "/" });
+    res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
+    return res
+      .status(401)
+      .json({ message: "Forbidden: Invalid or malformed token." });
   }
 };

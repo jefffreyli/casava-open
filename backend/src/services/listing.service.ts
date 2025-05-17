@@ -10,10 +10,10 @@
  * - updateListing: Update existing listing
  * - deleteListing: Remove listing
  */
-import { prisma } from "../utils/prisma";
-import { StandardizedListing } from "../types/listing.types";
-import logger from "../utils/logger";
-import { ListingSource } from "../types/listing.types";
+import { prisma } from "../utils/prisma.js";
+import { StandardizedListing } from "../types/listing.types.js";
+import logger from "../utils/logger.js";
+import { ListingSource } from "../types/listing.types.js";
 
 export const listingService = {
   /**

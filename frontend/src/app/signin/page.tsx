@@ -1,111 +1,135 @@
+// frontend/src/app/signin/page.tsx
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { signIn, SignInResponse } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Toaster } from "@/components/ui/sonner";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import Image from "next/image";
+import Link from "next/link";
+import logger from "@/utils/logger";
 
-export default function SignIn() {
+export default function SignInPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   async function handleSignIn(provider: string) {
     setIsLoading(true);
-
+    logger.info(`[SignInPage] Attempting sign-in with provider: ${provider}`);
     try {
-      await signIn(provider, { callbackUrl: "/explore" });
+      const callbackUrl = searchParams.get("callbackUrl") || "/explore";
+      const errorParam = searchParams.get("error");
 
-      console.log("Sign-in initiated");
-    } catch (error) {
-      console.error("Sign-in error:", error);
-      toast("Something went wrong. Please try again.");
-    } finally {
+      if (errorParam) {
+        logger.warn(
+          `[SignInPage] Previous sign-in error detected: ${errorParam}. Redirecting to /explore after attempt.`
+        );
+        toast.error(
+          `Sign-in failed previously: ${errorParam}. Please try again.`
+        );
+      }
+
+      // Using redirect: true simplifies the client-side logic, NextAuth handles the flow.
+      // The backend communication happens within NextAuth's server-side callbacks.
+      const result = (await signIn(provider, {
+        callbackUrl: callbackUrl,
+        redirect: false,
+      })) as SignInResponse;
+
+      // If signIn is called with redirect: false, you need to handle the result here.
+      // If signIn is called with redirect: true (or default), this part might not be reached if successful.
+      if (result?.error) {
+        logger.error(
+          `[SignInPage] NextAuth signIn returned an error for provider ${provider}:`,
+          result.error
+        );
+        toast.error(result.error || "Sign-in failed. Please try again.");
+        setIsLoading(false);
+      } else if (result?.ok && result.url) {
+        // This block is relevant if redirect: false
+        logger.info(
+          `[SignInPage] Sign-in with ${provider} successful (redirect:false), navigating to ${result.url}`
+        );
+        router.push(result.url);
+      } else if (!result?.ok && !result?.error) {
+        // This case implies redirect: true might have happened or flow is ongoing.
+        // If signIn doesn't throw and doesn't error, but isn't "ok", it could be mid-redirect.
+        // Usually, you wouldn't need this if redirect: true.
+        logger.info(
+          `[SignInPage] signIn call for ${provider} completed without explicit error or ok (likely redirecting). Result:`,
+          result
+        );
+      }
+      // For OAuth, often signIn itself handles the redirect, so setIsLoading(false) might only be hit on error if redirect:true
+      // If redirect:false, then setIsLoading(false) is appropriate after handling result.
+    } catch (error: any) {
+      logger.error(`[SignInPage] Exception during sign-in with ${provider}:`, {
+        message: error.message,
+        stack: error.stack,
+      });
+      toast.error("An unexpected error occurred. Please try again.");
       setIsLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-primary/5 to-secondary/5">
-      <Toaster />
-      <Card className="w-full max-w-md mx-4 p-8 shadow-xl border-primary/20">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-red-50 to-pink-50 p-4">
+      <Toaster richColors />
+      <Card className="w-full max-w-md p-6 sm:p-8 shadow-xl border-orange-200/50 bg-white/80 backdrop-blur-md">
         <CardContent className="space-y-6">
-          <div className="flex justify-center">
-            <div className="p-4 rounded-2xl bg-primary/10">
-              <LogIn className="w-8 h-8 text-primary" />
+          <div className="flex justify-center mb-2">
+            <div className="p-3 rounded-full bg-primary/10">
+              <LogIn className="w-7 h-7 text-primary" />
             </div>
           </div>
-
-          <div className="space-y-2 text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-primary">
-              Welcome back
+          <div className="space-y-1 text-center">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+              Welcome Back!
             </h1>
-            <p className="text-muted-foreground">
-              Sign in to continue your journey with Casava
+            <p className="text-gray-500 text-sm sm:text-base">
+              Sign in with Google to access your Casava account.
             </p>
           </div>
-
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Button
               variant="outline"
-              className="w-full h-11 bg-white hover:bg-primary/5 border-primary/30"
+              className="w-full h-11 text-sm sm:text-base bg-white hover:bg-gray-50 border-gray-300 hover:border-gray-400 transition-all"
               onClick={() => handleSignIn("google")}
               disabled={isLoading}
+              aria-busy={isLoading}
             >
-              <Image
-                src="https://www.google.com/favicon.ico"
-                alt="Google"
-                width={20}
-                height={20}
-                className="mr-2"
-              />
-              Sign in with Google
-            </Button>
-
-            <Button
-              variant="outline"
-              className="w-full h-11 bg-white hover:bg-primary/5 border-primary/30"
-              onClick={() => handleSignIn("facebook")}
-              disabled={isLoading}
-            >
-              <svg
-                className="w-5 h-5 mr-2"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-              </svg>
-              Sign in with Facebook
+              {isLoading ? (
+                <span className="animate-pulse">Signing in...</span>
+              ) : (
+                <>
+                  <Image
+                    src="/google-logo.svg"
+                    alt="Google"
+                    width={20}
+                    height={20}
+                    className="mr-2.5"
+                  />
+                  Sign in with Google
+                </>
+              )}
             </Button>
           </div>
-
-          <p className="text-center text-sm text-muted-foreground">
-            By signing in, you agree to our{" "}
-            <a href="/terms" className="text-primary hover:underline">
+          <p className="text-center text-xs text-gray-400 pt-2">
+            By signing in, you agree to Casava&apos;s
+            <br />
+            <Link href="/terms" className="underline hover:text-primary">
               Terms of Service
-            </a>{" "}
-            and{" "}
-            <a href="/privacy" className="text-primary hover:underline">
+            </Link>{" "}
+            &{" "}
+            <Link href="/privacy" className="underline hover:text-primary">
               Privacy Policy
-            </a>
+            </Link>
+            .
           </p>
-
-          <div className="flex items-center justify-center gap-2 text-sm">
-            <span className="text-muted-foreground">
-              Don&apos;t have an account?
-            </span>
-            <Button
-              variant="link"
-              className="h-auto p-0 text-primary hover:no-underline"
-              onClick={() => router.push("/signup")}
-            >
-              Sign up
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>

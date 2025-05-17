@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { scraperController } from "../controllers/scraper.controller";
+import { scraperController } from "../controllers/scraper.controller.js";
 
 const router = Router();
 

@@ -9,9 +9,9 @@
  * - Environment-specific error detail inclusion
  * - Error logging
  */
-import { Request, Response, NextFunction } from 'express';
-import logger from '../utils/logger';
-import { AppError } from '../types/error.types';
+import { Request, Response, NextFunction } from "express";
+import logger from "../utils/logger.js";
+import { AppError } from "../types/error.types.js";
 
 export const errorMiddleware = (
   error: Error | AppError,
@@ -19,26 +19,26 @@ export const errorMiddleware = (
   res: Response,
   next: NextFunction
 ) => {
-  const isDevelopment = process.env.NODE_ENV !== 'production';
-  
+  const isDevelopment = process.env.NODE_ENV !== "production";
+
   // Default error values
   const status = (error as AppError).status || 500;
-  const message = error.message || 'Something went wrong';
-  
+  const message = error.message || "Something went wrong";
+
   // Log error for server-side debugging
   if (status >= 500) {
-    logger.error(`[${status}] ${error.message}`, { 
+    logger.error(`[${status}] ${error.message}`, {
       stack: error.stack,
       path: req.path,
       method: req.method,
     });
   } else {
-    logger.warn(`[${status}] ${error.message}`, { 
+    logger.warn(`[${status}] ${error.message}`, {
       path: req.path,
       method: req.method,
     });
   }
-  
+
   // Send response to client
   res.status(status).json({
     error: {

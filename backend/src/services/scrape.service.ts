@@ -9,11 +9,8 @@
  */
 
 import dotenv from "dotenv";
-import { scrapeFacebookWithApify } from "./scraping/facebook/apifyScraper";
-import puppeteer from "puppeteer";
-// Using crypto module for generating UUIDs instead of external dependency
-import { randomUUID } from "crypto";
-import logger from "../utils/logger";
+import { scrapeFacebookWithApify } from "./scraping/facebook/apifyScraper.js";
+import logger from "../utils/logger.js";
 
 dotenv.config();
 const APIFY_API_TOKEN = process.env.APIFY_API_TOKEN || "";

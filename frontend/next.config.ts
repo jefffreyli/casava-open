@@ -1,3 +1,4 @@
+// frontend/next.config.ts
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -56,6 +57,18 @@ const nextConfig: NextConfig = {
     ],
     unoptimized: true,
     domains: ["fbcdn.net", "facebook.com", "fna.fbcdn.net", "fbcdn.com"],
+  },
+  // Add the rewrites function for proxying in development
+  async rewrites() {
+    if (process.env.NODE_ENV === "development") {
+      return [
+        {
+          source: "/api/backend/:path*",
+          destination: "http://localhost:3001/api/:path*",
+        },
+      ];
+    }
+    return [];
   },
 };
 

@@ -11,10 +11,10 @@
  * - Service layer delegation
  */
 import { Request, Response, RequestHandler } from "express";
-import { listingService } from "../services/listing.service";
-import { NotFoundError } from "../types/error.types";
-import { StandardizedListing } from "../types/listing.types";
-import logger from "../utils/logger";
+import { listingService } from "../services/listing.service.js";
+import { NotFoundError } from "../types/error.types.js";
+import { StandardizedListing } from "../types/listing.types.js";
+import logger from "../utils/logger.js";
 import crypto from "crypto";
 
 export const listingController = {

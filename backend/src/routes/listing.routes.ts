@@ -11,7 +11,7 @@
  * - DELETE /listings/:id: Delete listing
  */
 import express from "express";
-import { listingController } from "../controllers/listing.controller";
+import { listingController } from "../controllers/listing.controller.js";
 
 const router = express.Router();
 

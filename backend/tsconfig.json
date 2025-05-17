@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "target": "es2022", // JavaScript version to target
-    "module": "commonjs", // CommonJS module format (for Node.js)
+    "target": "ES2022", // JavaScript version to target
+    "module": "NodeNext", // NodeNext module format (for Node.js)
     
     "outDir": "./dist", // Specify output directory for compiled JavaScript files
     "rootDir": "./src", // Specify where the source TypeScript files are located
@@ -18,7 +18,7 @@
     "removeComments": true, // Remove comments from emitted files
 
     // Module resolution options
-    "moduleResolution": "node", // Use Node.js module resolution
+    "moduleResolution": "NodeNext", // Use NodeNext module resolution
   },
 
   "include": [

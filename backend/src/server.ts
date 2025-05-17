@@ -10,9 +10,9 @@
  * - Handle process signals and uncaught exceptions
  */
 import dotenv from "dotenv";
-import app from "./app";
-import logger from "./utils/logger";
-import "./cron";
+import app from "./app.js";
+import logger from "./utils/logger.js";
+import "./cron/index.js";
 
 // Load environment variables
 dotenv.config();

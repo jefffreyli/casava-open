@@ -16,22 +16,22 @@ export function ListingTabView({
   isLoading,
   onRefresh,
 }: ListingTabViewProps) {
+  // 1. All hooks at the top level
   const [activeTab, setActiveTab] = React.useState<ListingIntent | "ALL">(
     "ALL"
   );
+  const { filterValues } = useSearchAndFilter();
 
-  // Filter listings based on the active tab
+  // 2. All useMemo hooks next
   const filteredListings = React.useMemo(() => {
-    // get the filters user has applied
-    const filters = useSearchAndFilter();
-
     if (activeTab === "ALL") {
       return listings;
     }
-    return listings.filter((listing) => {
-      listing.feedId === filters.filterValues.feedId && listing.intent === activeTab;
-    });
-  }, [listings, activeTab]);
+    return listings.filter(
+      (listing) =>
+        listing.feedId === filterValues.feedId && listing.intent === activeTab
+    );
+  }, [listings, activeTab, filterValues.feedId]);
 
   const offeringCount = React.useMemo(
     () =>
@@ -47,6 +47,11 @@ export function ListingTabView({
     [listings]
   );
 
+  // 3. Event handlers
+  const handleTabChange = React.useCallback((tab: ListingIntent | "ALL") => {
+    setActiveTab(tab);
+  }, []);
+
   return (
     <div className="space-y-4">
       {/* Tabs */}
@@ -57,7 +62,8 @@ export function ListingTabView({
               ? "bg-gray-100 text-primary border-b-2 border-primary"
               : "bg-white text-gray-600 hover:bg-gray-50"
           }`}
-          onClick={() => setActiveTab("ALL")}
+          onClick={() => handleTabChange("ALL")}
+          aria-label="View all listings"
         >
           All Listings
           <span className="ml-2 bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full text-xs">
@@ -71,7 +77,8 @@ export function ListingTabView({
               ? "bg-gray-100 text-primary border-b-2 border-primary"
               : "bg-white text-gray-600 hover:bg-gray-50"
           }`}
-          onClick={() => setActiveTab(ListingIntent.OFFERING)}
+          onClick={() => handleTabChange(ListingIntent.OFFERING)}
+          aria-label="View housing offerings"
         >
           Offerings
           <span className="ml-2 bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full text-xs">
@@ -85,7 +92,8 @@ export function ListingTabView({
               ? "bg-gray-100 text-primary border-b-2 border-primary"
               : "bg-white text-gray-600 hover:bg-gray-50"
           }`}
-          onClick={() => setActiveTab(ListingIntent.LOOKING)}
+          onClick={() => handleTabChange(ListingIntent.LOOKING)}
+          aria-label="View housing seekers"
         >
           Seekers
           <span className="ml-2 bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full text-xs">
@@ -101,9 +109,9 @@ export function ListingTabView({
             Housing Seekers
           </h3>
           <p className="text-blue-700">
-            This tab shows people who are looking for housing. They&apos;`ve
+            This tab shows people who are looking for housing. They&apos;ve
             posted with specific needs, preferences, and budgets. If you have a
-            place that matches what they&apos;`re looking for, you can reach out
+            place that matches what they&apos;re looking for, you can reach out
             to them directly.
           </p>
         </div>

@@ -1,153 +1,154 @@
+// frontend/src/app/signup/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { signIn, useSession, SignInResponse } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Toaster } from "@/components/ui/sonner";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import Image from "next/image";
+import Link from "next/link";
+import logger from "@/utils/logger";
 
-export default function SignUp() {
+export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const searchParams = useSearchParams();
 
+  // If user is already authenticated, redirect them, e.g., to explore page
   useEffect(() => {
-    if (session?.user && !isLoading) {
-      const createUserInDatabase = async () => {
-        try {
-          console.log(
-            "Session available, creating user in database:",
-            session.user
-          );
-
-          const addNewUserResponse = await fetch(
-            "http://localhost:3001/api/user/addNewUser",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                email: session.user?.email,
-                name: session.user?.name,
-              }),
-            }
-          );
-
-          const data = await addNewUserResponse.json();
-          console.log("API response:", data);
-
-          if (!addNewUserResponse.ok) {
-            console.error("Failed to create user:", data.error);
-          } else {
-            console.log("User created successfully");
-            router.push("/explore");
-          }
-        } catch (error) {
-          console.error("Error creating user:", error);
-          toast.error("Something went wrong. Please try again.");
-        }
-      };
-
-      createUserInDatabase();
+    if (status === "authenticated") {
+      logger.info(
+        "[SignUpPage] User already authenticated, redirecting to /explore."
+      );
+      router.replace("/explore");
     }
-  }, [session, router, isLoading]);
+  }, [status, router]);
 
   async function handleSignUp(provider: string) {
     setIsLoading(true);
-
+    logger.info(
+      `[SignUpPage] Attempting sign-up/sign-in with provider: ${provider}`
+    );
     try {
-      await signIn(provider, {
-        callbackUrl: window.location.origin + "/signup",
-        redirect: true,
+      const callbackUrl = searchParams.get("callbackUrl") || "/explore";
+      const error = searchParams.get("error");
+
+      if (error) {
+        logger.warn(
+          `[SignUpPage] Previous sign-in/up error detected: ${error}. Will redirect to /explore after current attempt.`
+        );
+        toast.error(
+          `Authentication failed previously: ${error}. Please try again.`
+        );
+      }
+
+      // For Google, signIn handles both sign-up and sign-in.
+      // NextAuth and PrismaAdapter will create user if not exists.
+      const result: SignInResponse = await signIn(provider, {
+        callbackUrl: callbackUrl,
+        redirect: false,
       });
-    } catch (error) {
-      console.error("Sign-up error:", error);
-      toast.error("Authentication failed. Please try again.");
+
+      if (result?.error) {
+        logger.error(
+          `[SignUpPage] NextAuth signIn returned an error for provider ${provider}:`,
+          result.error
+        );
+        toast.error(result.error || "Sign-up failed. Please try again.");
+        setIsLoading(false);
+      } else if (result?.ok) {
+        logger.info(
+          `[SignUpPage] Sign-up/sign-in with ${provider} successful, redirecting to ${
+            result.url || callbackUrl
+          }`
+        );
+        router.push(result.url || callbackUrl);
+      } else {
+        logger.info(
+          `[SignUpPage] signIn call for ${provider} completed. Result:`,
+          result
+        );
+        setIsLoading(false);
+      }
+    } catch (error: any) {
+      logger.error(`[SignUpPage] Exception during sign-up with ${provider}:`, {
+        message: error.message,
+        stack: error.stack,
+      });
+      toast.error(
+        "An unexpected error occurred during sign-up. Please try again."
+      );
       setIsLoading(false);
     }
+    // setIsLoading(false); // Keep loading as NextAuth will redirect
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-secondary/5 to-primary/5">
-      <Toaster />
-      <Card className="w-full max-w-md mx-4 p-8 shadow-xl border-secondary/20">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-red-50 to-pink-50 p-4">
+      <Toaster richColors />
+      <Card className="w-full max-w-md p-6 sm:p-8 shadow-xl border-orange-200/50 bg-white/80 backdrop-blur-md">
         <CardContent className="space-y-6">
-          <div className="flex justify-center">
-            <div className="p-4 rounded-2xl bg-secondary/10">
-              <UserPlus className="w-8 h-8 text-secondary" />
+          <div className="flex justify-center mb-2">
+            <div className="p-3 rounded-full bg-primary/10">
+              <UserPlus className="w-7 h-7 text-primary" />
             </div>
           </div>
-
-          <div className="space-y-2 text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-secondary">
-              Create an account
+          <div className="space-y-1 text-center">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+              Create your Account
             </h1>
-            <p className="text-muted-foreground">
-              Sign up to continue your journey with Casava
+            <p className="text-gray-500 text-sm sm:text-base">
+              Join Casava using your Google account.
             </p>
           </div>
-
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Button
               variant="outline"
-              className="w-full h-11 bg-white hover:bg-secondary/5 border-secondary/30"
+              className="w-full h-11 text-sm sm:text-base bg-white hover:bg-gray-50 border-gray-300 hover:border-gray-400 transition-all"
               onClick={() => handleSignUp("google")}
-              disabled={isLoading}
+              disabled={isLoading || status === "authenticated"}
+              aria-busy={isLoading}
             >
-              <Image
-                src="/logo.png"
-                alt="Google"
-                width={20}
-                height={20}
-                className="mr-2"
-              />
-              Sign up with Google
-            </Button>
-
-            <Button
-              variant="outline"
-              className="w-full h-11 bg-white hover:bg-secondary/5 border-secondary/30"
-              onClick={() => handleSignUp("facebook")}
-              disabled={isLoading}
-            >
-              <svg
-                className="w-5 h-5 mr-2"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-              </svg>
-              Sign up with Facebook
+              {isLoading ? (
+                <span className="animate-pulse">Processing...</span>
+              ) : (
+                <>
+                  <Image
+                    src="/google-logo.svg" // Make sure you have this in your /public folder
+                    alt="Google"
+                    width={20}
+                    height={20}
+                    className="mr-2.5"
+                  />
+                  Sign up with Google
+                </>
+              )}
             </Button>
           </div>
-
-          <p className="text-center text-sm text-muted-foreground">
-            By signing up, you agree to our{" "}
-            <a href="/terms" className="text-secondary hover:underline">
+          <p className="text-center text-xs text-gray-400 pt-2">
+            By signing up, you agree to Casava&apos;s
+            <br />
+            <Link href="/terms" className="underline hover:text-primary">
               Terms of Service
-            </a>{" "}
-            and{" "}
-            <a href="/privacy" className="text-secondary hover:underline">
+            </Link>{" "}
+            &{" "}
+            <Link href="/privacy" className="underline hover:text-primary">
               Privacy Policy
-            </a>
+            </Link>
+            .
           </p>
-
-          <div className="flex items-center justify-center gap-2 text-sm">
-            <span className="text-muted-foreground">
-              Already have an account?
-            </span>
-            <Button
-              variant="link"
-              className="h-auto p-0 text-secondary hover:no-underline"
-              onClick={() => router.push("/signin")}
+          <div className="text-center text-sm text-gray-500">
+            Already have an account?{" "}
+            <Link
+              href="/signin"
+              className="font-medium text-primary hover:underline"
             >
-              Sign in
-            </Button>
+              Sign In
+            </Link>
           </div>
         </CardContent>
       </Card>

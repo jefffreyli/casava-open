@@ -1,13 +1,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
-import { Listing } from "@/types";
+import { Listing } from "@/types/listing";
 import { Button } from "@/components/ui/button";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Heart,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Heart } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
@@ -27,71 +22,19 @@ export function ListingModal({
   onFavoriteToggle,
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [images, setImages] = useState<string[]>([]);
-
-  // Extract images from listing data
-  React.useEffect(() => {
-    const extractImages = () => {
-      const extractedImages: string[] = [];
-      const seenUrls = new Set<string>();
-
-      const addUniqueImage = (url: string) => {
-        const standardUrl = url.startsWith("http") ? url : `https://${url}`;
-        const urlPath = standardUrl.split("?")[0];
-        if (!seenUrls.has(urlPath)) {
-          seenUrls.add(urlPath);
-          extractedImages.push(standardUrl);
-        }
-      };
-
-      if (Array.isArray(listing.image_url)) {
-        listing.image_url.forEach((url) => {
-          if (typeof url === "string" && url.trim()) {
-            addUniqueImage(url);
-          }
-        });
-      } else if (
-        typeof listing.image_url === "string" &&
-        listing.image_url.trim()
-      ) {
-        addUniqueImage(listing.image_url);
-      }
-
-      if (listing.attachments && Array.isArray(listing.attachments)) {
-        listing.attachments.forEach((attachment) => {
-          if (attachment) {
-            if (attachment.photo_image?.uri) {
-              addUniqueImage(attachment.photo_image.uri);
-            } else if (attachment.image?.uri) {
-              addUniqueImage(attachment.image.uri);
-            } else if (
-              typeof attachment.thumbnail === "string" &&
-              attachment.thumbnail.trim()
-            ) {
-              addUniqueImage(attachment.thumbnail);
-            }
-          }
-        });
-      }
-
-      return extractedImages;
-    };
-
-    setImages(extractImages());
-  }, [listing]);
 
   const nextImage = () => {
-    if (images.length > 1) {
+    if (listing.images.length > 1) {
       setCurrentImageIndex((prevIndex) =>
-        prevIndex === images.length - 1 ? 0 : prevIndex + 1
+        prevIndex === listing.images.length - 1 ? 0 : prevIndex + 1
       );
     }
   };
 
   const prevImage = () => {
-    if (images.length > 1) {
+    if (listing.images.length > 1) {
       setCurrentImageIndex((prevIndex) =>
-        prevIndex === 0 ? images.length - 1 : prevIndex - 1
+        prevIndex === 0 ? listing.images.length - 1 : prevIndex - 1
       );
     }
   };
@@ -109,12 +52,10 @@ export function ListingModal({
           <div className="w-[40%] h-full bg-gray-100 overflow-hidden">
             {/* Main large image */}
             <div className="relative w-full pt-[75%]">
-              
-
-              {images.length > 0 ? (
+              {listing.images.length > 0 ? (
                 <Image
-                  src={images[currentImageIndex]}
-                  alt={listing.property_type || "Property listing"}
+                  src={listing.images[currentImageIndex]}
+                  alt={listing.title || "Property listing"}
                   fill
                   className="object-cover"
                   priority
@@ -132,7 +73,7 @@ export function ListingModal({
               )}
 
               {/* Image navigation controls */}
-              {images.length > 1 && (
+              {listing.images.length > 1 && (
                 <>
                   <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-between px-4">
                     <Button
@@ -153,7 +94,7 @@ export function ListingModal({
                     </Button>
                   </div>
                   <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2">
-                    {images.map((_, index) => (
+                    {listing.images.map((_, index) => (
                       <button
                         key={index}
                         onClick={() => setCurrentImageIndex(index)}
@@ -170,9 +111,9 @@ export function ListingModal({
             </div>
 
             {/* Thumbnail grid */}
-            {images.length > 1 && (
+            {listing.images.length > 1 && (
               <div className="grid grid-cols-3 gap-2 p-4">
-                {images.map((image, index) => (
+                {listing.images.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
@@ -198,9 +139,12 @@ export function ListingModal({
             <div className="flex justify-between items-start mb-8">
               <div className="max-w-[80%]">
                 <h2 className="text-3xl font-bold text-gray-900 mb-2">
-                  {listing.title || listing.property_type}
+                  {listing.title}
                 </h2>
-                <p className="text-lg text-gray-500">{listing.location}</p>
+                <p className="text-lg text-gray-500">
+                  {listing.address.street}, {listing.address.city},{" "}
+                  {listing.address.state}
+                </p>
               </div>
 
               {/* Favorite heart icon */}
@@ -227,14 +171,7 @@ export function ListingModal({
                     Price
                   </h3>
                   <p className="text-2xl font-bold text-primary">
-                    {typeof listing.price === "number"
-                      ? `$${listing.price.toLocaleString()}`
-                      : listing.price}
-                    {listing.price_negotiable && (
-                      <span className="text-base text-gray-500 ml-2">
-                        (Negotiable)
-                      </span>
-                    )}
+                    ${listing.price.toLocaleString()}
                   </p>
                 </div>
                 <div>
@@ -242,129 +179,97 @@ export function ListingModal({
                     Available
                   </h3>
                   <p className="text-lg text-gray-900">
-                    {formatDate(listing.available_from)} to{" "}
-                    {formatDate(listing.available_until)}
+                    {formatDate(listing.availableFrom.toISOString())} to{" "}
+                    {formatDate(listing.availableTo.toISOString())}
                   </p>
-                </div>
-              </div>
-
-              {/* Property Details */}
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-3">
-                  Property Details
-                </h3>
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-lg font-medium text-gray-900">
-                      {listing.bedrooms}{" "}
-                      {listing.bedrooms === 1 ? "Bedroom" : "Bedrooms"}
-                    </p>
-                  </div>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-lg font-medium text-gray-900">
-                      {listing.bathrooms}{" "}
-                      {listing.bathrooms === 1 ? "Bathroom" : "Bathrooms"}
-                    </p>
-                  </div>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-lg font-medium text-gray-900">
-                      {listing.property_type}
-                    </p>
-                  </div>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-lg font-medium text-gray-900">
-                      {listing.utilities_included
-                        ? "Utilities Included"
-                        : "Utilities Not Included"}
-                    </p>
-                  </div>
                 </div>
               </div>
 
               {/* Description */}
-              {listing.description && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-3">
-                    Description
-                  </h3>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-gray-900 whitespace-pre-line text-lg">
-                      {listing.description}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Description
+                </h3>
+                <p className="text-gray-900 whitespace-pre-wrap">
+                  {listing.description}
+                </p>
+              </div>
+
+              {/* Details */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Details
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-gray-900">
+                      <span className="font-medium">Rooms:</span>{" "}
+                      {listing.rooms}
                     </p>
+                    <p className="text-gray-900">
+                      <span className="font-medium">Bathrooms:</span>{" "}
+                      {listing.bathrooms}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-gray-900">
+                      <span className="font-medium">Parking:</span>{" "}
+                      {listing.parking ? "Available" : "Not available"}
+                    </p>
+                    {listing.genderPreference && (
+                      <p className="text-gray-900">
+                        <span className="font-medium">Gender Preference:</span>{" "}
+                        {listing.genderPreference}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Amenities */}
+              {listing.amenities.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 mb-2">
+                    Amenities
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {listing.amenities.map((amenity, index) => (
+                      <span
+                        key={index}
+                        className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm"
+                      >
+                        {amenity}
+                      </span>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* Additional Info */}
+              {/* Contact */}
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-3">
-                  Additional Information
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Contact
                 </h3>
-                <div className="bg-gray-50 p-4 rounded-lg space-y-3">
-                  {listing.gender_preference &&
-                    listing.gender_preference !== "Not specified" && (
-                      <p className="text-lg text-gray-900">
-                        <span className="font-medium">Gender Preference:</span>{" "}
-                        {listing.gender_preference}
-                      </p>
-                    )}
-                  {listing.parking && (
-                    <p className="text-lg text-gray-900">
-                      <span className="font-medium">Parking:</span>{" "}
-                      {listing.parking === true ? "Available" : listing.parking}
-                    </p>
-                  )}
-                  {listing.security_deposit &&
-                    listing.security_deposit !== "Not specified" && (
-                      <p className="text-lg text-gray-900">
-                        <span className="font-medium">Security Deposit:</span>{" "}
-                        {listing.security_deposit}
-                      </p>
-                    )}
+                <p className="text-gray-900">
+                  <span className="font-medium">Method:</span>{" "}
+                  {listing.contactMethod}
+                </p>
+              </div>
+
+              {/* External Link */}
+              {listing.postUrl && (
+                <div className="pt-4">
+                  <a
+                    href={listing.postUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center text-primary hover:text-primary/80"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    View Original Post
+                  </a>
                 </div>
-              </div>
-
-              {/* Contact Info */}
-              {listing.contact_info &&
-                listing.contact_info !== "Not specified" && (
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500 mb-3">
-                      Contact Information
-                    </h3>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-lg text-gray-900">
-                        {listing.contact_info}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-              {/* Posted By */}
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-3">
-                  Posted By
-                </h3>
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <p className="text-lg text-gray-900">
-                    {listing.user_name || "Anonymous"} on{" "}
-                    {formatDate(listing.post_time)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Button */}
-              <div className="pt-4">
-                <a
-                  href={listing.post_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Button className="w-full text-lg py-6">
-                    Visit Original Listing{" "}
-                    <ExternalLink className="h-5 w-5 ml-2" />
-                  </Button>
-                </a>
-              </div>
+              )}
             </div>
           </div>
         </div>

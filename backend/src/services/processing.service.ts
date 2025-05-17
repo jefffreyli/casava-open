@@ -3,8 +3,8 @@ import {
   ContactMethod,
   Address,
   ListingIntent,
-} from "../types/listing.types";
-import logger from "../utils/logger";
+} from "../types/listing.types.js";
+import logger from "../utils/logger.js";
 import { OpenAI } from "openai";
 import { z } from "zod";
 import crypto from "crypto";

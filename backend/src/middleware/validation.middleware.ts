@@ -8,8 +8,8 @@
  * - Create middleware instances for each route
  * - Attach before controller handlers
  */
-import { Request, Response, NextFunction } from 'express';
-import { ValidationError } from '../types/error.types';
+import { Request, Response, NextFunction } from "express";
+import { ValidationError } from "../types/error.types.js";
 
 // Simple validation schema interface
 export interface ValidationSchema {
@@ -17,7 +17,7 @@ export interface ValidationSchema {
 }
 
 // Validation locations: where to find data to validate
-type ValidationLocation = 'body' | 'params' | 'query';
+type ValidationLocation = "body" | "params" | "query";
 
 /**
  * Create a validation middleware using a schema
@@ -26,7 +26,7 @@ type ValidationLocation = 'body' | 'params' | 'query';
  */
 export const validateRequest = (
   schema: ValidationSchema,
-  location: ValidationLocation = 'body'
+  location: ValidationLocation = "body"
 ) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const data = req[location];
@@ -35,13 +35,13 @@ export const validateRequest = (
     if (error) {
       // Format validation errors
       const errorDetails: Record<string, string> = {};
-      
+
       error.details?.forEach((detail: any) => {
-        const path = detail.path.join('.');
+        const path = detail.path.join(".");
         errorDetails[path] = detail.message;
       });
 
-      return next(new ValidationError('Validation failed', errorDetails));
+      return next(new ValidationError("Validation failed", errorDetails));
     }
 
     // Update request data with validated and sanitized data

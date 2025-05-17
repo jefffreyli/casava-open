@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createRssFeed, getRssFeed } from "../controllers/rss.controller";
+import { createRssFeed, getRssFeed } from "../controllers/rss.controller.js";
 
 const router = Router();
 

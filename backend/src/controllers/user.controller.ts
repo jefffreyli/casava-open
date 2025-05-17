@@ -1,7 +1,7 @@
 // backend/src/controllers/user.controller.ts
 import { Request, Response } from "express"; // Ensure these are the correct Express types
 import { PrismaClient } from "@prisma/client";
-import logger from "../utils/logger";
+import logger from "../utils/logger.js";
 
 const prisma = new PrismaClient();
 

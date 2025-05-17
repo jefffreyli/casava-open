@@ -1,59 +1,55 @@
-// frontend/src/auth.ts
 import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
-import { PrismaClient } from "@prisma/client";
-import { Session } from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import type { NextAuthConfig } from "next-auth";
+import type { JWT } from "next-auth/jwt";
+import type { Session } from "next-auth";
 
-interface ExtendedUser {
-  id: string;
-  email: string;
-  name?: string | null;
-  image?: string | null;
+declare module "next-auth" {
+  interface Session {
+    accessToken?: string;
+  }
 }
 
-interface ExtendedSession extends Session {
-  user: ExtendedUser;
+declare module "next-auth/jwt" {
+  interface JWT {
+    accessToken?: string;
+  }
 }
 
-const prisma = new PrismaClient();
-
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+export const authOptions: NextAuthConfig = {
   providers: [
-    Google({
+    GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
-  session: {
-    strategy: "jwt",
-  },
+  session: { strategy: "jwt" },
   callbacks: {
-    async jwt({ token, user }) {
-      // user.id from PrismaAdapter (if user object is passed) is your DB CUID
-      // token.sub is automatically set to user.id by adapter during sign in
-      if (user?.id) {
-        // user might not always be present here after initial sign-in
-        token.sub = user.id;
+    async signIn() {
+      // Optionally, create or sync user in your backend here:
+      // await fetch("http://localhost:3001/api/auth/sync-user", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ user }),
+      // });
+      return true;
+    },
+    async jwt({ token, account, user }) {
+      if (account?.access_token) {
+        token.accessToken = account.access_token;
       }
-      if (user?.email) {
-        // user might not always be present
-        token.email = user.email;
-      }
-      // If 'user' is not available, but token.sub is (from previous session), keep it.
-      // The adapter ensures token.sub is populated correctly on sign-in.
       return token;
     },
-    async session({ session, token }): Promise<ExtendedSession> {
-      if (token.sub && session.user) {
-        (session.user as ExtendedUser).id = token.sub; // Expose CUID in session for OAuth flow
+    async session({ session, token }: { session: Session; token: JWT }) {
+      if (token?.accessToken) {
+        session.accessToken = token.accessToken;
       }
-      if (token.email && session.user) {
-        session.user.email = token.email as string;
-      }
-      return session as ExtendedSession;
+      return session;
     },
   },
-});
+};
+
+const handler = NextAuth(authOptions);
+
+export { handler as GET, handler as POST };

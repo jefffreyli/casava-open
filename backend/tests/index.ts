@@ -4,13 +4,6 @@ import {
   ListingIntent,
   ContactMethod,
 } from "@prisma/client";
-import {
-  StandardizedListing,
-  ContactMethod as TypesContactMethod,
-  ListingIntent as TypesListingIntent,
-} from "../src/types/listing.types";
-import { User } from "../src/types/user.types";
-import { RssFeed } from "../src/types/rssFeed.types";
 
 const prisma = new PrismaClient();
 
@@ -43,15 +36,15 @@ const dummyRssFeeds = [
 const dummyListings = [
   {
     id: "listing-1",
-    casava_id: "casava-1",
-    source_id: "source-1",
+    casavaId: "casava-1",
+    sourceId: "source-1",
     title: "Test Listing 1",
     description: "Test description 1",
-    address_street: "123 Test St",
-    address_city: "Test City",
-    address_state: "TS",
-    address_postalCode: 12345,
-    address_country: "Test Country",
+    addressStreet: "123 Test St",
+    addressCity: "Test City",
+    addressState: "TS",
+    addressPostalCode: 12345,
+    addressCountry: "Test Country",
     price: 1000,
     availableFrom: new Date(),
     availableTo: new Date(new Date().setMonth(new Date().getMonth() + 6)),
@@ -61,13 +54,13 @@ const dummyListings = [
     contactMethod: ContactMethod.EMAIL,
     images: ["https://example.com/image1.jpg"],
     parking: true,
-    gender_preference: "any",
-    post_time: new Date().toISOString(),
-    post_url: "https://example.com/listing1",
+    genderPreference: "any",
+    postTime: new Date().toISOString(),
+    postUrl: "https://example.com/listing1",
     source: ListingSource.craigslist,
     intent: ListingIntent.OFFERING,
     userId: dummyUsers[0].id,
-    feed_link: "https://example.com/feed1",
+    feedId: "feed-1",
   },
   // Add more test listings as needed
 ];

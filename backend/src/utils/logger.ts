@@ -1,40 +1,61 @@
-/**
- * Logging utility.
- * Configures Winston logger for consistent application logging.
- * Provides different log levels and formats based on environment.
- *
- * Features:
- * - Structured JSON logging for production
- * - Colorized console output for development
- * - Log level configuration via environment
- * - Request context inclusion
- */
-import winston from 'winston';
+// backend/src/utils/logger.ts
+import winston from "winston";
 
 const { createLogger, format, transports } = winston;
-const { combine, timestamp, printf, colorize } = format;
+const { combine, timestamp, printf, colorize, errors } = format;
 
-// Define log format based on environment
-const isDevelopment = process.env.NODE_ENV !== 'production';
+const logFormat = printf(
+  ({ level, message, timestamp: ts, stack, ...metadata }) => {
+    let msg = `${ts} ${level}: ${message}`;
+    if (stack) {
+      // For errors, the stack trace might already be part of the message or in the 'stack' property
+      msg += ` - Stack: ${stack}`;
+    }
 
-// Custom format for development logs
-const devLogFormat = printf(({ level, message, timestamp, ...meta }) => {
-  const metaString = Object.keys(meta).length ? JSON.stringify(meta, null, 2) : '';
-  return `${timestamp} ${level}: ${message} ${metaString}`;
-});
+    // Handle metadata serialization carefully
+    const metaParts: string[] = [];
+    for (const key in metadata) {
+      if (Object.prototype.hasOwnProperty.call(metadata, key)) {
+        // Avoid trying to stringify complex objects that Winston might add internally, like symbols
+        if (typeof metadata[key] !== "symbol") {
+          try {
+            metaParts.push(`${key}=${JSON.stringify(metadata[key])}`);
+          } catch (e) {
+            metaParts.push(`${key}=[Unserializable]`);
+          }
+        }
+      }
+    }
+    if (metaParts.length > 0) {
+      msg += ` { ${metaParts.join(", ")} }`;
+    }
+    return msg;
+  }
+);
 
-// Create the logger instance
 const logger = createLogger({
-  level: isDevelopment ? 'debug' : 'info',
+  level:
+    process.env.LOG_LEVEL ||
+    (process.env.NODE_ENV === "production" ? "info" : "debug"),
   format: combine(
-    timestamp(),
-    isDevelopment 
-      ? combine(colorize(), devLogFormat)
-      : format.json()
+    colorize({ all: process.env.NODE_ENV !== "production" }), // Only colorize in non-production
+    timestamp({ format: "YYYY-MM-DD HH:mm:ss.SSS" }), // Added milliseconds
+    errors({ stack: true }), // This will ensure the stack is included in the 'error' object
+    logFormat
   ),
   transports: [
-    new transports.Console()
+    new transports.Console({
+      stderrLevels: ["error"],
+      handleExceptions: true, // Winston will handle uncaught exceptions
+      handleRejections: true, // Winston will handle unhandled promise rejections
+    }),
   ],
+  exitOnError: false, // Do not exit on handled exceptions by Winston
 });
+
+logger.info("[Logger] Winston logger initialized.");
+if (process.env.NODE_ENV !== "production") {
+  logger.debug("[Logger] Debug logging is enabled.");
+}
 
 export default logger;

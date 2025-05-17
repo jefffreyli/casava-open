@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { processListingService } from "../services/processing.service";
-import logger from "../utils/logger";
+import { processListingService } from "../services/processing.service.js";
+import logger from "../utils/logger.js";
 
 /**
- * Processes the request to standardize scraped listings and 
+ * Processes the request to standardize scraped listings and
  * returns a response with the standardized listings
  * @param req - The request object
  * @param res - The response object

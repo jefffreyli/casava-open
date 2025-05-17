@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { processScrapedListings } from "../controllers/processing.controller";
+import { processScrapedListings } from "../controllers/processing.controller.js";
 
 const router = Router();
 

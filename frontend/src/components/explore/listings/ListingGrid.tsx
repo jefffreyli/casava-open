@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ListingCard } from "./ListingCard";
-import { Listing } from "@/types";
+import { Listing } from "@/types/listing";
 import {
   Select,
   SelectContent,
@@ -13,8 +13,8 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 
 interface ListingsGridProps {
   listings: Listing[];
-  isLoading?: boolean;
-  onRefresh?: () => void;
+  isLoading: boolean;
+  onRefresh: () => void;
 }
 
 export function ListingsGrid({
@@ -37,9 +37,7 @@ export function ListingsGrid({
           : 0;
       case "newest":
       default:
-        return (
-          new Date(b.postTime).getTime() - new Date(a.postTime).getTime()
-        );
+        return new Date(b.postTime).getTime() - new Date(a.postTime).getTime();
     }
   });
 
