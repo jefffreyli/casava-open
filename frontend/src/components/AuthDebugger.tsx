@@ -1,3 +1,30 @@
+/*
+  Frontend (localhost:3000)        Proxy (Next.js)          Backend (localhost:3001)
+       │                               │                            │
+       │ 1. NextAuth social login      │                            │
+       ├──────────────────────────────►│                            │
+       │                               │ 2. Call /handle-social-login
+       │                               ├───────────────────────────►│
+       │                               │                            │──┐
+       │                               │                            │  │ 3. Return tokens in JSON
+       │                               │◄───────────────────────────┤◄┘
+       │                               │                            │
+       │ 4. Store tokens in JWT        │                            │
+       │◄──────────────────────────────┤                            │
+       │                               │                            │
+       │ 5. Client-side fetch to       │                            │
+       │    /api/backend/initiate-session                           │
+       ├──────────────────────────────►│                            │
+       │                               │ 6. Forward to backend      │
+       │                               ├───────────────────────────►│
+       │                               │                            │──┐
+       │                               │                            │  │ 7. Set cookies with
+       │                               │◄───────────────────────────┤◄┘   Domain=localhost:3000
+       │ 8. Cookies stored for :3000   │                            │
+       │◄──────────────────────────────┤                            │
+
+*/
+
 "use client";
 
 import { useState } from "react";

@@ -1,50 +1,51 @@
-'use client'
-import React, { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { Header } from '@/components/layout/Header'
-import { Footer } from '@/components/layout/Footer'
-import { ListingComparison } from '@/components/ListingComparison'
-import { Button } from '@/components/ui/button'
-import { Listing } from '@/types'
-import { ArrowLeft } from 'lucide-react'
-import useListings from '@/hooks/useListings'
+"use client";
+import React, { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { ListingComparison } from "@/components/ListingComparison";
+import { Button } from "@/components/ui/button";
+import { Listing } from "@/types";
+import { ArrowLeft } from "lucide-react";
+import useListings from "@/hooks/useListings";
 
 export default function ComparisonPage() {
-  const searchParams = useSearchParams()
-  const [comparisonListings, setComparisonListings] = useState<Listing[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const { listings, fetchListings } = useListings()
+  const searchParams = useSearchParams();
+  const [comparisonListings, setComparisonListings] = useState<Listing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { listings, mutate } = useListings();
 
   useEffect(() => {
     const loadListings = async () => {
-      setIsLoading(true)
+      setIsLoading(true);
 
-      const listingIdsParam = searchParams.get('listings')
+      const listingIdsParam = searchParams.get("listings");
       if (!listingIdsParam) {
-        setIsLoading(false)
-        return
+        setIsLoading(false);
+        return;
       }
 
-      const listingIds = listingIdsParam.split(',')
-      let allListings = listings
+      const listingIds = listingIdsParam.split(",");
+      let allListings = listings;
       if (listings.length === 0) {
-        allListings = await fetchListings()
+        const result = await mutate();
+        allListings = result || [];
       }
 
-      const filtered = allListings.filter(listing =>
+      const filtered = allListings.filter((listing) =>
         listingIds.includes(listing.id)
-      )
-      setComparisonListings(filtered)
-      setIsLoading(false)
-    }
+      );
+      setComparisonListings(filtered);
+      setIsLoading(false);
+    };
 
-    loadListings()
-  }, [searchParams, listings, fetchListings])
+    loadListings();
+  }, [searchParams, listings, mutate]);
 
   const goBack = () => {
-    window.close()
-    window.location.href = '/'
-  }
+    window.close();
+    window.location.href = "/";
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -89,5 +90,5 @@ export default function ComparisonPage() {
 
       <Footer />
     </div>
-  )
+  );
 }
