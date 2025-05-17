@@ -11,6 +11,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import useFeeds, { FeedCreateData, FeedUpdateData } from "@/hooks/useFeeds"; // Import the hook
 import { useSession } from "next-auth/react"; // For checking session status
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 export default function FeedsPage() {
   const {
@@ -113,7 +114,6 @@ export default function FeedsPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-      <Header />
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           <div className="mb-6 flex justify-between items-center">
@@ -179,9 +179,7 @@ export default function FeedsPage() {
                     </p>
                   </div>
                 </div>
-                {sessionStatus === "loading" && (
-                  <div className="text-center py-6">Loading session...</div>
-                )}
+                {sessionStatus === "loading" && <LoadingScreen />}
                 {sessionStatus === "unauthenticated" && !isLoadingFeeds && (
                   <div className="text-center py-6 bg-yellow-50 border border-yellow-200 rounded-md">
                     <p className="text-yellow-700">
@@ -198,12 +196,18 @@ export default function FeedsPage() {
                 )}
               </div>
               {sessionStatus === "authenticated" && (
-                <FeedList
-                  feeds={feeds}
-                  onEdit={handleEditFeed}
-                  onDelete={handleDeleteFeed}
-                  isLoading={isLoadingFeeds || isMutating}
-                />
+                <>
+                  {isLoadingFeeds ? (
+                    <LoadingScreen />
+                  ) : (
+                    <FeedList
+                      feeds={feeds}
+                      onEdit={handleEditFeed}
+                      onDelete={handleDeleteFeed}
+                      isLoading={isMutating}
+                    />
+                  )}
+                </>
               )}
             </>
           )}

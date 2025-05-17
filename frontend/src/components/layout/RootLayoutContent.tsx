@@ -1,15 +1,19 @@
 "use client";
 
-import { SessionProvider } from "@/components/providers/SessionProvider";
+import { usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 
 export function RootLayoutContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const hideHeader = pathname === "/" || pathname === "/comparison";
+  const hideFooter = pathname === "/";
+
   return (
-    <SessionProvider>
-      <Header />
-      {children}
-      <Footer />
-    </SessionProvider>
+    <>
+      {!hideHeader && <Header />}
+      <main className="flex-grow">{children}</main>
+      {!hideFooter && <Footer />}
+    </>
   );
 }

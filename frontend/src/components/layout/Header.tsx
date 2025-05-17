@@ -48,13 +48,6 @@ export function Header() {
             >
               <Rss className="h-5 w-5" />
             </Link>
-            <Link
-              href="/create-new-feed"
-              className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
-              aria-label="Create New Feed"
-            >
-              <Plus className="h-5 w-5" />
-            </Link>
           </div>
 
           {/* Profile link */}

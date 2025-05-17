@@ -33,7 +33,6 @@ export default function Explore() {
   if (showComparison) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header />
         <main className="flex-grow bg-gray-50">
           <ListingComparison onClose={() => setShowComparison(false)} />
         </main>
@@ -44,7 +43,6 @@ export default function Explore() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
       <main className="flex-grow bg-gray-50">
         {/* <SearchSection
           // location={location}

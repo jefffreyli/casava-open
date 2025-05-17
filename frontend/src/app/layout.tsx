@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import { SessionManager } from "@/components/auth/session-manager";
-import { Footer } from "@/components/layout/Footer";
+import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Toaster } from "@/components/ui/sonner";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -33,8 +33,7 @@ export default function RootLayout({
         className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
       >
         <SessionProvider>
-          <main className="flex-grow">{children}</main>
-          <Footer />
+          <RootLayoutContent>{children}</RootLayoutContent>
           <SessionManager />
           <Toaster />
         </SessionProvider>
