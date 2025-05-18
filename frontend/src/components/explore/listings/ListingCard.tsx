@@ -1,6 +1,6 @@
 // src/components/listings/ListingCard.tsx
 import React, { useState } from "react";
-import { Listing, ListingIntent, ListingSource } from "@/types/listing";
+import { Listing, ListingIntent, ListingSource } from "@/types";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
@@ -17,16 +17,17 @@ interface ListingCardProps {
 
 export function ListingCard({ listing }: ListingCardProps) {
   const {
-    casavaId,
+    id,
     price,
-    address,
+    propertyType,
+    location,
     availableFrom,
     availableTo,
-    images,
-    rooms,
+    imageUrl,
+    bedrooms,
     bathrooms,
     genderPreference,
-    amenities,
+    utilitiesIncluded,
     parking,
     postTime,
     description,
@@ -35,7 +36,7 @@ export function ListingCard({ listing }: ListingCardProps) {
     source,
   } = listing;
 
-  const [currentImageIndex] = useState(0);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const { isSelected, toggle } = useComparisonStore();
@@ -66,7 +67,10 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   // Customize display text based on intent
   const titleText =
-    title || `${rooms} ${rooms === 1 ? "Room" : "Rooms"} in ${address.city}`;
+    title ||
+    `${bedrooms || 0} ${
+      (bedrooms || 0) === 1 ? "Room" : "Rooms"
+    } in ${location}`;
 
   const badgeText = isLookingForHousing
     ? "Looking for Housing"
@@ -82,6 +86,16 @@ export function ListingCard({ listing }: ListingCardProps) {
     e.stopPropagation(); // Prevent opening modal when clicking heart
     setIsFavorite(!isFavorite);
   };
+
+  // Convert price to number if it's a string
+  const priceValue = typeof price === "string" ? parseFloat(price) : price;
+
+  // Handle image URLs
+  const imageUrls = Array.isArray(imageUrl)
+    ? imageUrl
+    : imageUrl
+    ? [imageUrl]
+    : [];
 
   return (
     <>
@@ -110,10 +124,10 @@ export function ListingCard({ listing }: ListingCardProps) {
               />
             </button>
 
-            {images.length > 0 ? (
+            {imageUrls.length > 0 ? (
               <>
                 <BaseSixtyFourImage
-                  src={images[currentImageIndex]}
+                  src={imageUrls[currentImageIndex]}
                   alt={title || "Property listing"}
                   fill
                   className="object-cover"
@@ -127,12 +141,12 @@ export function ListingCard({ listing }: ListingCardProps) {
                     target.src = "https://placehold.co/600x400?text=No+Image";
                     console.error(
                       "Image load error for:",
-                      images[currentImageIndex]
+                      imageUrls[currentImageIndex]
                     );
                   }}
                 />
                 {/* Image carousel controls - only show if multiple images */}
-                {images.length > 1 && (
+                {imageUrls.length > 1 && (
                   <div className="absolute inset-0">
                     {/* Navigation arrows */}
                     <div className="absolute inset-0 flex items-center justify-between px-2 z-10">
@@ -140,6 +154,12 @@ export function ListingCard({ listing }: ListingCardProps) {
                         variant="outline"
                         size="icon"
                         className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImageIndex((prev) =>
+                            prev === 0 ? imageUrls.length - 1 : prev - 1
+                          );
+                        }}
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
@@ -147,6 +167,12 @@ export function ListingCard({ listing }: ListingCardProps) {
                         variant="outline"
                         size="icon"
                         className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImageIndex(
+                            (prev) => (prev + 1) % imageUrls.length
+                          );
+                        }}
                       >
                         <ChevronRight className="h-4 w-4" />
                       </Button>
@@ -154,7 +180,7 @@ export function ListingCard({ listing }: ListingCardProps) {
 
                     {/* Image indicators */}
                     <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10">
-                      {images.map((_, index) => (
+                      {imageUrls.map((_, index: number) => (
                         <span
                           key={index}
                           className={`h-2 w-2 rounded-full ${
@@ -199,89 +225,47 @@ export function ListingCard({ listing }: ListingCardProps) {
           </div>
 
           {/* Content section */}
-          <div className="p-4 flex-grow flex flex-col">
-            {/* Price and time ago */}
-            <div className="flex items-center justify-between text-gray-600 text-sm mb-1">
-              <span className={priceStyle}>${price}</span>
-              <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                {calculateRelativeTime(postTime)}
-              </span>
-            </div>
-
-            {/* Title - customized based on intent */}
-            <h3 className="text-lg font-bold text-gray-900 mb-1">
-              {titleText}
-            </h3>
-
-            {/* Location */}
-            <div className="text-gray-500 text-sm mb-2">
-              {address.street}, {address.city}, {address.state}
-            </div>
-
-            {/* Available dates */}
-            <div className="text-gray-500 text-sm mb-3">
-              <span className="font-medium">
-                {isLookingForHousing ? "Needed" : "Available"}:
-              </span>{" "}
-              {availableFrom.toLocaleDateString()} to{" "}
-              {availableTo.toLocaleDateString()}
-            </div>
-
-            {/* Truncated description */}
-            {description && (
-              <p className="text-gray-600 text-sm mb-3">
-                {truncateText(description, 120)}
+          <div className="p-4 flex-1 flex flex-col">
+            {/* Title and price */}
+            <div className="mb-2">
+              <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">
+                {titleText}
+              </h3>
+              <p className={`text-xl ${priceStyle}`}>
+                {typeof priceValue === "number"
+                  ? `$${priceValue.toLocaleString()}`
+                  : priceValue}
               </p>
-            )}
+            </div>
 
-            {/* Utilities included and parking info */}
-            {!isLookingForHousing && (
-              <div className="text-gray-600 text-sm mb-3">
-                {amenities.length > 0 && <span>{amenities.join(", ")}</span>}
-                {amenities.length > 0 && parking && <span> • </span>}
-                {parking && <span>Parking available</span>}
-              </div>
-            )}
+            {/* Location and time */}
+            <div className="mb-3">
+              <p className="text-gray-600 text-sm">{location}</p>
+              <p className="text-gray-500 text-xs">
+                Posted {calculateRelativeTime(postTime)}
+              </p>
+            </div>
 
-            {/* Special preferences for those looking */}
-            {isLookingForHousing && (
-              <div className="flex flex-wrap gap-1 mb-3">
-                {genderPreference && (
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                    {genderPreference}
-                  </span>
-                )}
-                {amenities.length > 0 && (
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                    {amenities.join(", ")}
-                  </span>
-                )}
-                {parking && (
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                    Parking Needed
-                  </span>
-                )}
-              </div>
-            )}
+            {/* Description */}
+            <p className="text-gray-600 text-sm line-clamp-2 mb-4">
+              {description}
+            </p>
 
-            {/* Bottom section with badge and toggle button */}
-            <div className="mt-auto">
-              <div className="flex justify-between flex-col items-start space-y-2">
-                <div className="flex items-center gap-2 justify-between w-full">
-                  <CompareButton
-                    listing={listing}
-                    isSelected={isSelected(casavaId)}
-                    onToggle={toggle}
-                    className="text-xs"
-                  />
-                </div>
-                <div
-                  className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
-                >
-                  {badgeIcon}
-                  <span>{badgeText}</span>
-                </div>
+            {/* Bottom section with badges and compare button */}
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <CompareButton
+                  listing={listing}
+                  isSelected={isSelected(id)}
+                  onToggle={toggle}
+                  className="text-xs"
+                />
               </div>
+              {/* <div
+                className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
+              >
+                {badgeIcon}
+              </div> */}
             </div>
           </div>
         </div>

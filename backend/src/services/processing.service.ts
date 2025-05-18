@@ -171,7 +171,8 @@ export async function processListingService(
 export async function processListingsBatchWithOpenAI(
   rawListings: any[],
   batchSize: number = 5,
-  userId?: string
+  userId: string, 
+  feedId: string 
 ): Promise<StandardizedListing[]> {
   logger.info(
     `Starting batch processing of ${rawListings.length} listings with batch size ${batchSize}`

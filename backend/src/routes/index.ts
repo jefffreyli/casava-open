@@ -3,7 +3,6 @@ import listingRoutes from "./listing.routes.js";
 import processingRoutes from "./processing.routes.js";
 import scraperRoutes from "./scraper.routes.js";
 import userRoutes from "./user.routes.js";
-import rssRoutes from "./rss.routes.js";
 import feedRoutes from "./feed.routes.js";
 import authApiRoutes from "./auth.routes.js"; // Your new JWT auth routes
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
@@ -36,9 +35,6 @@ logger.info("[Router] /api/scraper routes configured with JWT auth.");
 // or protected (like getting current user profile details)
 router.use("/user", userRoutes); // Apply auth middleware within userRoutes for specific endpoints if needed
 logger.info("[Router] /api/user routes configured.");
-
-router.use("/rss", rssRoutes); // RSS might be public or need specific auth
-logger.info("[Router] /api/rss routes configured.");
 
 router.use("/feeds", authenticateTokenMiddleware, feedRoutes);
 logger.info("[Router] /api/feeds routes configured with JWT auth.");

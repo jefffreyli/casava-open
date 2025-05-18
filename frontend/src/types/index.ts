@@ -21,7 +21,7 @@ export interface Listing {
   bathrooms?: number;
   location: string;
   availableFrom: string;
-  availableUntil: string;
+  availableTo: string;
   utilitiesIncluded?: boolean | string;
   parking?: boolean | string;
   genderPreference?: string;
