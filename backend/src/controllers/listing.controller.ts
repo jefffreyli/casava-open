@@ -1,232 +1,312 @@
 /**
  * Listing controller.
  * Handles HTTP requests for listing resources.
- * Converts between HTTP and service layer.
- *
- * Responsibilities:
- * - Request validation
- * - Parameter extraction
- * - Response formatting
- * - Error handling
- * - Service layer delegation
  */
-import { Request, Response, RequestHandler } from "express";
+import { Request, Response, NextFunction, RequestHandler } from "express";
 import { listingService } from "../services/listing.service.js";
-import { NotFoundError } from "../types/error.types.js";
+import { NotFoundError, ForbiddenError } from "../types/error.types.js"; // Assuming ForbiddenError is defined
 import { StandardizedListing } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 
 export const listingController = {
   /**
-   * Get all listings with optional filtering
+   * Get all listings, scoped to the authenticated user's feeds, with optional client-side filtering.
    */
-  queryAllListings: (async (req: Request, res: Response) => {
+  queryAllListings: (async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
     try {
-      // Get userId from authenticated user
       const userId = req.user?.id;
       if (!userId) {
         logger.warn(
-          "Unauthorized attempt to get listings: No userId found in req.user"
+          "[ListingController] queryAllListings: Unauthorized attempt. No userId in req.user."
         );
-        return res
-          .status(401)
-          .json({ error: "Unauthorized: User not authenticated" });
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
       }
+      logger.info(
+        `[ListingController] queryAllListings: User ${userId} fetching listings with filters: ${JSON.stringify(
+          req.query
+        )}`
+      );
 
       const listings = await listingService.findAll(req.query, userId);
 
-      // Generate ETag from listings data
+      // ETag and Caching logic (optional but good for performance)
       const listingsString = JSON.stringify(listings);
       const etag = crypto
         .createHash("md5")
         .update(listingsString)
         .digest("hex");
-
-      // Check if client's cached version matches
       if (req.headers["if-none-match"] === etag) {
         return res.status(304).end(); // Not Modified
       }
-
-      // Set cache headers
       res.set({
         ETag: etag,
-        "Cache-Control": "public, max-age=300, stale-while-revalidate=60", // Cache for 5 minutes, stale for 1 minute
-        Vary: "Accept-Encoding", // Vary cache by encoding
+        "Cache-Control": "private, max-age=60, stale-while-revalidate=30", // Example: Cache for 1 min, allow stale for 30s
       });
 
       res.json(listings);
     } catch (error) {
-      logger.error("Error getting listings:", error);
-      res.status(500).json({ error: "Failed to get listings" });
+      logger.error(
+        "[ListingController] queryAllListings: Error fetching listings:",
+        error
+      );
+      next(error); // Pass to global error handler
     }
   }) as RequestHandler,
 
   /**
-   * Get a single listing by ID
+   * Get a single listing by ID, ensuring it belongs to the authenticated user's feeds.
    */
-  queryListingById: (async (req: Request, res: Response) => {
+  queryListingById: (async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
     try {
       const userId = req.user?.id;
+      const { id: listingId } = req.params;
+
       if (!userId) {
         logger.warn(
-          "Unauthorized attempt to get listing: No userId found in req.user"
+          `[ListingController] queryListingById: Unauthorized attempt for listing ${listingId}. No userId.`
         );
-        return res
-          .status(401)
-          .json({ error: "Unauthorized: User not authenticated" });
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
       }
+      logger.info(
+        `[ListingController] queryListingById: User ${userId} fetching listing ${listingId}.`
+      );
 
-      const { id } = req.params;
-      const listing = await listingService.findById(id, userId);
+      const listing = await listingService.findById(listingId, userId);
 
       if (!listing) {
-        throw new NotFoundError(
-          `Listing with ID ${id} not found or not authorized`
+        return next(
+          new NotFoundError(
+            `Listing with ID ${listingId} not found or not accessible by user.`
+          )
         );
       }
-
       res.json(listing);
     } catch (error) {
-      if (error instanceof NotFoundError) {
-        res.status(404).json({ error: error.message });
-      } else {
-        logger.error(`Error getting listing with ID ${req.params.id}:`, error);
-        res.status(500).json({ error: "Failed to get listing" });
-      }
+      logger.error(
+        `[ListingController] queryListingById: Error fetching listing ${req.params.id}:`,
+        error
+      );
+      next(error);
     }
   }) as RequestHandler,
 
   /**
-   * Get listings by user ID with browser caching
+   * Get listings for a specific user ID (typically for "my listings" views).
+   * Ensures the authenticated user is requesting their own listings.
    */
-  queryListingsByUserId: (async (req: Request, res: Response) => {
+  queryListingsByUserId: (async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
     try {
-      const userId = req.user?.id;
-      if (!userId) {
+      const authenticatedUserId = req.user?.id;
+      const requestedUserIdFromParams = req.params.userId;
+
+      if (!authenticatedUserId) {
         logger.warn(
-          "Unauthorized attempt to get listings: No userId found in req.user"
+          `[ListingController] queryListingsByUserId: Unauthorized. No authenticatedUserId.`
         );
-        return res
-          .status(401)
-          .json({ error: "Unauthorized: User not authenticated" });
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
       }
 
-      // Ensure users can only access their own listings
-      const requestedUserId = req.params.userId;
-      if (requestedUserId !== userId) {
+      if (requestedUserIdFromParams !== authenticatedUserId) {
         logger.warn(
-          `User ${userId} attempted to access listings for user ${requestedUserId}`
+          `[ListingController] queryListingsByUserId: User ${authenticatedUserId} attempted to access listings for user ${requestedUserIdFromParams}. Forbidden.`
         );
-        return res
-          .status(403)
-          .json({ error: "Forbidden: Cannot access other users' listings" });
+        return next(
+          new ForbiddenError(
+            "Forbidden: Cannot access another user's listings."
+          )
+        );
       }
+      logger.info(
+        `[ListingController] queryListingsByUserId: User ${authenticatedUserId} fetching their own listings.`
+      );
 
-      const listings = await listingService.findByUserId(userId);
+      const listings = await listingService.findByUserId(authenticatedUserId);
 
-      if (!listings || listings.length === 0) {
-        return res.status(200).json({ listings: [] });
-      }
-
-      // Generate ETag from listings data
+      // Caching logic for user-specific data
       const listingsString = JSON.stringify(listings);
       const etag = crypto
         .createHash("md5")
         .update(listingsString)
         .digest("hex");
-
-      // Check if client's cached version matches
       if (req.headers["if-none-match"] === etag) {
-        return res.status(304).end(); // Not Modified
+        return res.status(304).end();
       }
-
-      // Set cache headers
       res.set({
         ETag: etag,
-        "Cache-Control": "private, max-age=3600, stale-while-revalidate=60", // Cache for 1 hour, stale for 1 minute
-        Vary: "Accept-Encoding", // Vary cache by encoding
+        "Cache-Control": "private, max-age=300, stale-while-revalidate=60",
       });
 
-      res.json({ listings });
+      res.json({ listings }); // Often good to wrap array in an object
     } catch (error) {
       logger.error(
-        `Error getting listings for user ${req.params.userId}:`,
+        `[ListingController] queryListingsByUserId: Error fetching listings for user ${req.params.userId}:`,
         error
       );
-      res.status(500).json({ error: "Failed to get listings" });
+      next(error);
     }
   }) as RequestHandler,
 
   /**
-   * Create a new listing
+   * Create a new listing. The listing will be associated with the authenticated user
+   * via the feedId they provide (which must belong to them).
    */
-  createListing: (async (req: Request, res: Response) => {
+  createListing: (async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const userId = req.user?.id;
+      if (!userId) {
+        logger.warn(
+          "[ListingController] createListing: Unauthorized attempt. No userId."
+        );
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
+      }
+      logger.info(
+        `[ListingController] createListing: User ${userId} creating listing with data: ${JSON.stringify(
+          req.body
+        )}`
+      );
+
+      // Basic validation, more can be added (e.g., with Zod)
+      if (!req.body.feedId || !req.body.title || !req.body.postUrl) {
+        return res
+          .status(400)
+          .json({ error: "Missing required fields (feedId, title, postUrl)." });
+      }
+
       const listingData: StandardizedListing = {
         ...req.body,
-        id: req.body.id || crypto.randomUUID(),
-        available_from: new Date(req.body.available_from),
-        available_to: new Date(req.body.available_to),
-        price: Number(req.body.price),
-        rooms: Number(req.body.rooms),
-        bathrooms: Number(req.body.bathrooms),
+        userId: userId, // Ensure listing.userId is set to the authenticated user
+        // Convert date strings to Date objects if necessary, and numbers
+        availableFrom: new Date(req.body.availableFrom),
+        availableTo: new Date(req.body.availableTo),
+        price: parseFloat(req.body.price),
+        rooms: parseInt(req.body.rooms, 10),
+        bathrooms: parseFloat(req.body.bathrooms),
       };
 
-      const newListing = await listingService.create(listingData);
+      const newListing = await listingService.create(listingData, userId);
       res.status(201).json(newListing);
     } catch (error) {
-      logger.error("Error creating listing:", error);
-      res.status(500).json({ error: "Failed to create listing" });
+      logger.error("[ListingController] createListing: Error:", error);
+      next(error);
     }
   }) as RequestHandler,
 
   /**
-   * Update an existing listing
+   * Update an existing listing. Ensures the user owns the feed the listing belongs to.
    */
-  updateListing: (async (req: Request, res: Response) => {
+  updateListing: (async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { id } = req.params;
+      const userId = req.user?.id;
+      const { id: listingId } = req.params;
+
+      if (!userId) {
+        logger.warn(
+          `[ListingController] updateListing: Unauthorized for listing ${listingId}. No userId.`
+        );
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
+      }
+      logger.info(
+        `[ListingController] updateListing: User ${userId} updating listing ${listingId} with data: ${JSON.stringify(
+          req.body
+        )}`
+      );
+
       const listingData: Partial<StandardizedListing> = {
         ...req.body,
-        price: req.body.price ? Number(req.body.price) : undefined,
-        rooms: req.body.rooms ? Number(req.body.rooms) : undefined,
-        bathrooms: req.body.bathrooms ? Number(req.body.bathrooms) : undefined,
-        available_from: req.body.available_from
-          ? new Date(req.body.available_from)
-          : undefined,
-        available_to: req.body.available_to
-          ? new Date(req.body.available_to)
-          : undefined,
+        // Convert numbers and dates if present in body
+        ...(req.body.price && { price: parseFloat(req.body.price) }),
+        ...(req.body.rooms && { rooms: parseInt(req.body.rooms, 10) }),
+        ...(req.body.bathrooms && {
+          bathrooms: parseFloat(req.body.bathrooms),
+        }),
+        ...(req.body.availableFrom && {
+          availableFrom: new Date(req.body.availableFrom),
+        }),
+        ...(req.body.availableTo && {
+          availableTo: new Date(req.body.availableTo),
+        }),
       };
 
-      const updatedListing = await listingService.update(id, listingData);
+      const updatedListing = await listingService.update(
+        listingId,
+        listingData,
+        userId
+      );
+      if (!updatedListing) {
+        return next(
+          new NotFoundError(
+            `Listing with ID ${listingId} not found or not accessible by user for update.`
+          )
+        );
+      }
       res.json(updatedListing);
     } catch (error) {
-      if (error instanceof NotFoundError) {
-        res.status(404).json({ error: error.message });
-      } else {
-        logger.error(`Error updating listing with ID ${req.params.id}:`, error);
-        res.status(500).json({ error: "Failed to update listing" });
-      }
+      logger.error(
+        `[ListingController] updateListing: Error updating listing ${req.params.id}:`,
+        error
+      );
+      next(error);
     }
   }) as RequestHandler,
 
   /**
-   * Delete a listing
+   * Delete a listing. Ensures the user owns the feed the listing belongs to.
    */
-  deleteListing: (async (req: Request, res: Response) => {
+  deleteListing: (async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { id } = req.params;
-      await listingService.delete(id);
-      res.status(204).send();
-    } catch (error) {
-      if (error instanceof NotFoundError) {
-        res.status(404).json({ error: error.message });
-      } else {
-        logger.error(`Error deleting listing with ID ${req.params.id}:`, error);
-        res.status(500).json({ error: "Failed to delete listing" });
+      const userId = req.user?.id;
+      const { id: listingId } = req.params;
+
+      if (!userId) {
+        logger.warn(
+          `[ListingController] deleteListing: Unauthorized for listing ${listingId}. No userId.`
+        );
+        return next(
+          new ForbiddenError("Unauthorized: User not authenticated.")
+        );
       }
+      logger.info(
+        `[ListingController] deleteListing: User ${userId} deleting listing ${listingId}.`
+      );
+
+      const success = await listingService.delete(listingId, userId);
+      if (!success) {
+        return next(
+          new NotFoundError(
+            `Listing with ID ${listingId} not found or not accessible by user for deletion.`
+          )
+        );
+      }
+      res.status(204).send(); // No content
+    } catch (error) {
+      logger.error(
+        `[ListingController] deleteListing: Error deleting listing ${req.params.id}:`,
+        error
+      );
+      next(error);
     }
   }) as RequestHandler,
 };

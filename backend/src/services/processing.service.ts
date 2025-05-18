@@ -3,6 +3,7 @@ import {
   ContactMethod,
   Address,
   ListingIntent,
+  ListingSource,
 } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import { OpenAI } from "openai";
@@ -143,6 +144,7 @@ export async function processListingService(
           validatedData.availableTo ||
           new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
         contactMethod: validatedData.contactMethod || ContactMethod.OTHER,
+        source: ListingSource.CRAIGSLIST,
       };
     } catch (parseError: unknown) {
       logger.error("Failed to parse OpenAI response:", {

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, User } from "@prisma/client"; // Import User type
 import { authService } from "../services/auth.service.js";
 import logger from "../utils/logger.js";
 
@@ -20,7 +20,6 @@ const REFRESH_TOKEN_COOKIE_MAX_AGE_MS =
   60 *
   1000;
 
-// This function will now be called by `initiateBackendSession` and `refreshToken`
 const setTokenCookies = (
   res: Response,
   accessToken: string,
@@ -47,7 +46,7 @@ const setTokenCookies = (
     secure: isProduction,
     sameSite: isProduction ? "none" : "lax",
     maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
-    path: "/", // Path is "/"
+    path: "/",
   });
   logger.debug(
     `[AuthController] Refresh token cookie set. MaxAge: ${REFRESH_TOKEN_COOKIE_MAX_AGE_MS}ms, Path: /, SameSite: ${
@@ -81,151 +80,152 @@ export const authController = {
     res: Response,
     next: NextFunction
   ) {
-    const { email, name, image, providerAccountId } = req.body;
+    const { email, name, image, provider, providerAccountId } = req.body;
     logger.info(
-      `[AuthController] Server-side handleSocialLoginOrSignUp attempt for email: ${email}`
+      `[AuthController] Server-side handleSocialLoginOrSignUp attempt for email: ${email}, provider: ${provider}, providerAccountId: ${providerAccountId}`
     );
 
-    if (!email || !providerAccountId) {
+    if (!email || !provider || !providerAccountId) {
       logger.warn(
-        "[AuthController] handleSocialLoginOrSignUp failed: Email or providerAccountId is required."
+        "[AuthController] handleSocialLoginOrSignUp failed: Email, Provider, or Provider Account ID is required."
       );
       return res
         .status(400)
-        .json({ message: "Email and Provider Account ID are required." });
+        .json({
+          message: "Email, Provider, and Provider Account ID are required.",
+        });
     }
 
     try {
-      let user = await prisma.user.findUnique({ where: { email } });
-      // ... (user creation/linking logic as before) ...
-      if (
-        user &&
-        !(await prisma.account.findUnique({
-          where: {
-            provider_providerAccountId: {
-              provider: "google",
-              providerAccountId,
-            },
+      let appUser: User; // To store the Prisma User model instance
+
+      // Step 1: Check if this external account (provider + providerAccountId) already exists
+      const existingAccount = await prisma.account.findUnique({
+        where: {
+          provider_providerAccountId: {
+            provider: provider,
+            providerAccountId: providerAccountId,
           },
-        }))
-      ) {
-        await prisma.account.create({
-          data: {
-            userId: user.id,
-            type: "oauth",
-            provider: "google",
-            providerAccountId,
-          },
-        });
+        },
+        include: { user: true }, // Include the user associated with this account
+      });
+
+      if (existingAccount) {
+        // Case A: External account is already known. This is our user.
+        appUser = existingAccount.user;
         logger.info(
-          `[AuthController] Linked new Google account ${providerAccountId} to existing user ${email}`
+          `[AuthController] Existing account found for provider ${provider} and ID ${providerAccountId}. User ID: ${appUser.id}`
         );
-      } else if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email,
-            name: name || email.split("@")[0],
-            image,
-            emailVerified: new Date(),
-            accounts: {
-              create: [
-                { type: "oauth", provider: "google", providerAccountId },
-              ],
+
+        // Optionally update user's name/image from the latest profile data
+        if (
+          (name && appUser.name !== name) ||
+          (image && appUser.image !== image)
+        ) {
+          appUser = await prisma.user.update({
+            where: { id: appUser.id },
+            data: {
+              name: name || appUser.name,
+              image: image || appUser.image,
+              updatedAt: new Date(), // Explicitly set updatedAt
             },
-          },
-        });
-        logger.info(
-          `[AuthController] New user created for email: ${email} with ID: ${user.id}`
-        );
-      } else {
-        // Optionally update name/image
-        if ((name && user.name !== name) || (image && user.image !== image)) {
-          user = await prisma.user.update({
-            where: { email },
-            data: { name: name || user.name, image: image || user.image },
           });
-          logger.info(`[AuthController] User details updated for ${email}`);
-        } else {
           logger.info(
-            `[AuthController] Existing user ${email} found. ID: ${user.id}`
+            `[AuthController] User details updated for ${appUser.email}`
+          );
+        }
+      } else {
+        // Case B: External account is new to the system.
+        // Step 2: Check if a user with this email already exists.
+        let userByEmail = await prisma.user.findUnique({
+          where: { email: email },
+        });
+
+        if (userByEmail) {
+          // Case B.i: User with this email exists. Link this new external account to them.
+          appUser = userByEmail;
+          await prisma.account.create({
+            data: {
+              userId: appUser.id,
+              type: "oauth", // Assuming "oauth" for social logins, can be made dynamic
+              provider: provider,
+              providerAccountId: providerAccountId,
+              // Potentially store provider's access/refresh tokens if your app needs them directly
+            },
+          });
+          logger.info(
+            `[AuthController] Linked new ${provider} account ${providerAccountId} to existing user ${email} (User ID: ${appUser.id})`
+          );
+        } else {
+          // Case B.ii: New user. Create User record and the Account record linking them.
+          appUser = await prisma.user.create({
+            data: {
+              email: email,
+              name: name || email.split("@")[0], // Default name if not provided
+              image: image,
+              emailVerified: new Date(), // Assume email is verified by OAuth provider
+              accounts: {
+                create: [
+                  {
+                    type: "oauth", // Assuming "oauth"
+                    provider: provider,
+                    providerAccountId: providerAccountId,
+                  },
+                ],
+              },
+            },
+          });
+          logger.info(
+            `[AuthController] New user created for email ${email} (User ID: ${appUser.id}) and linked ${provider} account ${providerAccountId}.`
           );
         }
       }
 
-      // Generate tokens
+      // Generate backend-specific tokens for this appUser
       const tokens = await authService.generateTokens({
-        id: user.id,
-        email: user.email,
-        name: user.name,
+        id: appUser.id,
+        email: appUser.email, // Ensure email is not null
+        name: appUser.name, // Ensure name is not null
       });
 
       logger.info(
-        `[AuthController] Tokens generated for user ID: ${user.id}. Returning tokens in JSON response.`
+        `[AuthController] Tokens generated for user ID: ${appUser.id}. Returning tokens in JSON response.`
       );
-      // DO NOT SET COOKIES HERE. Return tokens to NextAuth server-side.
+
+      // Return backend tokens and user info to NextAuth server-side
       res.status(200).json({
         message: "Backend user processed successfully. Tokens generated.",
         user: {
-          id: user.id, // This is backend's CUID
-          email: user.email,
-          name: user.name,
-          image: user.image,
+          // Send back our internal user representation
+          id: appUser.id,
+          email: appUser.email,
+          name: appUser.name,
+          image: appUser.image,
         },
-        // Return tokens so NextAuth can store them in its JWT
         backendAccessToken: tokens.accessToken,
         backendRefreshToken: tokens.refreshToken,
       });
     } catch (error: any) {
       logger.error(
         "[AuthController] handleSocialLoginOrSignUp internal error:",
-        { message: error.message, stack: error.stack, email }
+        {
+          message: error.message,
+          stack: error.stack,
+          email,
+          provider,
+          providerAccountId,
+        }
       );
-      res.status(500).json({
-        message: "Internal server error during social login processing.",
-      });
+      next(error); // Pass to global error handler
     }
   },
 
-  // NEW ENDPOINT: Called by client (via proxy) after NextAuth login
   async initiateBackendSession(
     req: Request,
     res: Response,
     next: NextFunction
   ) {
-    const { accessToken, refreshToken } = req.body;
-    // It's better if the client doesn't send the tokens directly.
-    // Instead, this endpoint could be protected by NextAuth, and the NextAuth
-    // session implies the user. Then this endpoint re-generates backend tokens.
-    // For simplicity now, if NextAuth JWT callback (later step) has stored them,
-    // the client doesn't need to send them.
-    // Let's assume for now NextAuth has stored them and this is a call to formalize the cookie session.
-    // This endpoint might even be unnecessary if SessionManager directly calls /refresh on first load
-    // and /refresh can validate a NextAuth provided token if backend cookies are missing.
-
-    // Simpler: Assume this is called, and we just set the provided tokens as cookies.
-    // THIS IS NOT IDEAL SECURITY-WISE if tokens come from client body.
-    // A better flow is for NextAuth to pass necessary info to client,
-    // and client calls a protected endpoint here that generates *new* backend tokens and sets them.
-    // For now, let's make it set cookies if tokens are provided.
-    // This endpoint is primarily for the browser to get the Set-Cookie headers.
-
-    logger.info(
-      `[AuthController] Received request to initiate backend session and set cookies.`
-    );
-    // This endpoint should actually be protected, e.g., by validating the NextAuth session token
-    // or by having the client pass the tokens it got from the NextAuth JWT.
-    // For this example, let's assume the necessary tokens for *this backend* are passed.
-    // This is a placeholder for a more secure mechanism.
-    // const { backendAccessToken, backendRefreshToken } = req.body;
-
-    // A more robust way: the NextAuth session is already established on the client.
-    // The client now calls this (proxied) endpoint.
-    // This endpoint should ideally validate the user via NextAuth (e.g. by making a call to NextAuth /session or getting user from middleware if backend can validate NextAuth token)
-    // and then generate *fresh* backend tokens.
-
-    // TEMPORARY: For this example, assume the client will pass the user ID it got from NextAuth.
-    // In a real app, this endpoint MUST be properly secured.
-    const { userIdFromNextAuth } = req.body; // Client would send this
+    const { userIdFromNextAuth } = req.body;
     if (!userIdFromNextAuth) {
       logger.warn(
         "[AuthController] initiateBackendSession: userIdFromNextAuth missing."
@@ -280,7 +280,7 @@ export const authController = {
       const newTokens = await authService.refreshAccessToken(
         clientRefreshToken
       );
-      setTokenCookies(res, newTokens.accessToken, newTokens.refreshToken); // Uses the updated setTokenCookies
+      setTokenCookies(res, newTokens.accessToken, newTokens.refreshToken);
       logger.info("[AuthController] Token refreshed successfully.");
       res.status(200).json({ message: "Token refreshed successfully" });
     } catch (error: any) {
@@ -295,10 +295,8 @@ export const authController = {
   },
 
   async logout(req: Request, res: Response, next: NextFunction) {
-    // ... (logout logic as before, uses clearTokenCookies which is now updated) ...
     const clientRefreshToken = req.cookies.refreshToken;
-    const accessToken = req.cookies.accessToken; // If needed for blacklist
-    const userId = req.user?.id; // from authenticateTokenMiddleware
+    const userId = req.user?.id;
     logger.info(
       `[AuthController] Logout attempt for user: ${userId || "Unknown"}`
     );
@@ -308,7 +306,6 @@ export const authController = {
         await authService.revokeRefreshToken(clientRefreshToken);
       }
       if (req.user?.jti && req.user.exp) {
-        // If using JTI blacklisting for access tokens
         await authService.addToBlacklist(
           req.user.jti,
           new Date(req.user.exp * 1000)
@@ -318,7 +315,7 @@ export const authController = {
       res.status(200).json({ message: "Logout successful" });
     } catch (error) {
       logger.error(`[AuthController] Logout error for user ${userId}:`, error);
-      clearTokenCookies(res); // Still clear cookies on error
+      clearTokenCookies(res);
       next(error);
     }
   },

@@ -71,14 +71,24 @@ export const authOptions: NextAuthConfig = {
         provider: account?.provider,
       });
 
-      if (account?.provider === "google" && profile?.email) {
+      if (
+        account?.provider === "google" &&
+        profile?.email &&
+        account.providerAccountId
+      ) {
         try {
           const backendPayload = {
             email: profile.email,
             name: profile.name || user.name,
-            image: (profile as any).picture || user.image, // Google profile picture is often in `picture`
-            providerAccountId: user.id, // Google's user ID from NextAuth user object
+            image: (profile as any).picture || user.image,
+            provider: account.provider, // Send the provider name
+            providerAccountId: account.providerAccountId, // Use the stable ID from the account object
           };
+
+          logger.info(
+            "[NextAuth signInCB] Sending payload to backend /auth/handle-social-login:",
+            backendPayload
+          );
 
           const backendResponse = await fetch(
             `${BACKEND_API_URL_FOR_NEXTAUTH}/auth/handle-social-login`,
@@ -122,14 +132,26 @@ export const authOptions: NextAuthConfig = {
           return false; // Prevent NextAuth sign-in
         }
       }
-      return true; // Allow other sign-in types or if conditions not met
+      // If not Google provider or missing info, allow other sign-in types or scenarios
+      // For example, if you add credentials provider, this part might be different.
+      if (account?.provider !== "google") {
+        logger.info(
+          `[NextAuth signInCB] Proceeding for non-Google provider: ${account?.provider}`
+        );
+        return true;
+      }
+
+      logger.warn(
+        "[NextAuth signInCB] Conditions for backend sync not met, but proceeding with NextAuth sign-in based on provider if not Google."
+      );
+      return true; // Fallback, adjust if other providers have different backend sync needs
     },
 
     async jwt({ token, user, account }) {
       // logger.debug("[NextAuth jwtCB] Called", { tokenHasUser: !!user, accountProvider: account?.provider });
       // `user` object is available on initial sign-in
       if (user) {
-        // (user as any) to access custom properties
+        // (user as any) to access custom properties set in signIn callback
         if ((user as any).backendUserId)
           token.backendUserId = (user as any).backendUserId;
         if ((user as any).backendAccessToken)
@@ -145,8 +167,6 @@ export const authOptions: NextAuthConfig = {
       if (token.backendUserId && session.user) {
         session.user.backendUserId = token.backendUserId as string;
       }
-      // Optionally expose backend access token to client-side session if needed for initiate-session or direct API calls
-      // Be cautious with exposing refresh tokens to client-side session.
       if (token.backendAccessToken) {
         session.backendAccessToken = token.backendAccessToken as string;
       }

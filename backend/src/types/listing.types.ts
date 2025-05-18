@@ -45,6 +45,7 @@ export interface StandardizedListing {
   genderPreference: string;
   postTime: string;
   postUrl: string;
+  source: ListingSource;
   intent: ListingIntent;
   userId: string;
   feedId: string;
