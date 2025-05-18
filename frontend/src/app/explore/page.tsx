@@ -3,37 +3,32 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import useListings from "@/hooks/useListings";
-import useFeeds from "@/hooks/useFeeds"; // Hook to get user's feeds
+import useFeeds from "@/hooks/useFeeds";
 import { useSearchAndFilter } from "@/hooks/useSearchAndFilter";
 import { Feed } from "@/types/feed";
-import { Listing } from "@/types/listing";
 import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
 import { FeedFilter } from "@/components/filters/FeedFilter";
-import { ListingsGrid } from "@/components/explore/listings/ListingGrid"; // Ensure path is correct
+import { ListingsGrid } from "@/components/explore/listings/ListingGrid";
 import { FilterBar } from "@/components/explore/filters/FilterBar";
 import { Button } from "@/components/ui/button";
-// Header and Footer are typically in layout
-// import { Header } from "@/components/layout/Header";
-// import { Footer } from "@/components/layout/Footer";
 import logger from "@/utils/logger";
+import Link from "next/link";
 
 export default function ExplorePage() {
   const { data: session, status: sessionStatus } = useSession();
+  const currentBackendUserId = session?.user?.backendUserId;
 
-  // State for selected feed from the filter
   const [selectedFeedObject, setSelectedFeedObject] = useState<Feed | null>(
     null
   );
 
-  // Hook for managing search and general filter values
   const {
-    filterValues, // This object holds all filters, including feedId
+    filterValues,
     handleFilterChange,
     handleFilterReset,
     getActiveFilterCount,
   } = useSearchAndFilter();
 
-  // Hook to fetch the user's available feeds for the filter
   const {
     feeds: availableFeeds,
     isLoading: isLoadingFeeds,
@@ -41,50 +36,81 @@ export default function ExplorePage() {
     fetchFeeds,
   } = useFeeds();
 
-  // Hook to fetch listings based on current filterValues (which includes feedId)
   const {
     listings,
-    isLoading: isLoadingListings,
+    isLoading: isLoadingListingsHook, // Renamed to avoid conflict
     error: listingsError,
-    mutate: refreshListings,
+    mutate: refreshListings, // This is SWR's mutate
   } = useListings();
 
-  // Callback for when a feed is selected in the FeedFilter
+  // State to track the previously active backendUserId to detect changes
+  const [prevBackendUserId, setPrevBackendUserId] = useState<
+    string | undefined | null
+  >(currentBackendUserId);
+
+  // Effect to re-fetch listings when the backendUserId changes
+  useEffect(() => {
+    if (currentBackendUserId && currentBackendUserId !== prevBackendUserId) {
+      logger.info(
+        `[ExplorePage] backendUserId changed from ${prevBackendUserId} to ${currentBackendUserId}. Triggering listings refresh.`
+      );
+      refreshListings(); // Re-fetch listings for the new user
+      // Also refetch feeds if the user context has changed significantly
+      fetchFeeds();
+      // Reset local feed selection if user changes, as feeds belong to a user
+      setSelectedFeedObject(null);
+      handleFilterChange({ feedId: "" }); // Clear feedId from main filters
+    }
+    setPrevBackendUserId(currentBackendUserId);
+  }, [
+    currentBackendUserId,
+    prevBackendUserId,
+    refreshListings,
+    fetchFeeds,
+    handleFilterChange,
+  ]);
+
   const handleFeedSelectInFilter = useCallback(
     (feed: Feed | null) => {
       setSelectedFeedObject(feed);
-      // Update the feedId in the main filterValues object
-      // This will trigger useListings to re-fetch with the new feedId
       handleFilterChange({ feedId: feed?.id || "" });
       logger.info(
         `[ExplorePage] Feed selected: ${
           feed ? feed.name : "All Feeds"
-        }. Filter updated.`
+        }. Filter updated. Listings will re-fetch due to SWR key change (if useListings depends on feedId in key) or manual mutate.`
       );
+      // If useListings SWR key doesn't directly include feedId, you might need to call refreshListings() here too.
+      // However, with backendUserId in SWR key, changing user will already trigger a fresh fetch.
+      // Filtering by feed within the *same user's session* might require a manual mutate if not part of SWR key.
+      // For now, assuming the backend filters by feedId if provided in the query, or the frontend filters the results.
+      // The provided useListings doesn't show feedId in its SWR key, so a manual mutate after feed selection is good.
+      refreshListings();
     },
-    [handleFilterChange]
+    [handleFilterChange, refreshListings]
   );
 
-  // Handle manual refresh action (e.g., from a button)
   const handleRefreshAction = useCallback(() => {
     logger.info("[ExplorePage] Manual refresh triggered.");
     if (sessionStatus === "authenticated") {
-      fetchFeeds(); // Re-fetch feed list in case new ones were added elsewhere
+      fetchFeeds();
     }
-    refreshListings(); // Re-fetch listings based on current filters
+    refreshListings();
   }, [fetchFeeds, refreshListings, sessionStatus]);
 
+  // isLoadingListings from the hook now correctly reflects SWR's loading state
+  // based on the user-specific key and whether the session is ready.
   const effectiveIsLoading =
-    sessionStatus === "loading" || isLoadingFeeds || isLoadingListings;
+    sessionStatus === "loading" || isLoadingFeeds || isLoadingListingsHook;
   const displayError = feedsError || listingsError;
 
-  if (sessionStatus === "loading") {
+  if (sessionStatus === "loading" && !currentBackendUserId) {
+    // Show a generic loading if NextAuth is loading and we don't have backendUserId yet
     return (
       <LoadingStatusModal
         isOpen={true}
         onOpenChange={() => {}}
-        statusMessage="Authenticating..."
-        subMessage="Please wait while we check your session."
+        statusMessage="Loading Session..."
+        subMessage="Please wait while we prepare your experience."
       />
     );
   }
@@ -92,30 +118,40 @@ export default function ExplorePage() {
   if (sessionStatus === "unauthenticated") {
     return (
       <div className="min-h-screen bg-gray-50">
-        {/* <Header /> */}
         <main className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">
+          <div className="max-w-4xl mx-auto text-center bg-white p-8 rounded-lg shadow-md">
+            <h1 className="text-2xl font-bold text-primary mb-4">
               Access Denied
             </h1>
-            <p className="text-gray-600">
+            <p className="text-gray-600 mb-6">
               Please sign in to explore listings and manage your feeds.
             </p>
-            {/* Link to sign-in page */}
+            <Button asChild>
+              <Link href="/signin?callbackUrl=/explore">Sign In</Link>
+            </Button>
           </div>
         </main>
-        {/* <Footer /> */}
       </div>
+    );
+  }
+
+  // If authenticated but backendUserId is somehow still missing (should be rare after SessionManager runs)
+  if (sessionStatus === "authenticated" && !currentBackendUserId) {
+    return (
+      <LoadingStatusModal
+        isOpen={true}
+        onOpenChange={() => {}}
+        statusMessage="Finalizing Session..."
+        subMessage="Almost there, just getting things ready!"
+      />
     );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* <Header /> */}
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
-            {/* Filters Sidebar (Left Column) */}
             <div className="md:col-span-1 space-y-6">
               <FeedFilter
                 feeds={availableFeeds}
@@ -125,16 +161,16 @@ export default function ExplorePage() {
               />
               <FilterBar
                 filterValues={filterValues}
-                onFilterChange={handleFilterChange} // General filter changes
+                onFilterChange={handleFilterChange}
                 onFilterReset={() => {
-                  handleFilterReset(); // Resets all filters including search terms
-                  setSelectedFeedObject(null); // Also reset selected feed in UI
+                  handleFilterReset();
+                  setSelectedFeedObject(null);
+                  refreshListings(); // Refresh after resetting filters
                 }}
                 activeFilterCount={getActiveFilterCount()}
               />
             </div>
 
-            {/* Listings Display (Right Column) */}
             <div className="md:col-span-3">
               {displayError && (
                 <div className="text-center py-8 bg-red-50 p-4 rounded-md border border-red-200">
@@ -152,6 +188,14 @@ export default function ExplorePage() {
                     Try Again
                   </Button>
                 </div>
+              )}
+              {effectiveIsLoading && !displayError && (
+                <LoadingStatusModal
+                  isOpen={true}
+                  onOpenChange={() => {}} // Should be controlled by isLoading state
+                  statusMessage="Fetching Listings..."
+                  subMessage="Hang tight, we're finding the best spots for you!"
+                />
               )}
               {!effectiveIsLoading &&
                 !displayError &&
@@ -177,7 +221,7 @@ export default function ExplorePage() {
               {!effectiveIsLoading && !displayError && listings.length > 0 && (
                 <ListingsGrid
                   listings={listings}
-                  isLoading={isLoadingListings}
+                  isLoading={isLoadingListingsHook ?? false}
                   onRefresh={handleRefreshAction}
                 />
               )}
@@ -185,7 +229,6 @@ export default function ExplorePage() {
           </div>
         </div>
       </main>
-      {/* <Footer /> */}
     </div>
   );
 }

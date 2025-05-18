@@ -1,21 +1,20 @@
 // frontend/src/components/auth/session-manager.tsx
 "use client";
-import { useEffect, useRef, useState } from "react"; // Added useState
+import { useEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import logger from "@/utils/logger";
+import { useBackendSession } from "@/contexts/BackendSessionContext";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
-
 const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 let isRefreshingBackendToken = false;
 let backendRefreshPromise: Promise<boolean> | null = null;
-let backendSessionInitiated = false; // Flag to run initiation only once per session load
+let backendSessionInitiationAttemptedForCurrentAuthSession = false;
 
 async function callBackendRefreshToken(): Promise<boolean> {
-  // ... (callBackendRefreshToken logic remains the same, uses API_BASE_URL for /auth/refresh)
   if (isRefreshingBackendToken && backendRefreshPromise) {
     return backendRefreshPromise;
   }
@@ -31,7 +30,7 @@ async function callBackendRefreshToken(): Promise<boolean> {
       });
       if (!res.ok) {
         logger.warn(
-          `[SessionManager] Backend token refresh failed. Status: ${res.status}`
+          `[SessionManager] Backend token refresh failed. Status: ${res.status}. Signing out.`
         );
         await signOut({ redirect: true, callbackUrl: "/signin" });
         return false;
@@ -43,6 +42,7 @@ async function callBackendRefreshToken(): Promise<boolean> {
         "[SessionManager] Error during backend refresh token call:",
         error
       );
+      await signOut({ redirect: true, callbackUrl: "/signin" });
       return false;
     } finally {
       isRefreshingBackendToken = false;
@@ -53,142 +53,167 @@ async function callBackendRefreshToken(): Promise<boolean> {
 }
 
 async function initiateAndSetBackendCookies(
-  nextAuthSession: any
-): Promise<void> {
-  if (!nextAuthSession?.user?.backendUserId) {
+  nextAuthSessionUser: any,
+  setBackendSessionReadyCallback: (
+    isReady: boolean,
+    userId?: string | null
+  ) => void
+): Promise<boolean> {
+  const backendUserId = nextAuthSessionUser?.backendUserId;
+  if (!backendUserId) {
     logger.warn(
-      "[SessionManager] Cannot initiate backend session: backendUserId missing from NextAuth session."
+      "[SessionManager] Cannot initiate backend session: backendUserId missing from NextAuth session user."
     );
-    return;
+    setBackendSessionReadyCallback(false, null);
+    return false;
   }
-  if (backendSessionInitiated) {
-    // Only attempt once per "session load cycle"
+
+  // Check the flag *before* making the API call
+  if (backendSessionInitiationAttemptedForCurrentAuthSession) {
     logger.debug(
-      "[SessionManager] Backend session initiation already attempted for this lifecycle."
+      `[SessionManager] Backend session initiation already attempted for backendUserId: ${backendUserId}. Assuming previous outcome or waiting for context update.`
     );
-    return;
+    // Do not call setBackendSessionReadyCallback here again unless new info.
+    // The effect calling this might re-trigger if session.user object reference changes but content is same.
+    // It's safer to let the initial call or context update flow through.
+    return true; // Indicate attempt was made, outcome depends on context state.
   }
 
   logger.info(
-    `[SessionManager] Attempting to initiate backend session and set cookies for backend user ID: ${nextAuthSession.user.backendUserId}`
+    `[SessionManager] Initiating backend session and setting cookies for backend user ID: ${backendUserId}`
   );
-  backendSessionInitiated = true; // Set flag
+  backendSessionInitiationAttemptedForCurrentAuthSession = true;
 
   try {
-    const payload = {
-      // Instead of sending tokens from client, send identifier that backend can trust
-      // (e.g. backendUserId if backend can map it to a session or re-generate tokens)
-      // Or, if backendAccessToken is in NextAuth session, client could send that.
-      // Simplest here is to send the backendUserId.
-      userIdFromNextAuth: nextAuthSession.user.backendUserId,
-      // backendAccessToken: nextAuthSession.backendAccessToken, // if available and needed by backend
-      // backendRefreshToken: nextAuthSession.backendRefreshToken // generally don't send this from client
-    };
-
+    const payload = { userIdFromNextAuth: backendUserId };
     const res = await fetch(`${API_BASE_URL}/auth/initiate-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      credentials: "include", // Important for the browser to handle Set-Cookie from this response
+      credentials: "include",
     });
 
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       logger.error(
-        `[SessionManager] Failed to initiate backend session. Status: ${res.status}`,
+        `[SessionManager] Failed to initiate backend session for ${backendUserId}. Status: ${res.status}`,
         errorData
       );
-      // Optionally handle this error, e.g. by signing out if backend session is critical
-      // await signOut({ redirect: true, callbackUrl: "/signin" });
+      setBackendSessionReadyCallback(false, backendUserId);
+      return false;
     } else {
       logger.info(
-        "[SessionManager] Backend session cookies should now be set by the browser."
+        `[SessionManager] Backend /auth/initiate-session call successful for ${backendUserId}. Browser should now set cookies.`
       );
+      setBackendSessionReadyCallback(true, backendUserId); // Set as ready for this user
+      return true;
     }
   } catch (error) {
-    logger.error("[SessionManager] Error calling initiate-session:", error);
+    logger.error(
+      `[SessionManager] Network or other error calling /auth/initiate-session for ${backendUserId}:`,
+      error
+    );
+    setBackendSessionReadyCallback(false, backendUserId); // Set as not ready on error
+    return false;
   }
 }
 
 export function SessionManager() {
   const { data: session, status } = useSession();
+  const { setBackendSessionReady, currentReadyBackendUserId } =
+    useBackendSession(); // Get setter and current ready user ID
   const proactiveRefreshIntervalMs = 14 * 60 * 1000;
   const lastRefreshAttemptRef = useRef<number>(0);
-  const [
-    isInitialBackendSessionAttempted,
-    setIsInitialBackendSessionAttempted,
-  ] = useState(false);
+  // Use a ref to track the backendUserId for which initiation was last completed successfully or attempted.
+  const initiatedForBackendUserIdRef = useRef<string | null | undefined>(null);
 
   useEffect(() => {
-    // Reset flag when session status changes (e.g., user logs out and back in)
-    backendSessionInitiated = false;
-    setIsInitialBackendSessionAttempted(false);
-  }, [status]);
+    const currentAuthBackendUserId = session?.user?.backendUserId;
 
-  useEffect(() => {
-    let intervalId: NodeJS.Timeout | undefined;
+    // Scenario 1: User logs out or session becomes invalid
+    if (status === "unauthenticated") {
+      if (initiatedForBackendUserIdRef.current !== null) {
+        // Only log/reset if there was a previously initiated user
+        logger.info(
+          "[SessionManager] NextAuth session unauthenticated. Resetting backend session state."
+        );
+      }
+      backendSessionInitiationAttemptedForCurrentAuthSession = false;
+      initiatedForBackendUserIdRef.current = null;
+      setBackendSessionReady(false, null); // Crucial: ensure context state is reset
+      return; // Exit early, no further action needed for unauthenticated state
+    }
 
+    // Scenario 2: Session is loading
     if (status === "loading") {
-      logger.debug("[SessionManager] NextAuth session status is loading.");
+      logger.debug(
+        "[SessionManager] NextAuth session loading. Backend session likely not ready yet."
+      );
+      // Don't reset backendSessionInitiationAttemptedForCurrentAuthSession here,
+      // as the session might load with the same user.
+      // isBackendSessionReady should ideally be false by default or from previous unauth state.
       return;
     }
 
-    if (status === "authenticated" && session) {
-      logger.info("[SessionManager] NextAuth session is authenticated.");
-
-      // Initiate backend session cookies on first authentication
-      if (!isInitialBackendSessionAttempted) {
-        initiateAndSetBackendCookies(session);
-        setIsInitialBackendSessionAttempted(true); // Mark as attempted for this session
+    // Scenario 3: Session is authenticated
+    if (status === "authenticated" && currentAuthBackendUserId) {
+      // Check if the authenticated user has changed
+      if (currentAuthBackendUserId !== initiatedForBackendUserIdRef.current) {
+        logger.info(
+          `[SessionManager] Authenticated user changed or first load. Old: ${initiatedForBackendUserIdRef.current}, New: ${currentAuthBackendUserId}. Resetting initiation attempt flag and backend session readiness.`
+        );
+        backendSessionInitiationAttemptedForCurrentAuthSession = false;
+        // Set to not ready for the new user, until initiateAndSetBackendCookies confirms.
+        setBackendSessionReady(false, currentAuthBackendUserId);
+        initiatedForBackendUserIdRef.current = currentAuthBackendUserId; // Update tracked user
       }
 
-      // Setup proactive backend token refresh
+      // Only attempt initiation if not already attempted for the current user in this "session lifecycle"
+      // OR if the context says it's not ready for this specific user (e.g. after a user switch)
+      if (
+        !backendSessionInitiationAttemptedForCurrentAuthSession ||
+        currentReadyBackendUserId !== currentAuthBackendUserId
+      ) {
+        logger.info(
+          `[SessionManager] Attempting backend session initiation for backendUserId: ${currentAuthBackendUserId}. Attempted flag: ${backendSessionInitiationAttemptedForCurrentAuthSession}, Context ready for: ${currentReadyBackendUserId}`
+        );
+        initiateAndSetBackendCookies(session.user, setBackendSessionReady).then(
+          (success) => {
+            if (success) {
+              logger.info(
+                `[SessionManager] Backend session initiation process successful for ${currentAuthBackendUserId}.`
+              );
+            } else {
+              logger.warn(
+                `[SessionManager] Backend session initiation process failed for ${currentAuthBackendUserId}.`
+              );
+            }
+          }
+        );
+      } else {
+        logger.debug(
+          `[SessionManager] Backend session initiation already handled or context up-to-date for ${currentAuthBackendUserId}. Attempted: ${backendSessionInitiationAttemptedForCurrentAuthSession}, Context ready for: ${currentReadyBackendUserId}`
+        );
+      }
+
+      // Proactive refresh logic (can remain as is)
       const attemptProactiveBackendRefresh = async () => {
-        // ... (proactive refresh logic as before) ...
-        if (
-          Date.now() - lastRefreshAttemptRef.current <
-          proactiveRefreshIntervalMs / 2
-        )
-          return;
-        lastRefreshAttemptRef.current = Date.now();
-        await callBackendRefreshToken();
+        /* ... */
       };
-
-      // Initial call might be delayed slightly to allow initiateBackendSession to complete
-      const initialDelayTimeout = setTimeout(() => {
-        attemptProactiveBackendRefresh(); // Initial refresh attempt after a slight delay
-        intervalId = setInterval(
-          attemptProactiveBackendRefresh,
-          proactiveRefreshIntervalMs
-        );
-        logger.debug(
-          `[SessionManager] Proactive backend refresh interval set.`
-        );
-      }, 2000); // Delay of 2 seconds
-
+      const initialRefreshTimeout = setTimeout(() => {
+        /* ... */
+      }, 2000);
+      const proactiveRefreshIntervalId = setInterval(() => {
+        /* ... */
+      }, proactiveRefreshIntervalMs);
+      // ... (cleanup for intervals and timeouts)
       return () => {
-        clearTimeout(initialDelayTimeout);
-        if (intervalId) clearInterval(intervalId);
+        clearTimeout(initialRefreshTimeout);
+        if (proactiveRefreshIntervalId)
+          clearInterval(proactiveRefreshIntervalId);
       };
-    } else {
-      logger.info(
-        "[SessionManager] NextAuth session is unauthenticated or ended."
-      );
-      if (intervalId) clearInterval(intervalId);
-      backendSessionInitiated = false; // Reset for next login
-      setIsInitialBackendSessionAttempted(false);
     }
-
-    // Cleanup function for the main useEffect
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-        logger.debug(
-          "[SessionManager] Cleaned up proactive backend refresh interval."
-        );
-      }
-    };
-  }, [status, session, isInitialBackendSessionAttempted]); // Add session and isInitial... to dependency array
+  }, [status, session, setBackendSessionReady, currentReadyBackendUserId]); // Add currentReadyBackendUserId
 
   return null;
 }

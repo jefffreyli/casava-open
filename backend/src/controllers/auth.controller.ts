@@ -89,11 +89,9 @@ export const authController = {
       logger.warn(
         "[AuthController] handleSocialLoginOrSignUp failed: Email, Provider, or Provider Account ID is required."
       );
-      return res
-        .status(400)
-        .json({
-          message: "Email, Provider, and Provider Account ID are required.",
-        });
+      return res.status(400).json({
+        message: "Email, Provider, and Provider Account ID are required.",
+      });
     }
 
     try {
@@ -296,26 +294,43 @@ export const authController = {
 
   async logout(req: Request, res: Response, next: NextFunction) {
     const clientRefreshToken = req.cookies.refreshToken;
-    const userId = req.user?.id;
+    const userId = req.user?.id; // Available if authenticateTokenMiddleware ran successfully
+    const jtiToBlacklist = req.user?.jti; // JTI of the access token used for this logout request
+    const expToBlacklist = req.user?.exp; // Expiry of that access token
+
     logger.info(
-      `[AuthController] Logout attempt for user: ${userId || "Unknown"}`
+      `[AuthController] Logout attempt for user: ${
+        userId || "Unknown"
+      }, JTI to blacklist: ${jtiToBlacklist}`
     );
 
     try {
       if (clientRefreshToken) {
         await authService.revokeRefreshToken(clientRefreshToken);
-      }
-      if (req.user?.jti && req.user.exp) {
-        await authService.addToBlacklist(
-          req.user.jti,
-          new Date(req.user.exp * 1000)
+        logger.info(
+          `[AuthController] Refresh token for user ${userId} revoked.`
         );
       }
-      clearTokenCookies(res);
+      // Blacklist the current access token's JTI
+      if (jtiToBlacklist && expToBlacklist) {
+        await authService.addToBlacklist(
+          jtiToBlacklist,
+          new Date(expToBlacklist * 1000)
+        );
+        logger.info(
+          `[AuthController] Access token JTI ${jtiToBlacklist} for user ${userId} added to blacklist.`
+        );
+      } else {
+        logger.warn(
+          `[AuthController] Could not blacklist JTI on logout: JTI or EXP missing from req.user. This may happen if logout is called on an already invalid session.`
+        );
+      }
+
+      clearTokenCookies(res); // This clears accessToken and refreshToken from browser
       res.status(200).json({ message: "Logout successful" });
     } catch (error) {
       logger.error(`[AuthController] Logout error for user ${userId}:`, error);
-      clearTokenCookies(res);
+      clearTokenCookies(res); // Still try to clear cookies on error
       next(error);
     }
   },

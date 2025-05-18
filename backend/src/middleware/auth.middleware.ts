@@ -2,6 +2,7 @@
 import { Request, Response, NextFunction } from "express";
 import { authService } from "../services/auth.service.js";
 import logger from "../utils/logger.js";
+import { ForbiddenError, UnauthorizedError } from "../types/error.types.js";
 
 declare global {
   namespace Express {
@@ -11,8 +12,8 @@ declare global {
         role?: string;
         jti?: string;
         exp?: number;
-        email?: string; // Added email as per auth.routes.ts /me
-        name?: string; // Added name as per auth.routes.ts /me
+        email?: string;
+        name?: string;
       };
     }
   }
@@ -41,13 +42,13 @@ export const authenticateTokenMiddleware = async (
   const path = req.path;
   logger.debug(`[AuthMiddleware] Attempting authentication for path: ${path}`);
   let accessToken = req.cookies.accessToken;
+  const clientRefreshToken = req.cookies.refreshToken;
   const isProduction = process.env.NODE_ENV === "production";
 
   if (!accessToken) {
     logger.info(
-      `[AuthMiddleware] No access token found in cookies for path: ${path}. Checking for refresh token.`
+      `[AuthMiddleware] No access token in cookies for path: ${path}.`
     );
-    const clientRefreshToken = req.cookies.refreshToken;
     if (clientRefreshToken) {
       logger.debug(
         `[AuthMiddleware] Refresh token found. Attempting to refresh access token for path: ${path}.`
@@ -63,100 +64,157 @@ export const authenticateTokenMiddleware = async (
         res.cookie("accessToken", newTokens.accessToken, {
           httpOnly: true,
           secure: isProduction,
-          sameSite: isProduction ? "none" : "lax", // Corrected to lowercase "none"
+          sameSite: isProduction ? "none" : "lax",
           maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE_MS,
           path: "/",
         });
         res.cookie("refreshToken", newTokens.refreshToken, {
           httpOnly: true,
           secure: isProduction,
-          sameSite: isProduction ? "none" : "lax", // Corrected to lowercase "none"
+          sameSite: isProduction ? "none" : "lax",
           maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
-          path: "/", // <<<< CHANGED TO "/"
+          path: "/",
         });
         logger.debug(
-          `[AuthMiddleware] New token cookies set after refresh. RefreshToken Path: /, SameSite: ${
-            isProduction ? "none" : "lax"
-          }, Secure: ${isProduction}`
+          `[AuthMiddleware] New token cookies set after refresh. Path: /`
         );
-        accessToken = newTokens.accessToken; // Use the new access token for the current request
+        accessToken = newTokens.accessToken; // Use the new access token
       } catch (refreshError: any) {
         logger.warn(
           `[AuthMiddleware] Token refresh failed for path: ${path}. Error: ${refreshError.message}`
         );
-        // Clear potentially invalid cookies
-        res.clearCookie("accessToken", { path: "/" });
-        res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
+        res.clearCookie("accessToken", {
+          path: "/",
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax",
+        });
+        res.clearCookie("refreshToken", {
+          path: "/",
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax",
+        });
         logger.debug(
           `[AuthMiddleware] Cookies cleared due to refresh failure for path: ${path}.`
         );
-        return res.status(401).json({
-          message: "Session expired or invalid. Please log in again.",
-        });
+        // Do not call next() with error if you want to allow public access for some routes later,
+        // instead, let routes that require auth check req.user. For API routes, this is fine.
+        return next(
+          new UnauthorizedError(
+            "Session expired or invalid. Please log in again."
+          )
+        );
       }
     } else {
       logger.info(
         `[AuthMiddleware] No access token and no refresh token for path: ${path}. Unauthorized.`
       );
-      return res
-        .status(401)
-        .json({ message: "Authentication required: No token provided." });
+      return next(
+        new UnauthorizedError("Authentication required: No token provided.")
+      );
     }
   }
 
-  try {
-    const payload = await authService.verifyToken(accessToken);
-    if (payload && payload.userId && payload.jti && payload.exp) {
-      if (await authService.isTokenBlacklisted(payload.jti)) {
-        logger.warn(
-          `[AuthMiddleware] Access token JTI ${payload.jti} is blacklisted for user ${payload.userId}. Path: ${path}.`
+  // If we now have an accessToken (either original or refreshed)
+  if (accessToken) {
+    try {
+      // Step 1: Preliminary check if JTI is blacklisted *before* full verification if possible
+      // This requires a way to peek into the JWT to get JTI without full verification, or a different flow.
+      // For simplicity with 'jose', full verification often happens first.
+      // The key change is ensuring blacklist check is definitively before allowing `next()`.
+
+      const payload = await authService.verifyToken(accessToken); // This verifies signature, expiry, issuer, audience
+
+      if (payload && payload.userId && payload.jti && payload.exp) {
+        // Step 2: NOW check blacklist *immediately* after successful verification
+        if (await authService.isTokenBlacklisted(payload.jti)) {
+          logger.warn(
+            `[AuthMiddleware] Access token JTI ${payload.jti} is blacklisted for user ${payload.userId}. Path: ${path}.`
+          );
+          res.clearCookie("accessToken", {
+            path: "/",
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+          });
+          res.clearCookie("refreshToken", {
+            path: "/",
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+          });
+          return next(
+            new ForbiddenError("Token revoked. Please log in again.")
+          );
+        }
+
+        // Step 3: Token is valid and not blacklisted, populate req.user
+        req.user = {
+          id: payload.userId,
+          role: payload.role,
+          jti: payload.jti,
+          exp: payload.exp,
+          email: payload.email || undefined,
+          name: payload.name || undefined,
+        };
+        logger.info(
+          `[AuthMiddleware] User ${payload.userId} authenticated successfully for path: ${path}.`
         );
-        res.clearCookie("accessToken", { path: "/" });
-        res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
-        return res
-          .status(401)
-          .json({ message: "Token revoked. Please log in again." });
+        next();
+      } else {
+        // This case means verifyToken returned null or an incomplete payload,
+        // which implies the token was invalid (expired, bad signature, wrong issuer/audience).
+        logger.warn(
+          `[AuthMiddleware] Token verification returned null or incomplete payload for path: ${path}.`
+        );
+        res.clearCookie("accessToken", {
+          path: "/",
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax",
+        });
+        // Don't necessarily clear refresh token if access token alone was bad, allow another refresh attempt.
+        // However, if verifyToken itself fails, the token is structurally bad.
+        return next(new ForbiddenError("Forbidden: Invalid token."));
       }
-      // Populate req.user with all necessary fields from the token payload
-      req.user = {
-        id: payload.userId,
-        role: payload.role,
-        jti: payload.jti,
-        exp: payload.exp,
-        email: payload.email || undefined,
-        name: payload.name || undefined,
-      };
-      logger.info(
-        `[AuthMiddleware] User ${payload.userId} authenticated successfully for path: ${path}.`
-      );
-      next();
-    } else {
+    } catch (error: any) {
+      // This catch block handles errors from authService.verifyToken (e.g., JWTExpired, JWSSignatureVerificationFailed)
       logger.warn(
-        `[AuthMiddleware] Token verification returned null or incomplete payload (missing userId, jti, or exp) for path: ${path}. Token: ${accessToken.substring(
-          0,
-          20
-        )}...`
+        `[AuthMiddleware] Token verification threw an error for path: ${path}. Error: ${error.message}`
       );
-      // Clear potentially invalid cookies if token is bad but not expired/blacklisted yet
-      res.clearCookie("accessToken", { path: "/" });
-      // Don't clear refreshToken here unless sure it's also compromised, to allow refresh attempt on next try.
-      // However, if accessToken is invalid, refresh might be the only way.
-      // If this path is hit often, investigate token generation or why verifyToken fails.
-      return res
-        .status(401)
-        .json({ message: "Forbidden: Invalid token payload content." });
+      res.clearCookie("accessToken", {
+        path: "/",
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
+      });
+      // Depending on the error, you might also clear the refresh token.
+      // For example, if the error indicates a signature issue, the token is clearly tampered with.
+      if (error.code === "ERR_JWT_EXPIRED") {
+        // If only expired, a refresh might still be possible if refresh token is valid.
+        // The logic at the start of the middleware handles this refresh attempt.
+        // If that refresh also fails, then it becomes an UnauthorizedError.
+        // So, if verifyToken fails due to expiry, and refresh was already attempted or not possible, then it's an auth failure.
+        // For now, if it reaches here, it means the token is problematic beyond just needing a refresh.
+        return next(
+          new ForbiddenError(
+            error.message || "Forbidden: Token processing error."
+          )
+        );
+      }
+      return next(
+        new ForbiddenError(
+          error.message || "Forbidden: Invalid or malformed token."
+        )
+      );
     }
-  } catch (error: any) {
-    logger.error(
-      `[AuthMiddleware] Unexpected error during token verification for path: ${path}. Error: ${
-        error.message
-      }. Token: ${accessToken.substring(0, 20)}...`
+  } else {
+    // This case should ideally be caught by the initial !accessToken check,
+    // but as a fallback if accessToken becomes null after a failed refresh that didn't exit.
+    logger.info(
+      `[AuthMiddleware] Reached end with no valid accessToken after checks for path: ${path}.`
     );
-    // Clear cookies if token is malformed or causes verification error
-    res.clearCookie("accessToken", { path: "/" });
-    res.clearCookie("refreshToken", { path: "/" }); // <<<< CHANGED TO "/"
-    return res
-      .status(401)
-      .json({ message: "Forbidden: Invalid or malformed token." });
+    return next(new UnauthorizedError("Authentication required."));
   }
 };

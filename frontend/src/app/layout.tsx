@@ -1,7 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
-import { SessionProvider } from "next-auth/react";
+import { SessionProvider as NextAuthSessionProvider } from "next-auth/react";
+import { BackendSessionProvider } from "@/contexts/BackendSessionContext";
 import { SessionManager } from "@/components/auth/session-manager";
 import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Toaster } from "@/components/ui/sonner";
@@ -32,11 +33,13 @@ export default function RootLayout({
       <body
         className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
       >
-        <SessionProvider>
-          <RootLayoutContent>{children}</RootLayoutContent>
-          <SessionManager />
-          <Toaster />
-        </SessionProvider>
+        <NextAuthSessionProvider>
+          <BackendSessionProvider>
+            <RootLayoutContent>{children}</RootLayoutContent>
+            <SessionManager />
+            <Toaster />
+          </BackendSessionProvider>
+        </NextAuthSessionProvider>
       </body>
     </html>
   );

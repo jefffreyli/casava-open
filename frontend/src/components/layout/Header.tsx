@@ -86,7 +86,49 @@ export function Header() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="flex items-center text-red-600 focus:text-red-600"
-                  onClick={() => signOut()}
+                  onClick={async () => {
+                    try {
+                      const IS_DEV = process.env.NODE_ENV === "development";
+                      const PROD_API_URL =
+                        process.env.NEXT_PUBLIC_API_BASE_URL_PROD ||
+                        "http://localhost:3001/api";
+                      const API_BASE_URL = IS_DEV
+                        ? "/api/backend"
+                        : PROD_API_URL;
+
+                      // Call backend logout first
+                      const response = await fetch(
+                        `${API_BASE_URL}/auth/logout`,
+                        {
+                          method: "POST",
+                          credentials: "include",
+                        }
+                      );
+
+                      if (!response.ok) {
+                        throw new Error(
+                          `Backend logout failed with status: ${response.status}`
+                        );
+                      }
+
+                      // Clear any local storage items
+                      localStorage.clear();
+                      sessionStorage.clear();
+
+                      // Then sign out from NextAuth
+                      await signOut({
+                        callbackUrl: "/",
+                        redirect: true,
+                      });
+                    } catch (error) {
+                      console.error("Error during sign out:", error);
+                      // Even if there's an error, try to sign out from NextAuth
+                      await signOut({
+                        callbackUrl: "/",
+                        redirect: true,
+                      });
+                    }
+                  }}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Sign out</span>
