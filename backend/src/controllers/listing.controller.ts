@@ -23,7 +23,18 @@ export const listingController = {
    */
   queryAllListings: (async (req: Request, res: Response) => {
     try {
-      const listings = await listingService.findAll(req.query);
+      // Get userId from authenticated user
+      const userId = req.user?.id;
+      if (!userId) {
+        logger.warn(
+          "Unauthorized attempt to get listings: No userId found in req.user"
+        );
+        return res
+          .status(401)
+          .json({ error: "Unauthorized: User not authenticated" });
+      }
+
+      const listings = await listingService.findAll(req.query, userId);
 
       // Generate ETag from listings data
       const listingsString = JSON.stringify(listings);
@@ -56,11 +67,23 @@ export const listingController = {
    */
   queryListingById: (async (req: Request, res: Response) => {
     try {
+      const userId = req.user?.id;
+      if (!userId) {
+        logger.warn(
+          "Unauthorized attempt to get listing: No userId found in req.user"
+        );
+        return res
+          .status(401)
+          .json({ error: "Unauthorized: User not authenticated" });
+      }
+
       const { id } = req.params;
-      const listing = await listingService.findById(id);
+      const listing = await listingService.findById(id, userId);
 
       if (!listing) {
-        throw new NotFoundError(`Listing with ID ${id} not found`);
+        throw new NotFoundError(
+          `Listing with ID ${id} not found or not authorized`
+        );
       }
 
       res.json(listing);
@@ -79,7 +102,27 @@ export const listingController = {
    */
   queryListingsByUserId: (async (req: Request, res: Response) => {
     try {
-      const { userId } = req.params;
+      const userId = req.user?.id;
+      if (!userId) {
+        logger.warn(
+          "Unauthorized attempt to get listings: No userId found in req.user"
+        );
+        return res
+          .status(401)
+          .json({ error: "Unauthorized: User not authenticated" });
+      }
+
+      // Ensure users can only access their own listings
+      const requestedUserId = req.params.userId;
+      if (requestedUserId !== userId) {
+        logger.warn(
+          `User ${userId} attempted to access listings for user ${requestedUserId}`
+        );
+        return res
+          .status(403)
+          .json({ error: "Forbidden: Cannot access other users' listings" });
+      }
+
       const listings = await listingService.findByUserId(userId);
 
       if (!listings || listings.length === 0) {

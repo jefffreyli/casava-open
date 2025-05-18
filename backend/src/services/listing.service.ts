@@ -19,7 +19,7 @@ export const listingService = {
   /**
    * Find all listings with optional filtering
    */
-  async findAll(filters: any = {}) {
+  async findAll(filters: any = {}, userId: string) {
     try {
       // Extract filter parameters
       const {
@@ -36,8 +36,20 @@ export const listingService = {
         ...otherFilters
       } = filters;
 
+      // First, find all feed IDs associated with the given userId
+      const userFeeds = await prisma.feed.findMany({
+        where: { userId },
+        select: { id: true },
+      });
+
+      const feedIds = userFeeds.map((feed) => feed.id);
+
       // Build the where clause for filtering
-      const where: any = {};
+      const where: any = {
+        feedId: {
+          in: feedIds, // Filter listings where feedId is in the list of user's feed IDs
+        },
+      };
 
       // Apply filters if they exist
       if (price_min) {
@@ -97,9 +109,12 @@ export const listingService = {
         },
         include: {
           user: true,
+          feed: true, // Include feed information
         },
       });
-      logger.info(`Found ${listings.length} listings matching filters`);
+      logger.info(
+        `Found ${listings.length} listings matching filters for user ${userId}`
+      );
       return listings;
     } catch (error) {
       logger.error("Error finding listings:", error);
@@ -108,16 +123,37 @@ export const listingService = {
   },
 
   /**
-   * Find a listing by ID
+   * Find a listing by ID, ensuring it belongs to the user's feeds
    */
-  async findById(id: string) {
+  async findById(id: string, userId: string) {
     try {
-      const listing = await prisma.listing.findUnique({
-        where: { id },
+      // First, find all feed IDs associated with the given userId
+      const userFeeds = await prisma.feed.findMany({
+        where: { userId },
+        select: { id: true },
+      });
+
+      const feedIds = userFeeds.map((feed) => feed.id);
+
+      const listing = await prisma.listing.findFirst({
+        where: {
+          id,
+          feedId: {
+            in: feedIds, // Only return if listing belongs to one of user's feeds
+          },
+        },
         include: {
           user: true,
+          feed: true,
         },
       });
+
+      if (!listing) {
+        logger.warn(
+          `Listing ${id} not found or not authorized for user ${userId}`
+        );
+        return null;
+      }
 
       return listing;
     } catch (error) {
@@ -127,14 +163,27 @@ export const listingService = {
   },
 
   /**
-   * Find listings by user ID
+   * Find listings by user ID, ensuring they belong to the user's feeds
    */
   async findByUserId(userId: string) {
     try {
-      const listings = await prisma.listing.findMany({
+      // First, find all feed IDs associated with the given userId
+      const userFeeds = await prisma.feed.findMany({
         where: { userId },
+        select: { id: true },
+      });
+
+      const feedIds = userFeeds.map((feed) => feed.id);
+
+      const listings = await prisma.listing.findMany({
+        where: {
+          feedId: {
+            in: feedIds, // Only return listings that belong to user's feeds
+          },
+        },
         include: {
-          user: true, // Include the full user object
+          user: true,
+          feed: true,
         },
         orderBy: {
           createdAt: "desc",
