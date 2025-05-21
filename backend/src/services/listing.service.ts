@@ -1,8 +1,3 @@
-/**
- * Listing service.
- * Contains business logic for listing operations.
- * Interacts with Prisma client for database operations.
- */
 import { prisma } from "../utils/prisma.js";
 import {
   StandardizedListing,
@@ -11,17 +6,19 @@ import {
   ListingIntent,
 } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
-import { Prisma } from "@prisma/client";
+import { Prisma, Listing as PrismaListing } from "@prisma/client";
 
 export const listingService = {
   async findAll(
     filters: any = {},
     userId: string
-  ): Promise<
-    Prisma.ListingGetPayload<{
+  ): Promise<{
+    listings: Prisma.ListingGetPayload<{
       include: { user: true; feed: { include: { user: true } } };
-    }>[]
-  > {
+    }>[];
+    totalCount: number;
+  }> {
+    // Updated return type
     try {
       logger.info(
         `[ListingService] findAll: Called for userId: ${userId} with client filters: ${JSON.stringify(
@@ -34,19 +31,11 @@ export const listingService = {
         select: { id: true, name: true },
       });
 
-      logger.info(
-        `[ListingService] findAll: User ${userId} owns ${
-          userFeeds.length
-        } feeds: ${JSON.stringify(
-          userFeeds.map((f) => ({ id: f.id, name: f.name }))
-        )}`
-      );
-
       if (userFeeds.length === 0) {
         logger.info(
           `[ListingService] findAll: User ${userId} has no feeds. Returning empty list.`
         );
-        return [];
+        return { listings: [], totalCount: 0 };
       }
       const feedIdsTheUserOwns = userFeeds.map((feed) => feed.id);
 
@@ -68,35 +57,38 @@ export const listingService = {
         source,
         intent,
         feedId: clientRequestedSpecificFeedId,
+        page = "1", // Default to page 1
+        pageSize = "12", // Default page size (e.g., 12 listings per page)
       } = filters;
+
+      const pageNum = parseInt(page as string, 10);
+      const limit = parseInt(pageSize as string, 10);
+      const skip = (pageNum - 1) * limit;
 
       // Price filter
       const priceFilterConditions: Prisma.FloatFilter = {};
       let applyPriceFilter = false;
-      if (price_min !== undefined && !isNaN(parseFloat(price_min))) {
-        priceFilterConditions.gte = parseFloat(price_min);
+      if (price_min !== undefined && !isNaN(parseFloat(price_min as string))) {
+        priceFilterConditions.gte = parseFloat(price_min as string);
         applyPriceFilter = true;
       }
-      if (price_max !== undefined && !isNaN(parseFloat(price_max))) {
-        priceFilterConditions.lte = parseFloat(price_max);
+      if (price_max !== undefined && !isNaN(parseFloat(price_max as string))) {
+        priceFilterConditions.lte = parseFloat(price_max as string);
         applyPriceFilter = true;
       }
       if (applyPriceFilter) {
         whereClause.price = priceFilterConditions;
       }
 
-      // Property type (assuming search in title)
       if (property_type && typeof property_type === "string") {
         whereClause.title = { contains: property_type, mode: "insensitive" };
       }
-
       if (bedrooms !== undefined && !isNaN(parseInt(bedrooms as string, 10))) {
         whereClause.rooms = parseInt(bedrooms as string, 10);
       }
       if (bathrooms !== undefined && !isNaN(parseFloat(bathrooms as string))) {
         whereClause.bathrooms = parseFloat(bathrooms as string);
       }
-
       if (location && typeof location === "string") {
         whereClause.OR = [
           { addressCity: { contains: location, mode: "insensitive" } },
@@ -104,14 +96,18 @@ export const listingService = {
           { title: { contains: location, mode: "insensitive" } },
         ];
       }
-
-      if (available_from && !isNaN(new Date(available_from).getTime())) {
-        whereClause.availableFrom = { gte: new Date(available_from) };
+      if (
+        available_from &&
+        !isNaN(new Date(available_from as string).getTime())
+      ) {
+        whereClause.availableFrom = { gte: new Date(available_from as string) };
       }
-      if (available_until && !isNaN(new Date(available_until).getTime())) {
-        whereClause.availableTo = { lte: new Date(available_until) };
+      if (
+        available_until &&
+        !isNaN(new Date(available_until as string).getTime())
+      ) {
+        whereClause.availableTo = { lte: new Date(available_until as string) };
       }
-
       if (
         source &&
         Object.values(ListingSource).includes(source as ListingSource)
@@ -131,42 +127,37 @@ export const listingService = {
         clientRequestedSpecificFeedId.trim() !== ""
       ) {
         const requestedFeed = clientRequestedSpecificFeedId.trim();
-        logger.info(
-          `[ListingService] findAll: Client requested specific feedId: '${requestedFeed}'`
-        );
         if (feedIdsTheUserOwns.includes(requestedFeed)) {
           whereClause.feedId = requestedFeed;
-          logger.info(
-            `[ListingService] findAll: Applied specific feedId filter: ${requestedFeed}.`
-          );
         } else {
           logger.warn(
-            `[ListingService] findAll: User ${userId} requested specific feedId ${requestedFeed} which they do not own or is invalid. Returning no listings.`
+            `[ListingService] findAll: User ${userId} requested feedId ${requestedFeed} which they do not own. Returning no listings.`
           );
-          return [];
+          return { listings: [], totalCount: 0 };
         }
-      } else {
-        logger.info(
-          `[ListingService] findAll: No valid specific feedId filter from client. Using all owned feedIds: ${JSON.stringify(
-            feedIdsTheUserOwns
-          )}`
-        );
       }
 
       logger.debug(
         `[ListingService] findAll: Final Prisma whereClause: ${JSON.stringify(
           whereClause
-        )}`
+        )}, skip: ${skip}, take: ${limit}`
       );
-      const listings = await prisma.listing.findMany({
-        where: whereClause,
-        orderBy: { createdAt: "desc" },
-        include: { user: true, feed: { include: { user: true } } },
-      });
+
+      const [listings, totalCount] = await prisma.$transaction([
+        prisma.listing.findMany({
+          where: whereClause,
+          orderBy: { createdAt: "desc" },
+          skip: skip,
+          take: limit,
+          include: { user: true, feed: { include: { user: true } } },
+        }),
+        prisma.listing.count({ where: whereClause }),
+      ]);
+
       logger.info(
-        `[ListingService] findAll: Returning ${listings.length} listings for user ${userId}.`
+        `[ListingService] findAll: Returning ${listings.length} listings for page ${pageNum} (total: ${totalCount}) for user ${userId}.`
       );
-      return listings;
+      return { listings, totalCount };
     } catch (error) {
       logger.error(
         `[ListingService] findAll: Error for userId ${userId}:`,
@@ -176,6 +167,8 @@ export const listingService = {
     }
   },
 
+  // findById, findByUserId, create, update, delete methods remain largely the same
+  // ... (other service methods)
   async findById(
     id: string,
     userId: string
@@ -226,6 +219,8 @@ export const listingService = {
       include: { user: true; feed: { include: { user: true } } };
     }>[]
   > {
+    // This might need pagination too if it can return many results, or be a summary.
+    // For now, keeping it as is, but consider its use case.
     try {
       logger.debug(
         `[ListingService] findByUserId: Called for ownerUserId: ${ownerUserId}`
@@ -260,7 +255,6 @@ export const listingService = {
       throw error;
     }
   },
-
   async create(
     data: StandardizedListing,
     authenticatedUserId: string
@@ -300,7 +294,7 @@ export const listingService = {
       const newListing = await prisma.listing.create({
         data: {
           casavaId: data.casavaId,
-          sourceId: data.sourceId, // This is the FK to Source model
+          sourceId: data.sourceId,
           title: data.title,
           description: data.description,
           addressStreet: data.address.street,
@@ -309,8 +303,8 @@ export const listingService = {
           addressPostalCode: data.address.postalCode,
           addressCountry: data.address.country,
           price: data.price,
-          availableFrom: new Date(data.availableFrom), // StandardizedListing should have Date objects
-          availableTo: new Date(data.availableTo), // StandardizedListing should have Date objects
+          availableFrom: new Date(data.availableFrom),
+          availableTo: new Date(data.availableTo),
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
@@ -320,9 +314,9 @@ export const listingService = {
           genderPreference: data.genderPreference,
           postTime: data.postTime,
           postUrl: data.postUrl,
-          source: data.source, // From augmented StandardizedListing
+          source: data.source,
           intent: data.intent || ListingIntent.OFFERING,
-          userId: listingUserId,
+          userId: listingUserId, // Ensure this is set correctly
           feedId: data.feedId,
         },
         include: { user: true, feed: { include: { user: true } } },
@@ -348,7 +342,6 @@ export const listingService = {
       throw error;
     }
   },
-
   async update(
     id: string,
     data: Partial<StandardizedListing>,
@@ -380,32 +373,36 @@ export const listingService = {
       }
 
       const prismaUpdateData: Prisma.ListingUpdateInput = {
-        title: data.title,
-        description: data.description,
-        price: data.price,
-        addressStreet: data.address?.street,
-        addressCity: data.address?.city,
-        addressState: data.address?.state,
-        addressPostalCode: data.address?.postalCode,
-        addressCountry: data.address?.country,
-        availableFrom: data.availableFrom
-          ? new Date(data.availableFrom)
-          : undefined,
-        availableTo: data.availableTo ? new Date(data.availableTo) : undefined,
-        rooms: data.rooms,
-        bathrooms: data.bathrooms,
-        amenities: data.amenities,
-        contactMethod: data.contactMethod,
-        images: data.images,
-        parking: data.parking,
-        genderPreference: data.genderPreference,
-        postTime: data.postTime,
-        postUrl: data.postUrl,
-        source: data.source,
-        intent: data.intent,
-        user: listingUserIdUpdate
-          ? { connect: { id: listingUserIdUpdate } }
-          : undefined,
+        ...(data.title && { title: data.title }),
+        ...(data.description && { description: data.description }),
+        ...(data.price !== undefined && { price: data.price }),
+        ...(data.address?.street && { addressStreet: data.address.street }),
+        ...(data.address?.city && { addressCity: data.address.city }),
+        ...(data.address?.state && { addressState: data.address.state }),
+        ...(data.address?.postalCode !== undefined && {
+          addressPostalCode: data.address.postalCode,
+        }),
+        ...(data.address?.country && { addressCountry: data.address.country }),
+        ...(data.availableFrom && {
+          availableFrom: new Date(data.availableFrom),
+        }),
+        ...(data.availableTo && { availableTo: new Date(data.availableTo) }),
+        ...(data.rooms !== undefined && { rooms: data.rooms }),
+        ...(data.bathrooms !== undefined && { bathrooms: data.bathrooms }),
+        ...(data.amenities && { amenities: data.amenities }),
+        ...(data.contactMethod && { contactMethod: data.contactMethod }),
+        ...(data.images && { images: data.images }),
+        ...(data.parking !== undefined && { parking: data.parking }),
+        ...(data.genderPreference && {
+          genderPreference: data.genderPreference,
+        }),
+        ...(data.postTime && { postTime: data.postTime }),
+        ...(data.postUrl && { postUrl: data.postUrl }),
+        ...(data.source && { source: data.source }),
+        ...(data.intent && { intent: data.intent }),
+        ...(listingUserIdUpdate && {
+          user: { connect: { id: listingUserIdUpdate } },
+        }),
         updatedAt: new Date(),
       };
 

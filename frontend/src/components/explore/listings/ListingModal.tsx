@@ -30,32 +30,33 @@ export function ListingModal({
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Handle image URLs
-  const imageUrls = Array.isArray(listing.imageUrl)
-    ? listing.imageUrl
-    : listing.imageUrl
-    ? [listing.imageUrl]
-    : [];
-
-  const nextImage = () => {
-    if (imageUrls.length > 1) {
-      setCurrentImageIndex((prevIndex) =>
-        prevIndex === imageUrls.length - 1 ? 0 : prevIndex + 1
-      );
-    }
-  };
-
-  const prevImage = () => {
-    if (imageUrls.length > 1) {
-      setCurrentImageIndex((prevIndex) =>
-        prevIndex === 0 ? imageUrls.length - 1 : prevIndex - 1
-      );
-    }
-  };
+  // Use listing.images (should be string[] or undefined)
+  const imageUrls = listing.images || [];
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onFavoriteToggle(!isFavorite);
+  };
+
+  // Helper to format address for display
+  const formatDisplayAddress = (address: Listing["address"]): string => {
+    if (!address) return "Location not specified";
+    const parts = [
+      address.street,
+      address.city,
+      address.state,
+      address.postalCode,
+      address.country,
+    ];
+    return parts
+      .filter(
+        (p) =>
+          p &&
+          String(p).trim() !== "Not specified" &&
+          String(p).trim() !== "N/A" &&
+          String(p).trim() !== "0"
+      )
+      .join(", ");
   };
 
   return (
@@ -76,9 +77,8 @@ export function ListingModal({
                     onError={(
                       e: React.SyntheticEvent<HTMLImageElement, Event>
                     ) => {
-                      // Handle image load errors
                       const target = e.currentTarget;
-                      target.onerror = null;
+                      target.onerror = null; // Prevent infinite loop if placeholder also fails
                       target.src = "https://placehold.co/600x400?text=No+Image";
                       console.error(
                         "Image load error for:",
@@ -86,39 +86,39 @@ export function ListingModal({
                       );
                     }}
                   />
-                  {/* Image carousel controls - only show if multiple images */}
                   {imageUrls.length > 1 && (
                     <div className="absolute inset-0">
-                      {/* Navigation arrows */}
                       <div className="absolute inset-0 flex items-center justify-between px-2 z-10">
                         <Button
                           variant="outline"
                           size="icon"
                           className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
                           onClick={() =>
+                            // Use ChevronLeft for previous
                             setCurrentImageIndex(
                               (currentImageIndex - 1 + imageUrls.length) %
                                 imageUrls.length
                             )
                           }
+                          aria-label="Previous image"
                         >
-                          <X className="h-4 w-4 rotate-180" />
+                          <ChevronLeft className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="outline"
                           size="icon"
                           className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
                           onClick={() =>
+                            // Use ChevronRight for next
                             setCurrentImageIndex(
                               (currentImageIndex + 1) % imageUrls.length
                             )
                           }
+                          aria-label="Next image"
                         >
-                          <X className="h-4 w-4" />
+                          <ChevronRight className="h-4 w-4" />
                         </Button>
                       </div>
-
-                      {/* Image indicators */}
                       <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10">
                         {imageUrls.map((_, index: number) => (
                           <span
@@ -140,23 +140,24 @@ export function ListingModal({
                 </div>
               )}
             </div>
-
-            {/* Thumbnail grid */}
             {imageUrls.length > 1 && (
               <div className="grid grid-cols-3 gap-2 p-4">
                 {imageUrls.map((image, index: number) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`relative aspect-square rounded-lg overflow-hidden ${
-                      index === currentImageIndex ? "ring-2 ring-primary" : ""
+                    className={`relative aspect-square rounded-lg overflow-hidden transition-all focus:outline-none ${
+                      index === currentImageIndex
+                        ? "ring-2 ring-primary ring-offset-1"
+                        : "hover:opacity-80"
                     }`}
+                    aria-label={`View image ${index + 1}`}
                   >
                     <BaseSixtyFourImage
                       src={image}
-                      alt={`View ${index + 1}`}
+                      alt={`Thumbnail ${index + 1}`}
                       fill
-                      className="object-cover hover:opacity-90 transition-opacity"
+                      className="object-cover"
                     />
                   </button>
                 ))}
@@ -165,24 +166,34 @@ export function ListingModal({
           </div>
 
           {/* Right side - Details */}
-          <div className="md:w-1/2 p-6 overflow-y-auto max-h-[80vh]">
+          <div className="md:w-1/2 p-6 overflow-y-auto max-h-[calc(100vh-4rem)] md:max-h-[80vh]">
+            {" "}
+            {/* Adjusted max height */}
             <div className="flex justify-between items-start mb-6">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">
                   {listing.title || listing.propertyType}
                 </h2>
-                <p className="text-gray-600">{listing.location}</p>
+                {/* Use listing.address object */}
+                <p className="text-gray-600">
+                  {formatDisplayAddress(listing.address)}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => onFavoriteToggle(!isFavorite)}
+                  onClick={handleFavoriteClick}
+                  aria-label={
+                    isFavorite ? "Remove from favorites" : "Add to favorites"
+                  }
                 >
                   <Heart
-                    className={`h-5 w-5 ${
-                      isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"
+                    className={`h-5 w-5 transition-colors ${
+                      isFavorite
+                        ? "fill-red-500 text-red-500"
+                        : "text-gray-400 hover:text-red-400"
                     }`}
                   />
                 </Button>
@@ -191,104 +202,135 @@ export function ListingModal({
                   size="icon"
                   className="h-8 w-8"
                   onClick={onClose}
+                  aria-label="Close modal"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-5 w-5 text-gray-500 hover:text-gray-700" />
                 </Button>
               </div>
             </div>
-
-            <div className="space-y-8">
-              {/* Price and Availability */}
-              <div className="grid grid-cols-2 gap-8">
+            <div className="space-y-6">
+              {" "}
+              {/* Reduced spacing from space-y-8 */}
+              <div className="grid grid-cols-2 gap-6">
+                {" "}
+                {/* Reduced spacing from gap-8 */}
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  <h3 className="text-sm font-medium text-gray-500 mb-1">
+                    {" "}
+                    {/* Reduced margin */}
                     Price
                   </h3>
                   <p className="text-2xl font-bold text-primary">
-                    $
-                    {typeof listing.price === "string"
-                      ? parseFloat(listing.price).toLocaleString()
-                      : listing.price.toLocaleString()}
+                    ${listing.price.toLocaleString()}{" "}
+                    {/* Assumes price is number */}
                   </p>
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  <h3 className="text-sm font-medium text-gray-500 mb-1">
+                    {" "}
+                    {/* Reduced margin */}
                     Available
                   </h3>
-                  <p className="text-lg text-gray-900">
-                    {formatDate(new Date(listing.availableFrom).toISOString())}{" "}
-                    to {formatDate(new Date(listing.availableTo).toISOString())}
+                  <p className="text-base text-gray-900">
+                    {" "}
+                    {/* Reduced font size */}
+                    {formatDate(listing.availableFrom)} to{" "}
+                    {formatDate(listing.availableTo)}
                   </p>
                 </div>
               </div>
-
-              {/* Description */}
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Description
-                </h3>
-                <p className="text-gray-900 whitespace-pre-wrap">
-                  {listing.description}
-                </p>
-              </div>
-
-              {/* Details */}
+              {listing.description && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 mb-1">
+                    {" "}
+                    {/* Reduced margin */}
+                    Description
+                  </h3>
+                  <p className="text-gray-700 whitespace-pre-wrap text-sm leading-relaxed">
+                    {" "}
+                    {/* Adjusted text style */}
+                    {listing.description}
+                  </p>
+                </div>
+              )}
               <div>
                 <h3 className="text-sm font-medium text-gray-500 mb-2">
                   Details
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-gray-900">
-                      {listing.bedrooms || 0}{" "}
-                      {listing.bedrooms === 1 ? "bedroom" : "bedrooms"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-900">
-                      {listing.bathrooms || 0}{" "}
-                      {listing.bathrooms === 1 ? "bathroom" : "bathrooms"}
-                    </p>
-                  </div>
-                  {listing.genderPreference && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-gray-700">
+                  {" "}
+                  {/* Reduced gap and text size */}
+                  {listing.rooms !== undefined && (
                     <div>
-                      <p className="text-gray-900">
-                        {listing.genderPreference} preferred
+                      <p>
+                        {listing.rooms}{" "}
+                        {listing.rooms === 1 ? "bedroom" : "bedrooms"}
                       </p>
                     </div>
                   )}
-                  {listing.parking && (
+                  {listing.bathrooms !== undefined && (
                     <div>
-                      <p className="text-gray-900">Parking available</p>
+                      <p>
+                        {listing.bathrooms}{" "}
+                        {listing.bathrooms === 1 ? "bathroom" : "bathrooms"}
+                      </p>
                     </div>
                   )}
-                  {typeof listing.utilitiesIncluded === "string" && (
+                  {listing.genderPreference &&
+                    listing.genderPreference !== "N/A" && (
+                      <div>
+                        <p>{listing.genderPreference} preferred</p>
+                      </div>
+                    )}
+                  {listing.parking && (
                     <div>
-                      <p className="text-gray-900">
-                        Utilities: {listing.utilitiesIncluded}
+                      <p>
+                        {typeof listing.parking === "string"
+                          ? listing.parking
+                          : "Parking available"}
+                      </p>
+                    </div>
+                  )}
+                  {listing.utilitiesIncluded && (
+                    <div>
+                      <p>
+                        Utilities:{" "}
+                        {typeof listing.utilitiesIncluded === "string"
+                          ? listing.utilitiesIncluded
+                          : listing.utilitiesIncluded
+                          ? "Included"
+                          : "Not specified"}
                       </p>
                     </div>
                   )}
                 </div>
               </div>
-
-              {/* Contact Information */}
-              {listing.contactInfo && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Contact Information
-                  </h3>
-                  <p className="text-gray-900">{listing.contactInfo}</p>
-                </div>
-              )}
-
-              {/* External Link */}
-              <div className="pt-4">
+              {listing.contactInfo &&
+                listing.contactInfo !== "Not specified" && (
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500 mb-1">
+                      Contact Information
+                    </h3>
+                    <p className="text-gray-700 text-sm">
+                      {listing.contactInfo}
+                    </p>
+                  </div>
+                )}
+              <div className="pt-2">
+                {" "}
+                {/* Reduced padding */}
                 <Button
-                  className="w-full"
-                  onClick={() => window.open(listing.postUrl, "_blank")}
+                  className="w-full flex items-center justify-center gap-2"
+                  onClick={() =>
+                    window.open(
+                      listing.postUrl,
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                  }
+                  aria-label="View original post"
                 >
-                  View Original Post
+                  View Original Post <ExternalLink className="h-4 w-4" />
                 </Button>
               </div>
             </div>

@@ -15,44 +15,43 @@ interface ListingsGridProps {
   listings: Listing[];
   isLoading: boolean;
   onRefresh: () => void;
+  onLoadMore: () => void;
+  hasMore: boolean;
 }
 
 export function ListingsGrid({
   listings,
   isLoading = false,
   onRefresh,
+  onLoadMore,
+  hasMore,
 }: ListingsGridProps) {
   const [sortBy, setSortBy] = useState<string>("newest");
 
-  // Sort listings based on the selected sort criteria
+  // Client-side sorting after all pages are loaded/aggregated.
   const sortedListings = [...listings].sort((a, b) => {
     switch (sortBy) {
       case "price-low":
-        return typeof a.price === "number" && typeof b.price === "number"
-          ? a.price - b.price
-          : 0;
+        return (
+          (typeof a.price === "number" ? a.price : Infinity) -
+          (typeof b.price === "number" ? b.price : Infinity)
+        );
       case "price-high":
-        return typeof a.price === "number" && typeof b.price === "number"
-          ? b.price - a.price
-          : 0;
+        return (
+          (typeof b.price === "number" ? b.price : -Infinity) -
+          (typeof a.price === "number" ? a.price : -Infinity)
+        );
       case "newest":
       default:
-        return new Date(b.postTime).getTime() - new Date(a.postTime).getTime();
+        // Ensure postTime is valid before creating Date objects
+        const dateA = a.postTime ? new Date(a.postTime).getTime() : 0;
+        const dateB = b.postTime ? new Date(b.postTime).getTime() : 0;
+        return dateB - dateA;
     }
   });
 
-  if (isLoading) {
-    return (
-      <div className="w-full flex flex-col items-center justify-center py-12 px-4">
-        <div className="h-10 w-10 rounded-full border-2 border-t-primary border-r-primary border-b-primary-light border-l-primary-light animate-spin mb-4"></div>
-        <p className="text-lg font-medium text-primary">
-          Finding perfect matches...
-        </p>
-      </div>
-    );
-  }
-
-  if (listings.length === 0) {
+  if (listings.length === 0 && !isLoading) {
+    // Only show "No listings" if not actively loading more
     return (
       <div className="w-full bg-white rounded-lg border border-dashed border-primary/30 p-8 text-center">
         <div className="flex flex-col items-center">
@@ -60,15 +59,12 @@ export function ListingsGrid({
             <span className="text-xl">🏠</span>
           </div>
           <h3 className="text-xl font-bold mb-2 text-primary">
-            No listings found
+            No listings match your filters
           </h3>
           <p className="text-muted-foreground max-w-md mx-auto mb-4">
-            Try adjusting your filters to see more results, or check back later
-            for new listings.
+            Try adjusting your filters to see more results, or check back later.
           </p>
-          {onRefresh && (
-            <RefreshButton onClick={onRefresh} isLoading={isLoading} />
-          )}
+          {/* The general Refresh button might be less relevant here if no results */}
         </div>
       </div>
     );
@@ -79,14 +75,14 @@ export function ListingsGrid({
       <div className="flex justify-between items-center bg-white py-2 px-4 rounded-lg border mb-4">
         <div className="bg-primary/5 rounded-md px-3 py-1.5">
           <p className="text-primary font-medium">
-            {listings.length} {listings.length === 1 ? "listing" : "listings"}{" "}
-            found
+            Showing {listings.length}{" "}
+            {listings.length === 1 ? "listing" : "listings"}
+            {/* Optionally show total count if available from useListings and passed here */}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {/* {onRefresh && (
-            <RefreshButton onClick={onRefresh} isLoading={isLoading} />
-          )} */}
+          {/* General refresh button might be moved to ExplorePage header */}
+          {/* <RefreshButton onClick={onRefresh} isLoading={isGeneralLoading} /> */}
           <span className="text-sm font-medium text-gray-600">Sort by:</span>
           <Select
             defaultValue={sortBy}
@@ -105,21 +101,14 @@ export function ListingsGrid({
         </div>
       </div>
 
-      {/* The grid has a consistent layout with cards in rows */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 relative">
         {sortedListings.map((listing, index) => {
-          // Determine position in grid for panel expansion direction
           let position: "left" | "middle" | "right" = "middle";
-
-          // Since we can't reliably check window.innerWidth during SSR,
-          // we'll use the column position logic based on grid layout
-          // For a 3-column layout
           position =
             index % 3 === 0 ? "left" : index % 3 === 2 ? "right" : "middle";
-
           return (
             <ListingCard
-              key={listing.id}
+              key={listing.id || `listing-${index}`} // Use a fallback key if id can be missing
               listing={listing}
               position={position}
             />
@@ -127,16 +116,18 @@ export function ListingsGrid({
         })}
       </div>
 
-      <div className="flex justify-center pt-4 pb-8">
-        <Button
-          variant="default"
-          className="px-8 py-2"
-          onClick={onRefresh}
-          disabled={isLoading}
-        >
-          {isLoading ? "Loading..." : "Load More"}
-        </Button>
-      </div>
+      {hasMore && (
+        <div className="flex justify-center pt-4 pb-8">
+          <Button
+            variant="default"
+            className="px-8 py-2"
+            onClick={onLoadMore}
+            disabled={isLoading} // isLoading here refers to isLoadingMore
+          >
+            {isLoading ? "Loading..." : "Load More Listings"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

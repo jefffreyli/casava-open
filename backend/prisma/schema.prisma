@@ -60,9 +60,8 @@ model User {
   image          String?
   accounts       Account[]
   sessions       Session[]
-  // rssFeeds       RssFeed[] // <--- REMOVE THIS LINE
   feeds          Feed[]
-  listings       Listing[]
+  listings       Listing[] // Listings created by or directly associated with the user
   refreshTokens  RefreshToken[]
 
   createdAt      DateTime @default(now())
@@ -91,26 +90,10 @@ model JwtBlacklist {
   @@map("jwt_blacklist")
 }
 
-// Remove the RssFeed model entirely
-// model RssFeed {
-//   id             String   @id @default(cuid())
-//   name           String
-//   feedId         String   @unique
-//   craigslistUrl  String
-//   sourceType     String   @default("craigslist")
-//   createdAt      DateTime @default(now())
-//   updatedAt      DateTime @updatedAt
-//   userId         String
-//   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-//
-//   @@index([userId])
-//   @@map("rss_feeds")
-// } // <--- REMOVE THIS ENTIRE MODEL DEFINITION
-
 model Listing {
   id                  String        @id @default(cuid())
   casavaId            String        @unique
-  sourceId            String
+  sourceId            String        // The Source this listing belongs to
   title               String
   description         String
   addressStreet       String
@@ -130,8 +113,8 @@ model Listing {
   genderPreference    String?
   postTime            String
   postUrl             String        @unique
-  source              ListingSource
-  intent              ListingIntent
+  source              ListingSource // e.g., craigslist, facebook
+  intent              ListingIntent // e.g., OFFERING, LOOKING
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   userId              String?
@@ -139,20 +122,31 @@ model Listing {
   feedId              String
   feed                Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
 
+  @@index([price])
+  @@index([availableFrom])
+  @@index([availableTo])
+  @@index([rooms])
+  @@index([bathrooms])
+  @@index([addressCity])
+  @@index([source])
+  @@index([intent])
+  @@index([createdAt])
+  @@index([feedId])
+  @@index([feedId, createdAt]) 
   @@index([userId])
   @@map("listings")
 }
 
 model Source {
   id          String        @id @default(cuid())
-  type        ListingSource
+  type        ListingSource // craigslist, facebook
   name        String
-  url         String        @unique
+  url         String        @unique 
   groupId     String?
   maxPosts    Int           @default(20)
   city        String
   lastScrape  DateTime?
-  feeds       Feed[]
+  feeds       Feed[]        
 
   @@map("sources")
 }
@@ -177,16 +171,16 @@ enum ContactMethod {
 }
 
 model Feed {
-  id          String    @id @default(cuid())
-  name        String
-  url         String
+  id          String    @id @default(cuid()) 
+  name        String  
+  url         String 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-  userId      String
+  userId      String 
   sourceId    String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   source      Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  listings    Listing[]
+  listings    Listing[] 
 
   @@index([userId])
   @@map("feeds")

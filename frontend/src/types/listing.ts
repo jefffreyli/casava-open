@@ -1,5 +1,3 @@
-// Types related to listings and their sources
-
 export enum ListingIntent {
   OFFERING = "OFFERING",
   LOOKING = "LOOKING",
@@ -28,113 +26,46 @@ export interface Address {
 }
 
 export interface Listing {
-  casavaId: string;
-  sourceId: string;
+  id: string; // Primary unique ID (maps to Prisma 'id')
+  casavaId?: string; // From Prisma 'casavaId'
+  sourceId?: string; // Identifier from the original source platform or Source table
+  feedId: string; // From Prisma 'feedId', essential for filtering
+
   title: string;
-  description: string;
+  description?: string;
+
   address: Address;
+
   price: number;
-  availableFrom: Date;
-  availableTo: Date;
-  rooms: number;
-  bathrooms: number;
+  priceNegotiable?: boolean;
+
+  availableFrom: string; // ISO Date string (e.g., "2023-10-26")
+  availableTo: string; // ISO Date string
+  postTime: string; // ISO Date string or relative time string
+
+  rooms?: number;
+  bathrooms?: number;
+
   amenities: string[];
-  contactMethod: ContactMethod;
-  images: string[];
-  parking: boolean;
-  genderPreference: string;
-  postTime: string;
+  images?: string[];
+
+  parking?: boolean | string;
+  genderPreference?: string;
+  utilitiesIncluded?: boolean | string;
+
+  contactInfo?: string;
+  contactMethod?: ContactMethod;
+  securityDeposit?: string;
+  userName?: string;
+
   postUrl: string;
   intent: ListingIntent;
-  userId: string;
-  feedId: string;
-}
+  source?: ListingSource;
 
-export interface FacebookListing extends Listing {
-  source: ListingSource.FACEBOOK;
-}
-
-export interface CraigslistListing extends Listing {
-  source: ListingSource.CRAIGSLIST;
-  title: string;
-}
-
-export interface FacebookPost {
-  facebookUrl: string;
-  id: string;
-  feedbackId: string;
-  user: {
-    id: string;
-    name: string;
-    profileUrl?: string;
-    profilePic?: string;
-  };
-  date: string;
-  time?: string;
-  url: string;
-  text: string;
-  attachments?: Array<{
-    __typename?: string;
-    photo_image?: {
-      uri: string;
-      height: number;
-      width: number;
-    };
-    url?: string;
-    id?: string;
-    thumbnail?: string;
-    image?: {
-      uri: string;
-      height: number;
-      width: number;
-    };
-  }>;
-  likesCount?: number;
-  commentsCount?: number;
-}
-
-export interface CraigslistPost {
-  id: string;
-  url: string;
-  title: string;
-  datetime: string;
-  location: string;
-  category: string;
-  price: string;
-  label: string;
-  longitude?: string;
-  latitude?: string;
-  mapAccuracy?: string;
-  post: string;
-  notices?: string[];
-  pics?: string[];
-  amenities?: string[];
-  bedrooms?: string;
-  bathrooms?: string;
-  space?: string;
-  availableFrom?: string;
-  rentPeriod?: string;
-  phoneNumbers?: string[];
-  address?: {
-    postalCode: string;
-    street: string;
-    city: string;
-    region: string;
-    country: string;
-  };
-}
-
-export interface ProcessedListing {
-  success: boolean;
-  data?: Listing;
-  rawText: string;
-  error?: string;
-}
-
-export interface ListingStats {
-  totalCount: number;
-  facebookCount: number;
-  craigslistCount: number;
-  offeringCount: number;
-  lookingCount: number;
+  userId?: string;
+  propertyType: string;
+  postId?: string; // e.g. Facebook post ID
+  attachments?: Array<any>; // For Facebook attachments
+  imageUrl?: string | string[];
+  // 'images' from Prisma is string[]. 'imageUrl' was in index.ts definition.
 }

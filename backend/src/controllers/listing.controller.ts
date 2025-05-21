@@ -4,7 +4,7 @@
  */
 import { Request, Response, NextFunction, RequestHandler } from "express";
 import { listingService } from "../services/listing.service.js";
-import { NotFoundError, ForbiddenError } from "../types/error.types.js"; // Assuming ForbiddenError is defined
+import { NotFoundError, ForbiddenError } from "../types/error.types.js";
 import { StandardizedListing } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
@@ -28,35 +28,47 @@ export const listingController = {
           new ForbiddenError("Unauthorized: User not authenticated.")
         );
       }
+
+      // Pass all query params, service will pick what it needs (including page, pageSize)
+      const queryFilters = req.query;
       logger.info(
         `[ListingController] queryAllListings: User ${userId} fetching listings with filters: ${JSON.stringify(
-          req.query
+          queryFilters
         )}`
       );
 
-      const listings = await listingService.findAll(req.query, userId);
+      const { listings, totalCount } = await listingService.findAll(
+        queryFilters,
+        userId
+      );
 
-      // ETag and Caching logic (optional but good for performance)
-      const listingsString = JSON.stringify(listings);
+      // ETag and Caching logic
+      const responseDataString = JSON.stringify({ listings, totalCount });
       const etag = crypto
         .createHash("md5")
-        .update(listingsString)
+        .update(responseDataString)
         .digest("hex");
+
       if (req.headers["if-none-match"] === etag) {
-        return res.status(304).end(); // Not Modified
+        return res.status(304).end();
       }
       res.set({
         ETag: etag,
-        "Cache-Control": "private, max-age=60, stale-while-revalidate=30", // Example: Cache for 1 min, allow stale for 30s
+        "Cache-Control": "private, max-age=60, stale-while-revalidate=30",
       });
 
-      res.json(listings);
+      res.json({
+        listings,
+        totalCount,
+        currentPage: parseInt((queryFilters.page as string) || "1", 10),
+        pageSize: parseInt((queryFilters.pageSize as string) || "12", 10),
+      });
     } catch (error) {
       logger.error(
         "[ListingController] queryAllListings: Error fetching listings:",
         error
       );
-      next(error); // Pass to global error handler
+      next(error);
     }
   }) as RequestHandler,
 
@@ -155,7 +167,7 @@ export const listingController = {
         "Cache-Control": "private, max-age=300, stale-while-revalidate=60",
       });
 
-      res.json({ listings }); // Often good to wrap array in an object
+      res.json({ listings });
     } catch (error) {
       logger.error(
         `[ListingController] queryListingsByUserId: Error fetching listings for user ${req.params.userId}:`,
@@ -186,7 +198,6 @@ export const listingController = {
         )}`
       );
 
-      // Basic validation, more can be added (e.g., with Zod)
       if (!req.body.feedId || !req.body.title || !req.body.postUrl) {
         return res
           .status(400)
@@ -195,13 +206,13 @@ export const listingController = {
 
       const listingData: StandardizedListing = {
         ...req.body,
-        userId: userId, // Ensure listing.userId is set to the authenticated user
-        // Convert date strings to Date objects if necessary, and numbers
+        userId: userId,
         availableFrom: new Date(req.body.availableFrom),
         availableTo: new Date(req.body.availableTo),
         price: parseFloat(req.body.price),
         rooms: parseInt(req.body.rooms, 10),
         bathrooms: parseFloat(req.body.bathrooms),
+        // ensure other fields like source, intent, address are correctly mapped
       };
 
       const newListing = await listingService.create(listingData, userId);
@@ -236,7 +247,6 @@ export const listingController = {
 
       const listingData: Partial<StandardizedListing> = {
         ...req.body,
-        // Convert numbers and dates if present in body
         ...(req.body.price && { price: parseFloat(req.body.price) }),
         ...(req.body.rooms && { rooms: parseInt(req.body.rooms, 10) }),
         ...(req.body.bathrooms && {
@@ -300,7 +310,7 @@ export const listingController = {
           )
         );
       }
-      res.status(204).send(); // No content
+      res.status(204).send();
     } catch (error) {
       logger.error(
         `[ListingController] deleteListing: Error deleting listing ${req.params.id}:`,
