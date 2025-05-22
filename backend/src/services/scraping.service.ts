@@ -1,30 +1,43 @@
-// THIS IS THE BETTTER FILE
+// THIS IS THE BETTER FILE
+// backend/src/services/scraping.service.ts
 import puppeteer, { Browser, Page } from "puppeteer";
 import * as cheerio from "cheerio";
-import { StandardizedListing } from "../types/listing.types.js"; 
+import {
+  StandardizedListing,
+  Address as StandardizedAddress,
+  ContactMethod as StandardizedContactMethod,
+  ListingIntent as StandardizedListingIntent,
+  ListingSource as StandardizedListingSource,
+} from "../types/listing.types.js";
 import { processListingsBatchWithOpenAI } from "./processing.service.js";
-import { simplePLimit } from "../utils/simplePLimit.js"; 
-import logger from "../utils/logger.js"; 
+import { simplePLimit } from "../utils/simplePLimit.js";
+import logger from "../utils/logger.js";
+import { prisma } from "../utils/prisma.js"; // Import Prisma client
+import {
+  InitialScrapeStatus,
+  ListingSource,
+  ContactMethod,
+  ListingIntent,
+  Prisma,
+  ScrapeStatus,
+} from "@prisma/client";
+import crypto from "crypto";
 
 const BRIGHTDATA_WEBSOCKET_URL = process.env.BRIGHTDATA_SCRAPING_BROWSER_URL;
 
-// Parameters
-const SEARCH_PAGE_FETCH_TIMEOUT_MS = 90000; // 90 seconds
-const DETAIL_PAGE_FETCH_TIMEOUT_MS = 75000; // 75 seconds
-const DETAIL_PAGE_FETCH_DELAY_MS = 1000; // 1 second delay before starting detail page fetches
-const CONCURRENT_DETAIL_FETCHES = 3; // Max 3 detail pages at once
-const MAX_RETRIES_PER_PAGE = 2; // Max 2 retries for a failed page fetch
-const RETRY_DELAY_MS = 3000; // 3 seconds base delay for retries
-const CONCURRENT_OPENAI_CALLS = 3; // Max 3 concurrent calls to OpenAI
+const SEARCH_PAGE_FETCH_TIMEOUT_MS = 90000;
+const DETAIL_PAGE_FETCH_TIMEOUT_MS = 75000;
+const DETAIL_PAGE_FETCH_DELAY_MS = 1000;
+const CONCURRENT_DETAIL_FETCHES = 3;
+const MAX_RETRIES_PER_PAGE = 2;
+const RETRY_DELAY_MS = 3000;
+const CONCURRENT_OPENAI_CALLS = 3;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Fetches and parses the HTML search results page (e.g., Craigslist search)
- */
 async function fetchAndParseHtmlSearchResults(
   searchPageUrl: string,
-  feedIdForLogging: string // Added for logging context
+  feedIdForLogging: string
 ): Promise<any[]> {
   let browser: Browser | null = null;
   logger.info(
@@ -39,15 +52,12 @@ async function fetchAndParseHtmlSearchResults(
     }
     browser = await puppeteer.connect({
       browserWSEndpoint: BRIGHTDATA_WEBSOCKET_URL,
-      defaultViewport: null, // Use default viewport
+      defaultViewport: null,
     });
     const page: Page = await browser.newPage();
-    // Note: We cannot set custom headers with BrightData's WebSocket endpoint
-    // as it's not allowed by their protocol. Browser settings should be configured
-    // through BrightData's dashboard or API instead.
 
     const response = await page.goto(searchPageUrl, {
-      waitUntil: "networkidle0", // Wait until network is idle
+      waitUntil: "networkidle0",
       timeout: SEARCH_PAGE_FETCH_TIMEOUT_MS,
     });
 
@@ -58,8 +68,8 @@ async function fetchAndParseHtmlSearchResults(
     }
 
     const htmlContent = await page.content();
-    await page.close(); // Close page after getting content
-    await browser.disconnect(); // Disconnect browser session
+    await page.close();
+    await browser.disconnect();
 
     const $ = cheerio.load(htmlContent);
     const items: any[] = [];
@@ -203,7 +213,9 @@ async function fetchAndParseHtmlSearchResults(
     return items;
   } catch (error) {
     logger.error(
-      `[ScrapingService][Feed:${feedIdForLogging}] Error fetching or parsing HTML search results from ${searchPageUrl}: ${(error as Error).message}`,
+      `[ScrapingService][Feed:${feedIdForLogging}] Error fetching or parsing HTML search results from ${searchPageUrl}: ${
+        (error as Error).message
+      }`,
       { stack: (error as Error).stack }
     );
     if (browser && browser.isConnected()) {
@@ -213,16 +225,13 @@ async function fetchAndParseHtmlSearchResults(
         /* ignore disconnect error */
       }
     }
-    throw error; // Re-throw to be caught by calling function
+    throw error;
   }
 }
 
-/**
- * Scrapes a single listing's detail page in a new, isolated browser session.
- */
 async function scrapeDetailPageWithNewSession(
   itemData: { post_url: string; title: string },
-  feedIdForLogging: string // Added for logging context
+  feedIdForLogging: string
 ): Promise<{
   post_url: string;
   rawHtmlDescription: string;
@@ -254,15 +263,12 @@ async function scrapeDetailPageWithNewSession(
         defaultViewport: null,
       });
       const page: Page = await browser.newPage();
-      // Note: We cannot set custom headers with BrightData's WebSocket endpoint
-      // as it's not allowed by their protocol. Browser settings should be configured
-      // through BrightData's dashboard or API instead.
 
       logger.info(
         `[ScrapingService][Feed:${feedIdForLogging}] Navigating to ${itemData.post_url} (Attempt ${attempt})`
       );
       const detailRes = await page.goto(itemData.post_url, {
-        waitUntil: "domcontentloaded", // Wait for DOM content to be loaded
+        waitUntil: "domcontentloaded",
         timeout: DETAIL_PAGE_FETCH_TIMEOUT_MS,
       });
 
@@ -276,7 +282,9 @@ async function scrapeDetailPageWithNewSession(
             jsonDataFromDetail = JSON.parse(ldJsonScript);
           } catch (e) {
             logger.warn(
-              `[ScrapingService][Feed:${feedIdForLogging}] Error parsing JSON-LD from ${itemData.post_url}: ${(e as Error).message}`
+              `[ScrapingService][Feed:${feedIdForLogging}] Error parsing JSON-LD from ${
+                itemData.post_url
+              }: ${(e as Error).message}`
             );
           }
         }
@@ -314,8 +322,6 @@ async function scrapeDetailPageWithNewSession(
             .substring(0, 7000);
         }
 
-        // Image extraction logic (remains similar to your V6)
-        // Script images
         $d("script").each((_i, el) => {
           const scriptContent = $d(el).html();
           if (scriptContent && scriptContent.includes("var imgList =")) {
@@ -356,12 +362,13 @@ async function scrapeDetailPageWithNewSession(
               }
             } catch (scriptParseError) {
               logger.warn(
-                `[ScrapingService][Feed:${feedIdForLogging}] Error parsing imgList script from ${itemData.post_url}: ${(scriptParseError as Error).message}`
+                `[ScrapingService][Feed:${feedIdForLogging}] Error parsing imgList script from ${
+                  itemData.post_url
+                }: ${(scriptParseError as Error).message}`
               );
             }
           }
         });
-        // HTML element images
         $d(
           ".gallery img, .swipe img, .carousel img, .slider-image img, #imagecol img, .userbody img, figure.iw img, .slide img, .swipe-wrap .slide img, #thumbs a.thumb, .gallerynav a, #postingbody img, [data-imgsrc], [data-src], [data-thumb]"
         ).each((_idx, imgEl) => {
@@ -419,10 +426,12 @@ async function scrapeDetailPageWithNewSession(
           `[ScrapingService][Feed:${feedIdForLogging}] Found ${detailPageImages.length} images for ${itemData.post_url}.`
         );
         success = true;
-        break; // Successfully scraped
+        break;
       } else {
         logger.warn(
-          `[ScrapingService][Feed:${feedIdForLogging}] Failed to load ${itemData.post_url} (Attempt ${attempt}), status: ${detailRes?.status()}`
+          `[ScrapingService][Feed:${feedIdForLogging}] Failed to load ${
+            itemData.post_url
+          } (Attempt ${attempt}), status: ${detailRes?.status()}`
         );
       }
     } catch (err: any) {
@@ -435,7 +444,7 @@ async function scrapeDetailPageWithNewSession(
           `[ScrapingService][Feed:${feedIdForLogging}] Max retries reached for ${itemData.post_url}. This item will lack detailed description/images.`
         );
       } else {
-        await delay(RETRY_DELAY_MS * attempt); // Exponential backoff
+        await delay(RETRY_DELAY_MS * attempt);
       }
     } finally {
       if (browser && browser.isConnected()) {
@@ -447,7 +456,9 @@ async function scrapeDetailPageWithNewSession(
           await browser.disconnect();
         } catch (e) {
           logger.error(
-            `[ScrapingService][Feed:${feedIdForLogging}] Error disconnecting browser for ${itemData.post_url}: ${(e as Error).message}`
+            `[ScrapingService][Feed:${feedIdForLogging}] Error disconnecting browser for ${
+              itemData.post_url
+            }: ${(e as Error).message}`
           );
         }
       }
@@ -464,19 +475,26 @@ async function scrapeDetailPageWithNewSession(
   };
 }
 
-/**
- * Scrapes a Craigslist URL, processes listings, and returns standardized data.
- * This is intended to be called ONCE when a new feed is created.
- */
 export async function scrapeAndProcessUrl(
-  sourceUrl: string, // The Craigslist search URL
-  feedId: string, // The ID of the Feed being created
-  userId: string // The ID of the user creating the feed
+  sourceUrl: string,
+  feedId: string,
+  userId: string,
+  sourceRecordId: string, // Pass the actual Source record ID
+  sourceCityName: string // Pass the determined city name
 ): Promise<StandardizedListing[]> {
   if (!BRIGHTDATA_WEBSOCKET_URL) {
     logger.error(
       "[ScrapingService] BrightData WebSocket URL is not configured. Cannot scrape."
     );
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FAILED,
+        initialScrapeMessage:
+          "Scraping service not configured (BrightData URL missing).",
+        initialScrapeEndedAt: new Date(),
+      },
+    });
     throw new Error("Scraping service is not configured.");
   }
 
@@ -484,9 +502,17 @@ export async function scrapeAndProcessUrl(
     `[ScrapingService][Feed:${feedId}] Initiating scrape for URL: ${sourceUrl}, User: ${userId}`
   );
   const limitDetailScraping = simplePLimit(CONCURRENT_DETAIL_FETCHES);
+  let allProcessedListings: StandardizedListing[] = [];
 
   try {
-    // Step 1: Fetch and parse HTML search results page
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS,
+        initialScrapeProgress: 10,
+        initialScrapeMessage: "Gathering initial listings from source...",
+      },
+    });
     const initialHtmlItems = await fetchAndParseHtmlSearchResults(
       sourceUrl,
       feedId
@@ -496,22 +522,59 @@ export async function scrapeAndProcessUrl(
       logger.info(
         `[ScrapingService][Feed:${feedId}] No items found in the HTML search results page for ${sourceUrl}.`
       );
-      return []; // Return empty if no items initially found
+      await prisma.feed.update({
+        where: { id: feedId },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.COMPLETED, // Or FAILED if no items is an error
+          initialScrapeProgress: 100,
+          initialScrapeMessage: "No listings found at the source URL.",
+          initialScrapeEndedAt: new Date(),
+          scrapeStatus: ScrapeStatus.IDLE,
+        },
+      });
+      return [];
     }
 
-    // Optional delay before hammering detail pages
+    const totalInitialItems = initialHtmlItems.length;
+    let detailScrapedCount = 0;
+
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS, // Still fetching, but now details
+        initialScrapeProgress: 20,
+        initialScrapeMessage: `Found ${totalInitialItems} potential listings. Fetching details...`,
+      },
+    });
+
     await delay(DETAIL_PAGE_FETCH_DELAY_MS);
 
-    // Step 2: Scrape detail pages concurrently
-    const detailScrapingPromises = initialHtmlItems.map((htmlItem) =>
+    const detailScrapingPromises = initialHtmlItems.map((htmlItem, index) =>
       limitDetailScraping(async () => {
-        return scrapeDetailPageWithNewSession(
+        const detail = await scrapeDetailPageWithNewSession(
           {
             post_url: htmlItem.post_url,
             title: htmlItem.title,
           },
           feedId
         );
+        detailScrapedCount++;
+        const progress =
+          20 + Math.floor((detailScrapedCount / totalInitialItems) * 30); // Progress from 20% to 50%
+        if (
+          index % Math.max(1, Math.floor(totalInitialItems / 10)) === 0 ||
+          detailScrapedCount === totalInitialItems
+        ) {
+          // Update progress periodically
+          await prisma.feed.update({
+            where: { id: feedId },
+            data: {
+              initialScrapeProgress: progress,
+              initialScrapeMessage: `Workspaceed details for ${detailScrapedCount}/${totalInitialItems} listings...`,
+            },
+          });
+        }
+        return detail;
       })
     );
     const scrapedDetails = await Promise.all(detailScrapingPromises);
@@ -519,7 +582,15 @@ export async function scrapeAndProcessUrl(
       `[ScrapingService][Feed:${feedId}] Finished scraping ${scrapedDetails.length} detail pages.`
     );
 
-    // Step 3: Prepare data for OpenAI processing
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
+        initialScrapeProgress: 50,
+        initialScrapeMessage: `Processing ${scrapedDetails.length} listings with AI...`,
+      },
+    });
+
     const listingsForOpenAIProcessing = initialHtmlItems.map((htmlItem) => {
       const detail = scrapedDetails.find(
         (d) => d.post_url === htmlItem.post_url
@@ -532,8 +603,7 @@ export async function scrapeAndProcessUrl(
       }
 
       return {
-        // Fields expected by processListingsBatchWithOpenAI
-        id: htmlItem.post_url, // Use post_url as a unique identifier for this stage
+        id: htmlItem.post_url,
         url: htmlItem.post_url,
         post_url: htmlItem.post_url,
         title: htmlItem.title,
@@ -550,7 +620,6 @@ export async function scrapeAndProcessUrl(
         jsonDataFromDetail: detail?.jsonDataFromDetail,
         scrapedSuccessfully: detail?.scrapedSuccessfully || false,
         initialDescription: htmlItem.initialDescription,
-        // Pass feedId and userId for context if OpenAI needs it or for downstream use
         feedIdForProcessing: feedId,
         userIdForProcessing: userId,
       };
@@ -571,33 +640,168 @@ export async function scrapeAndProcessUrl(
       `[ScrapingService][Feed:${feedId}] ${successfullyProcessedForOpenAI.length} listings prepared for OpenAI processing.`
     );
 
-    // Step 4: Process with OpenAI
-    // Note: processListingsBatchWithOpenAI is in processing.service.ts
-    // It needs to return StandardizedListing[]
-    // Ensure the `userId` is correctly passed to `processListingsBatchWithOpenAI` if it's needed for tailoring prompts or associating data within that step.
-    // The `StandardizedListing` type itself has `userId` and `feedId` fields that should be populated based on the context of this call.
-    const processedListingsFromAI: StandardizedListing[] =
+    allProcessedListings =
       successfullyProcessedForOpenAI.length > 0
         ? await processListingsBatchWithOpenAI(
             successfullyProcessedForOpenAI,
             CONCURRENT_OPENAI_CALLS,
             userId,
             feedId
+            // No explicit progress update callback for OpenAI batch, but can estimate
           )
         : [];
 
+    // Estimate OpenAI progress update
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeProgress: 75, // Example: after OpenAI
+        initialScrapeMessage: `AI processing complete. Saving ${allProcessedListings.length} listings...`,
+      },
+    });
+
     logger.info(
-      `[ScrapingService][Feed:${feedId}] OpenAI processed ${processedListingsFromAI.length} listings.`
+      `[ScrapingService][Feed:${feedId}] OpenAI processed ${allProcessedListings.length} listings.`
     );
 
-    // The returned listings should now be in StandardizedListing format,
-    // ready to be saved to the database by the calling service (feed.service.ts)
-    return processedListingsFromAI;
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.SAVING_LISTINGS,
+        initialScrapeProgress: 80,
+        initialScrapeMessage: `Saving ${allProcessedListings.length} listings to database...`,
+      },
+    });
+
+    const savedToListings: Prisma.ListingCreateManyInput[] = [];
+    for (const [index, standardizedListing] of allProcessedListings.entries()) {
+      if (!standardizedListing || !standardizedListing.postUrl) {
+        logger.warn(
+          `[ScrapingService][Feed:${feedId}] Skipping an invalid listing from AI for feed ${feedId}. Listing: ${JSON.stringify(
+            standardizedListing
+          )}`
+        );
+        continue;
+      }
+      const pid =
+        standardizedListing.postUrl.split("/").pop()?.replace(".html", "") ||
+        crypto
+          .createHash("md5")
+          .update(standardizedListing.postUrl)
+          .digest("hex");
+      const casava_id =
+        standardizedListing.casavaId || `cl-${sourceCityName}-${pid}`;
+
+      // Ensure all required fields have defaults if not provided by AI
+      const listingDataForDb: Prisma.ListingCreateManyInput = {
+        casavaId: casava_id,
+        sourceId: sourceRecordId, // Use the passed Source ID
+        title: standardizedListing.title || "Untitled Listing",
+        description:
+          standardizedListing.description || "No description provided.",
+        price:
+          typeof standardizedListing.price === "number"
+            ? standardizedListing.price
+            : 0,
+        availableFrom: standardizedListing.availableFrom
+          ? new Date(standardizedListing.availableFrom)
+          : new Date(),
+        availableTo: standardizedListing.availableTo
+          ? new Date(standardizedListing.availableTo)
+          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        rooms:
+          typeof standardizedListing.rooms === "number"
+            ? standardizedListing.rooms
+            : 1,
+        bathrooms:
+          typeof standardizedListing.bathrooms === "number"
+            ? standardizedListing.bathrooms
+            : 1,
+        amenities: standardizedListing.amenities || [],
+        contactMethod:
+          (standardizedListing.contactMethod as ContactMethod) ||
+          ContactMethod.OTHER,
+        addressStreet: standardizedListing.address?.street || "Not specified",
+        addressCity: standardizedListing.address?.city || sourceCityName,
+        addressState: standardizedListing.address?.state || "N/A",
+        addressPostalCode: standardizedListing.address?.postalCode || 0,
+        addressCountry: standardizedListing.address?.country || "USA",
+        images: standardizedListing.images || [],
+        parking: standardizedListing.parking || false,
+        genderPreference: standardizedListing.genderPreference || "N/A",
+        postTime: standardizedListing.postTime || new Date().toISOString(),
+        postUrl: standardizedListing.postUrl,
+        source: ListingSource.craigslist, // Assuming this service is for Craigslist
+        intent:
+          (standardizedListing.intent as ListingIntent) ||
+          ListingIntent.OFFERING,
+        feedId: feedId,
+        userId: userId,
+      };
+      savedToListings.push(listingDataForDb);
+
+      const progress =
+        80 + Math.floor(((index + 1) / allProcessedListings.length) * 20);
+      if (
+        index % Math.max(1, Math.floor(allProcessedListings.length / 5)) ===
+          0 ||
+        index + 1 === allProcessedListings.length
+      ) {
+        // Update progress periodically
+        await prisma.feed.update({
+          where: { id: feedId },
+          data: {
+            initialScrapeProgress: progress,
+            initialScrapeMessage: `Saved ${index + 1}/${
+              allProcessedListings.length
+            } listings...`,
+          },
+        });
+      }
+    }
+
+    if (savedToListings.length > 0) {
+      await prisma.listing.createMany({
+        data: savedToListings,
+        skipDuplicates: true, // Based on @unique constraints like postUrl
+      });
+      logger.info(
+        `[ScrapingService][Feed:${feedId}] Batch saved ${savedToListings.length} listings to the database.`
+      );
+    }
+
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+        initialScrapeProgress: 100,
+        initialScrapeMessage: `Initial scrape completed. ${allProcessedListings.length} listings processed.`,
+        initialScrapeEndedAt: new Date(),
+        scrapeStatus: ScrapeStatus.IDLE,
+        lastScrapedAt: new Date(), // Also update lastScrapedAt for recurring logic
+      },
+    });
+
+    return allProcessedListings;
   } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown scraping error";
     logger.error(
-      `[ScrapingService][Feed:${feedId}] Error in scrapeAndProcessUrl for ${sourceUrl}: ${(error as Error).message}`,
+      `[ScrapingService][Feed:${feedId}] Error in scrapeAndProcessUrl for ${sourceUrl}: ${errorMessage}`,
       { stack: (error as Error).stack }
     );
-    throw error; // Re-throw to be handled by feed.service.ts
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FAILED,
+        initialScrapeMessage: `Scraping failed: ${errorMessage.substring(
+          0,
+          250
+        )}`,
+        initialScrapeEndedAt: new Date(),
+        scrapeStatus: ScrapeStatus.IDLE, // Or FAILED
+      },
+    });
+    throw error;
   }
 }

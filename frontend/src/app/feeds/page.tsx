@@ -1,42 +1,39 @@
+// frontend/src/app/feeds/page.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Rss as RssIcon } from "lucide-react"; // Renamed Rss to RssIcon to avoid conflict
+import { ArrowLeft, Plus, Rss as RssIcon } from "lucide-react";
 import { FeedList } from "@/components/feeds/FeedList";
 import { FeedForm } from "@/components/feeds/FeedForm";
 import { Feed } from "@/types/feed";
 import { Button } from "@/components/ui/button";
-// Header and Footer are typically in layout, but if you need them specifically here:
-// import { Header } from "@/components/layout/Header";
-// import { Footer } from "@/components/layout/Footer";
 import useFeeds, { FeedCreateData, FeedUpdateData } from "@/hooks/useFeeds";
 import { useSession } from "next-auth/react";
 import logger from "@/utils/logger";
 import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
+import { ActiveProcessingFeeds } from "@/components/ActiveProcessingFeeds";
 
 export default function FeedsPage() {
   const {
     feeds,
-    isLoading: isLoadingFeedsHook, // Loading state for fetching feeds
-    isMutating: isMutatingFeedHook, // Mutating state for CUD operations from the hook
+    isLoading: isLoadingFeedsHook,
+    isMutating: isMutatingFeedHook,
     error: feedHookError,
     createFeed,
     updateFeed,
     deleteFeed,
     clearError: clearFeedHookError,
+    fetchFeeds,
   } = useFeeds();
 
   const [showFeedForm, setShowFeedForm] = useState(false);
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
-  const [operationError, setOperationError] = useState<string | null>(null); // For specific form operation errors
-
-  // State for the loading modal during feed creation
-  const [isCreatingFeedViaModal, setIsCreatingFeedViaModal] = useState(false);
+  const [operationError, setOperationError] = useState<string | null>(null);
+  const [isApiCallLoading, setIsApiCallLoading] = useState(false); // For the brief API call itself
 
   const { data: session, status: sessionStatus } = useSession();
 
-  // Clear errors when component mounts or session status changes
   useEffect(() => {
     clearFeedHookError();
     setOperationError(null);
@@ -46,46 +43,48 @@ export default function FeedsPage() {
     feedData: FeedCreateData | FeedUpdateData
   ) => {
     setOperationError(null);
+    setIsApiCallLoading(true); // Show modal for the API call duration
     let success = false;
 
     if (editingFeed) {
-      // This is an update operation
       const result = await updateFeed(
         editingFeed.id,
         feedData as FeedUpdateData
       );
       if (result) success = true;
     } else {
-      // This is a create operation
-      setIsCreatingFeedViaModal(true); // Show loading modal
-      logger.info("[FeedsPage] Initiating createFeed operation.");
+      logger.info("[FeedsPage] Initiating createFeed operation via form.");
       const result = await createFeed(feedData as FeedCreateData);
-      // The modal will be hidden based on the result or if an error occurs by the finally block or error handling
-      // However, it's good practice to ensure it's hidden if the operation completes, regardless of specific success metric from createFeed here
-      // if createFeed itself handles errors and might not throw, ensure setIsCreatingFeedViaModal(false) is robustly called.
-      // For now, assuming createFeed either returns a result or throws/sets an error caught by useFeeds.
-      // The modal is primarily for the duration of the async call.
-      setIsCreatingFeedViaModal(false); // Hide loading modal after the operation
       if (result) {
         success = true;
-        logger.info(`[FeedsPage] Feed created successfully: ${result.id}`);
+        logger.info(
+          `[FeedsPage] Feed creation API call for ${result.name} (ID: ${result.id}) successful. Initial status: ${result.initialScrapeStatus}`
+        );
+        // The ActiveProcessingFeeds component will pick up the PENDING status from here
       } else {
-        logger.error("[FeedsPage] Feed creation failed.");
-        // The error should be set by the useFeeds hook (feedHookError)
+        logger.error("[FeedsPage] Feed creation API call failed.");
       }
     }
+    setIsApiCallLoading(false); // Hide modal after API call
 
     if (success) {
       setShowFeedForm(false);
       setEditingFeed(null);
     } else {
-      // Error is primarily handled by feedHookError.
-      // We can set operationError if there's a specific UI message needed.
       setOperationError(feedHookError || "Operation failed. Please try again.");
     }
   };
 
   const handleEditFeed = (feed: Feed) => {
+    if (
+      feed.initialScrapeStatus &&
+      !["COMPLETED", "FAILED", "NONE"].includes(feed.initialScrapeStatus)
+    ) {
+      alert(
+        "This feed is still processing its initial listings. Please wait until it's complete to edit."
+      );
+      return;
+    }
     setEditingFeed(feed);
     setShowFeedForm(true);
     setOperationError(null);
@@ -93,6 +92,19 @@ export default function FeedsPage() {
   };
 
   const handleDeleteFeed = async (feedId: string) => {
+    const feedToDelete = feeds.find((f) => f.id === feedId);
+    if (
+      feedToDelete?.initialScrapeStatus &&
+      !["COMPLETED", "FAILED", "NONE"].includes(
+        feedToDelete.initialScrapeStatus
+      )
+    ) {
+      alert(
+        "This feed is still processing. Please wait until it's complete to delete."
+      );
+      return;
+    }
+
     setOperationError(null);
     if (
       !confirm(
@@ -101,7 +113,9 @@ export default function FeedsPage() {
     ) {
       return;
     }
+    setIsApiCallLoading(true);
     const success = await deleteFeed(feedId);
+    setIsApiCallLoading(false);
     if (!success) {
       setOperationError(
         feedHookError || "Failed to delete feed. Please try again."
@@ -118,7 +132,7 @@ export default function FeedsPage() {
 
   const handleAddNewFeed = () => {
     if (sessionStatus === "unauthenticated") {
-      alert("Please sign in to create a new feed."); // Or use a toast/modal
+      alert("Please sign in to create a new feed.");
       return;
     }
     if (sessionStatus === "loading") return;
@@ -130,11 +144,10 @@ export default function FeedsPage() {
   };
 
   const displayError = feedHookError || operationError;
-  const isLoadingOverall = sessionStatus === "loading" || isLoadingFeedsHook;
+  const isLoadingPageData = sessionStatus === "loading" || isLoadingFeedsHook;
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-      {/* <Header /> */} {/* Usually in RootLayoutContent */}
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           <div className="mb-6 flex justify-between items-center">
@@ -150,12 +163,11 @@ export default function FeedsPage() {
               <Button
                 onClick={handleAddNewFeed}
                 className="bg-orange-500 hover:bg-orange-600"
-                disabled={isMutatingFeedHook || isCreatingFeedViaModal}
+                disabled={isMutatingFeedHook || isApiCallLoading}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                {(isMutatingFeedHook && editingFeed === null) ||
-                isCreatingFeedViaModal
-                  ? "Processing..."
+                {isApiCallLoading && !editingFeed
+                  ? "Submitting..."
                   : "Create New Feed"}
               </Button>
             )}
@@ -181,17 +193,21 @@ export default function FeedsPage() {
             </div>
           )}
 
+          {sessionStatus === "authenticated" && (
+            <ActiveProcessingFeeds feeds={feeds} />
+          )}
+
           {showFeedForm ? (
             <FeedForm
               onSubmit={handleFormSubmit}
               onCancel={handleCancelForm}
               initialData={editingFeed}
-              isLoading={isMutatingFeedHook || isCreatingFeedViaModal}
+              isLoading={isMutatingFeedHook || isApiCallLoading}
             />
           ) : (
             <>
-              <div className="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
-                <div className="flex items-center mb-4">
+              <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
+                <div className="flex items-center">
                   <RssIcon className="h-8 w-8 text-orange-500 mr-3" />
                   <div>
                     <h1 className="text-2xl font-bold text-gray-800">
@@ -203,7 +219,7 @@ export default function FeedsPage() {
                     </p>
                   </div>
                 </div>
-                {sessionStatus === "unauthenticated" && !isLoadingOverall && (
+                {sessionStatus === "unauthenticated" && !isLoadingPageData && (
                   <div className="text-center py-6 bg-yellow-50 border border-yellow-200 rounded-md">
                     <p className="text-yellow-700">
                       Please{" "}
@@ -218,25 +234,28 @@ export default function FeedsPage() {
                   </div>
                 )}
               </div>
-              {sessionStatus === "authenticated" && !isLoadingOverall && (
+              {sessionStatus === "authenticated" && (
                 <FeedList
                   feeds={feeds}
                   onEdit={handleEditFeed}
                   onDelete={handleDeleteFeed}
-                  isLoading={isMutatingFeedHook} // Pass general mutating state for delete/edit indication
+                  isLoading={isLoadingPageData || isApiCallLoading}
                 />
+              )}
+              {isLoadingPageData && sessionStatus === "authenticated" && (
+                <div className="text-center py-10">Loading your feeds...</div>
               )}
             </>
           )}
         </div>
       </main>
-      {/* <Footer /> */} {/* Usually in RootLayoutContent */}
-      {/* Loading Modal for Creating Feed */}
       <LoadingStatusModal
-        isOpen={isCreatingFeedViaModal}
-        onOpenChange={setIsCreatingFeedViaModal}
-        statusMessage="Creating Your Feed"
-        subMessage="We're fetching initial listings from Craigslist and saving them. This might take a moment..."
+        isOpen={isApiCallLoading}
+        onOpenChange={setIsApiCallLoading}
+        statusMessage={
+          editingFeed ? "Saving Changes..." : "Initiating Feed Creation..."
+        }
+        subMessage="Please wait while we process your request."
       />
     </div>
   );

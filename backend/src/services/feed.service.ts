@@ -1,10 +1,12 @@
-
+// backend/src/services/feed.service.ts
 import {
   ListingSource,
   Listing as PrismaListing,
   Feed as PrismaFeed,
-  ContactMethod, 
+  ContactMethod,
   ListingIntent,
+  InitialScrapeStatus, // Import new enum
+  ScrapeStatus, // Import existing enum
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
 import { scrapeAndProcessUrl } from "./scraping.service.js";
@@ -12,31 +14,26 @@ import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 
-/**
- * Creates a new feed with a user-defined name (alias) and returns its ID and initial listings.
- */
 export async function createFeed(
-  name: string, 
+  name: string,
   sourceUrl: string,
   userId: string
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
   logger.info(
     `Attempting to create feed with name "${name}" for URL: ${sourceUrl}, User ID: ${userId}`
   );
+  let newFeedRecord: PrismaFeed | null = null;
+
   try {
     const urlObject = new URL(sourceUrl);
-
     urlObject.searchParams.delete("format");
     urlObject.hash = "";
     const baseUrl = urlObject.toString();
 
-    const feedInternalId = crypto.randomBytes(12).toString("hex"); 
-
-    // Upsert Source: Find or create a general source entry for this Craigslist domain/city
-    // The 'name' for the Source could be more generic, e.g., "Craigslist Seattle"
-    const sourceUrlHostname = urlObject.hostname; // e.g., "seattle.craigslist.org"
+    const feedInternalId = crypto.randomBytes(12).toString("hex");
+    const sourceUrlHostname = urlObject.hostname;
     const sourceCity = sourceUrlHostname.split(".")[0] || "unknown_city";
-    const sourceDefaultName = `Craigslist Search - ${sourceCity}`;
+
     let sourceRecord = await prisma.source.findUnique({
       where: { url: baseUrl },
     });
@@ -44,7 +41,7 @@ export async function createFeed(
     if (!sourceRecord) {
       sourceRecord = await prisma.source.create({
         data: {
-          type: ListingSource.craigslist, // Assuming this flow is for Craigslist
+          type: ListingSource.craigslist,
           name: `Craigslist - ${name}`,
           url: baseUrl,
           city: sourceCity,
@@ -55,121 +52,93 @@ export async function createFeed(
       logger.info(`Using existing Source record with ID: ${sourceRecord.id}`);
     }
 
-    const feed = await prisma.feed.create({
+    newFeedRecord = await prisma.feed.create({
       data: {
         id: feedInternalId,
-        name: name, 
+        name: name,
         url: baseUrl,
         userId,
         sourceId: sourceRecord.id,
+        initialScrapeStatus: InitialScrapeStatus.PENDING, // Set initial status
+        initialScrapeProgress: 0,
+        initialScrapeMessage: "Queued for processing...",
+        initialScrapeStartedAt: new Date(),
+        scrapeStatus: ScrapeStatus.IDLE, // Default for recurring scrapes
       },
     });
     logger.info(
-      `Successfully created Feed record with ID: ${feed.id}, Name: "${feed.name}"`
+      `Successfully created Feed record with ID: ${newFeedRecord.id}, Name: "${newFeedRecord.name}", Initial Status: PENDING`
     );
 
-    logger.info(
-      `Starting initial scraping for new feed ID ${feed.id} (URL: ${baseUrl})`
-    );
-    const processedListingsFromScraper: StandardizedListing[] =
-      await scrapeAndProcessUrl(baseUrl, feed.id, userId);
-    logger.info(
-      `Scraping and processing completed for feed ${feed.id}. Found ${processedListingsFromScraper.length} listings.`
-    );
-
-    const savedListings: PrismaListing[] = [];
-    for (const standardizedListing of processedListingsFromScraper) {
-      if (!standardizedListing || !standardizedListing.postUrl) {
-        logger.warn(
-          `Skipping an invalid listing from scraper for feed ${feed.id}. Listing: ${JSON.stringify(standardizedListing)}`
+    // Asynchronously start scraping and processing.
+    // No 'await' here, so the API returns quickly.
+    // The scraping service will update the feed status in the DB.
+    scrapeAndProcessUrl(
+      baseUrl,
+      newFeedRecord.id,
+      userId,
+      sourceRecord.id,
+      sourceCity
+    )
+      .then((processedListingsFromScraper) => {
+        logger.info(
+          `[FeedService] Initial scrape for feed ${
+            newFeedRecord!.id
+          } completed in background. Found ${
+            processedListingsFromScraper.length
+          } listings.`
         );
-        continue;
-      }
-      const pid =
-        standardizedListing.postUrl.split("/").pop()?.replace(".html", "") ||
-        crypto
-          .createHash("md5")
-          .update(standardizedListing.postUrl)
-          .digest("hex");
-      const casava_id =
-        standardizedListing.casavaId || `cl-${sourceCity}-${pid}`;
-
-      const listingDataForDb = {
-        casavaId: casava_id,
-        sourceId: sourceRecord.id, 
-        title: standardizedListing.title,
-        description: standardizedListing.description,
-
-        price:
-          typeof standardizedListing.price === "number"
-            ? standardizedListing.price
-            : 0,
-        availableFrom: standardizedListing.availableFrom || new Date(), 
-        availableTo:
-          standardizedListing.availableTo ||
-          new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 
-        rooms:
-          typeof standardizedListing.rooms === "number"
-            ? standardizedListing.rooms
-            : 1, 
-        bathrooms:
-          typeof standardizedListing.bathrooms === "number"
-            ? standardizedListing.bathrooms
-            : 1, 
-        amenities: standardizedListing.amenities || [],
-        contactMethod: standardizedListing.contactMethod || ContactMethod.OTHER,
-        addressStreet: standardizedListing.address?.street || "Not specified",
-        addressCity: standardizedListing.address?.city || sourceCity,
-        addressState: standardizedListing.address?.state || "N/A",
-        addressPostalCode: standardizedListing.address?.postalCode || 0,
-        addressCountry: standardizedListing.address?.country || "USA",
-        images: standardizedListing.images || [],
-        parking: standardizedListing.parking || false,
-        genderPreference: standardizedListing.genderPreference || "N/A",
-        postTime: standardizedListing.postTime || new Date().toISOString(),
-        postUrl: standardizedListing.postUrl,
-        source: ListingSource.craigslist,
-        intent: standardizedListing.intent || ListingIntent.OFFERING,
-        feedId: feed.id, 
-        userId: userId, 
-      };
-
-      try {
-        const upsertedListing = await prisma.listing.upsert({
-          where: { postUrl: listingDataForDb.postUrl },
-          create: listingDataForDb,
-          update: { ...listingDataForDb, updatedAt: new Date() },
-        });
-        savedListings.push(upsertedListing);
-      } catch (dbError) {
+        // Further actions after background completion can be added here if needed,
+        // but primary status updates are handled within scrapeAndProcessUrl.
+      })
+      .catch(async (error) => {
         logger.error(
-          `DB Upsert Error for listing ${listingDataForDb.postUrl} (Feed: ${feed.id}): ${(dbError as Error).message}`,
-          { stack: (dbError as Error).stack }
+          `[FeedService] Background initial scrape for feed ${
+            newFeedRecord!.id
+          } failed: ${(error as Error).message}`,
+          { stack: (error as Error).stack }
         );
-      }
-    }
+        // Ensure the feed status is marked as FAILED if not already done by scrapeAndProcessUrl's own error handling
+        await prisma.feed.update({
+          where: { id: newFeedRecord!.id },
+          data: {
+            initialScrapeStatus: InitialScrapeStatus.FAILED,
+            initialScrapeMessage: `Background processing failed: ${(
+              error as Error
+            ).message.substring(0, 250)}`,
+            initialScrapeEndedAt: new Date(),
+            scrapeStatus: ScrapeStatus.IDLE,
+          },
+        });
+      });
 
-    logger.info(
-      `Initial processing for feed ${feed.id} saved ${savedListings.length} listings to the database.`
-    );
-
-    return { feed, listings: savedListings };
+    // Return the initially created feed (with PENDING status) and an empty list of listings for now.
+    // The frontend will poll or use SWR to get updated listings and status.
+    return { feed: newFeedRecord, listings: [] };
   } catch (error) {
     logger.error(
-      `Error in createFeed service for URL "${sourceUrl}", User ID "${userId}": ${(error as Error).message}`,
+      `[FeedService] Error in createFeed service for URL "${sourceUrl}", User ID "${userId}": ${
+        (error as Error).message
+      }`,
       { stack: (error as Error).stack }
     );
-    // Consider re-throwing a more specific error or a wrapped error
+    if (newFeedRecord?.id) {
+      // If feed was created but subsequent steps failed before backgrounding
+      await prisma.feed.update({
+        where: { id: newFeedRecord.id },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.FAILED,
+          initialScrapeMessage: `Setup failed: ${(
+            error as Error
+          ).message.substring(0, 250)}`,
+          initialScrapeEndedAt: new Date(),
+        },
+      });
+    }
     throw error;
   }
 }
 
-// --- Other feed service functions (getFeedById, updateFeed, getUserFeeds, deleteFeed) ---
-// Ensure they are robust and handle user authorization correctly.
-
-/**
- * Gets a feed by ID, ensuring it belongs to the user
- */
 export async function getFeedById(
   feedId: string,
   userId: string
@@ -177,12 +146,12 @@ export async function getFeedById(
   logger.debug(`Workspaceing feed by ID: ${feedId} for User ID: ${userId}`);
   try {
     const feed = await prisma.feed.findFirst({
-      where: { id: feedId, userId }, 
+      where: { id: feedId, userId },
       include: {
         source: true,
         listings: {
           orderBy: { createdAt: "desc" },
-          take: 10, 
+          take: 10,
         },
       },
     });
@@ -202,19 +171,22 @@ export async function getFeedById(
   }
 }
 
-/**
- * Updates a feed's metadata (e.g., name)
- */
 export async function updateFeed(
   feedId: string,
   userId: string,
-  data: { name?: string; url?: string } // 'url' might be the craigslistUrl if you allow changing it
+  data: {
+    name?: string;
+    url?: string;
+    cronEnabled?: boolean;
+    cronSchedule?: string;
+  }
 ): Promise<PrismaFeed | null> {
   logger.info(
-    `Updating feed ID: ${feedId} for User ID: ${userId} with data: ${JSON.stringify(data)}`
+    `Updating feed ID: ${feedId} for User ID: ${userId} with data: ${JSON.stringify(
+      data
+    )}`
   );
   try {
-    // First, verify the feed belongs to the user
     const existingFeed = await prisma.feed.findFirst({
       where: { id: feedId, userId },
     });
@@ -226,14 +198,12 @@ export async function updateFeed(
       return null;
     }
 
-
     const updateData: Partial<PrismaFeed> = { updatedAt: new Date() };
     if (data.name) updateData.name = data.name;
-    if (data.url) {
-      // If URL changes, might need to update the associated Source record
-      // or re-scrape. For now, just updating the feed's URL.
-      updateData.url = data.url;
-    }
+    if (data.url) updateData.url = data.url;
+    if (data.cronEnabled !== undefined)
+      updateData.cronEnabled = data.cronEnabled;
+    if (data.cronSchedule) updateData.cronSchedule = data.cronSchedule;
 
     const updatedFeed = await prisma.feed.update({
       where: { id: feedId },
@@ -249,9 +219,6 @@ export async function updateFeed(
   }
 }
 
-/**
- * Gets all feeds for a user
- */
 export async function getUserFeeds(userId: string): Promise<PrismaFeed[]> {
   logger.debug(`Workspaceing all feeds for User ID: ${userId}`);
   try {
@@ -260,34 +227,31 @@ export async function getUserFeeds(userId: string): Promise<PrismaFeed[]> {
       include: {
         source: true,
         _count: {
-          // Efficiently count related listings
           select: { listings: true },
         },
       },
       orderBy: {
-        createdAt: "desc", // Show newest feeds first
+        createdAt: "desc",
       },
     });
     logger.info(`Found ${feeds.length} feeds for User ID: ${userId}.`);
     return feeds;
   } catch (error) {
     logger.error(
-      `Error getting user feeds for User ID ${userId}: ${(error as Error).message}`
+      `Error getting user feeds for User ID ${userId}: ${
+        (error as Error).message
+      }`
     );
     throw error;
   }
 }
 
-/**
- * Deletes a feed and its associated listings (due to onDelete: Cascade in Prisma schema for listings)
- */
 export async function deleteFeed(
   feedId: string,
   userId: string
 ): Promise<boolean> {
   logger.info(`Attempting to delete feed ID: ${feedId} for User ID: ${userId}`);
   try {
-    // Verify feed belongs to user before deleting
     const feed = await prisma.feed.findFirst({
       where: { id: feedId, userId },
     });
@@ -296,10 +260,9 @@ export async function deleteFeed(
       logger.warn(
         `Feed ${feedId} not found or user ${userId} not authorized to delete.`
       );
-      return false; // Or throw an error
+      return false;
     }
 
-    // Deletion will also cascade to Listings due to schema relation
     await prisma.feed.delete({
       where: { id: feedId },
     });

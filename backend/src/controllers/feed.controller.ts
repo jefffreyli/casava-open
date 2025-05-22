@@ -1,8 +1,8 @@
 // backend/src/controllers/feed.controller.ts
-import { Request, Response, NextFunction, RequestHandler } from "express";
+import { Request, Response, NextFunction } from "express";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
-import { FeedCreateDTO, FeedUpdateDTO } from "../types/feed.types.js"; // Using DTO
+import { FeedCreateDTO, FeedUpdateDTO } from "../types/feed.types.js";
 
 export async function createNewFeed(
   req: Request,
@@ -20,7 +20,6 @@ export async function createNewFeed(
         .json({ error: "Unauthorized: User not authenticated." });
     }
 
-    // Use the DTO for request body validation/typing if preferred, or directly access properties
     const { name, craigslistUrl } = req.body as FeedCreateDTO;
 
     if (!name || typeof name !== "string" || name.trim() === "") {
@@ -48,21 +47,24 @@ export async function createNewFeed(
       `[FeedController] User ${userId} is creating new feed. Name: "${name}", URL: ${craigslistUrl}`
     );
 
-    // Call the updated service function, now passing the 'name' (alias)
-    const { feed, listings } = await feedService.createFeed(
-      name.trim(), // Pass the trimmed name
+    // feedService.createFeed now starts the process and returns the feed with PENDING status
+    const { feed } = await feedService.createFeed(
+      // listings array is now empty initially
+      name.trim(),
       craigslistUrl,
       userId
     );
 
     logger.info(
-      `[FeedController] Successfully created feed ID ${feed.id} for user ${userId}. Initial listings count: ${listings.length}.`
+      `[FeedController] Feed creation initiated for ID ${feed.id}, User ${userId}. Initial processing started in background.`
     );
 
-
-    return res.status(201).json({
+    // Return the feed object with its initial PENDING status.
+    // The actual listings will be populated in the background.
+    return res.status(202).json({
+      // 202 Accepted is more appropriate
       message:
-        "Feed created successfully and initial listings are being processed.",
+        "Feed creation initiated. Initial listings are being processed in the background.",
       feed: {
         id: feed.id,
         name: feed.name,
@@ -71,22 +73,19 @@ export async function createNewFeed(
         sourceId: feed.sourceId,
         createdAt: feed.createdAt,
         updatedAt: feed.updatedAt,
+        initialScrapeStatus: feed.initialScrapeStatus,
+        initialScrapeProgress: feed.initialScrapeProgress,
+        initialScrapeMessage: feed.initialScrapeMessage,
+        // include other relevant fields if needed by frontend immediately
       },
-      listings: listings.map((l) => ({
-        // Map listings to a client-friendly format if needed
-        id: l.id,
-        title: l.title,
-        price: l.price,
-        postUrl: l.postUrl,
-        // include other relevant fields
-      })),
     });
   } catch (error) {
     logger.error(
-      `[FeedController] Error creating feed for user ${req.user?.id || "unknown"}: ${(error as Error).message}`,
+      `[FeedController] Error creating feed for user ${
+        req.user?.id || "unknown"
+      }: ${(error as Error).message}`,
       { stack: (error as Error).stack, body: req.body }
     );
-    // Pass to the centralized error handler, or handle specific errors here
     next(error);
   }
 }
@@ -126,17 +125,19 @@ export async function getFeed(req: Request, res: Response, next: NextFunction) {
     logger.info(
       `[FeedController] Successfully fetched feed ID ${feed.id} for user ${userId}.`
     );
-    return res.json(feed);
+    return res.json(feed); // This will include the initialScrapeStatus fields
   } catch (error) {
     logger.error(
-      `[FeedController] Error getting feed ${req.params.feedId} for user ${req.user?.id || "unknown"}: ${(error as Error).message}`,
+      `[FeedController] Error getting feed ${req.params.feedId} for user ${
+        req.user?.id || "unknown"
+      }: ${(error as Error).message}`,
       { stack: (error as Error).stack }
     );
     next(error);
   }
 }
 
-export async function updateFeed(
+export async function updateFeed( // Renamed from updateUserFeed to align with service
   req: Request,
   res: Response,
   next: NextFunction
@@ -151,7 +152,11 @@ export async function updateFeed(
     }
 
     const { feedId } = req.params;
-    const updatePayload = req.body as FeedUpdateDTO; // Use DTO for typing
+    // Explicitly cast to allow cronEnabled and cronSchedule which might not be in FeedUpdateDTO
+    const updatePayload = req.body as FeedUpdateDTO & {
+      cronEnabled?: boolean;
+      cronSchedule?: string;
+    };
 
     if (!feedId) {
       logger.warn(
@@ -167,7 +172,9 @@ export async function updateFeed(
     }
 
     logger.info(
-      `[FeedController] User ${userId} updating feed ID: ${feedId} with payload: ${JSON.stringify(updatePayload)}`
+      `[FeedController] User ${userId} updating feed ID: ${feedId} with payload: ${JSON.stringify(
+        updatePayload
+      )}`
     );
     const updatedFeed = await feedService.updateFeed(
       feedId,
@@ -187,17 +194,19 @@ export async function updateFeed(
     logger.info(
       `[FeedController] Successfully updated feed ID ${updatedFeed.id} for user ${userId}.`
     );
-    return res.json(updatedFeed); 
+    return res.json(updatedFeed);
   } catch (error) {
     logger.error(
-      `[FeedController] Error updating feed ${req.params.feedId} for user ${req.user?.id || "unknown"}: ${(error as Error).message}`,
+      `[FeedController] Error updating feed ${req.params.feedId} for user ${
+        req.user?.id || "unknown"
+      }: ${(error as Error).message}`,
       { stack: (error as Error).stack, body: req.body }
     );
     next(error);
   }
 }
 
-export async function getUserFeeds(
+export async function getUserFeeds( // Renamed from getAllUserFeeds
   req: Request,
   res: Response,
   next: NextFunction
@@ -216,17 +225,19 @@ export async function getUserFeeds(
     logger.info(
       `[FeedController] Successfully fetched ${feeds.length} feeds for user ${userId}.`
     );
-    return res.json(feeds); // Consider transforming
+    return res.json(feeds); // This will include initialScrapeStatus fields
   } catch (error) {
     logger.error(
-      `[FeedController] Error getting feeds for user ${req.user?.id || "unknown"}: ${(error as Error).message}`,
+      `[FeedController] Error getting feeds for user ${
+        req.user?.id || "unknown"
+      }: ${(error as Error).message}`,
       { stack: (error as Error).stack }
     );
     next(error);
   }
 }
 
-export async function deleteFeed(
+export async function deleteFeed( // Renamed from deleteUserFeed
   req: Request,
   res: Response,
   next: NextFunction
@@ -267,21 +278,22 @@ export async function deleteFeed(
     logger.info(
       `[FeedController] Successfully deleted feed ID ${feedId} for user ${userId}.`
     );
-    return res.status(204).send(); // No content on successful deletion
+    return res.status(204).send();
   } catch (error) {
     logger.error(
-      `[FeedController] Error deleting feed ${req.params.feedId} for user ${req.user?.id || "unknown"}: ${(error as Error).message}`,
+      `[FeedController] Error deleting feed ${req.params.feedId} for user ${
+        req.user?.id || "unknown"
+      }: ${(error as Error).message}`,
       { stack: (error as Error).stack }
     );
     next(error);
   }
 }
 
-// Grouping controller functions for export, similar to your existing pattern
 export const feedController = {
   createNewFeed,
-  getFeedDetails: getFeed, // Renaming for clarity to match route, or keep as getFeed
-  updateUserFeed: updateFeed, // Renaming for clarity
-  getAllUserFeeds: getUserFeeds, // Renaming for clarity
-  deleteUserFeed: deleteFeed, // Renaming for clarity
+  getFeedDetails: getFeed,
+  updateUserFeed: updateFeed,
+  getAllUserFeeds: getUserFeeds,
+  deleteUserFeed: deleteFeed,
 };

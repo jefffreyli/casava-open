@@ -1,4 +1,14 @@
+// frontend/src/types/feed.ts
 export type FeedSource = "Facebook" | "Craigslist" | string;
+
+export type InitialScrapeStatusType =
+  | "NONE"
+  | "PENDING"
+  | "FETCHING_LISTINGS"
+  | "PROCESSING_LISTINGS"
+  | "SAVING_LISTINGS"
+  | "COMPLETED"
+  | "FAILED";
 
 export interface Feed {
   id: string;
@@ -8,11 +18,14 @@ export interface Feed {
   updatedAt: string;
   createdAt: string;
   userId?: string;
-
-  // The 'feedId' field from your original type seems redundant if 'id' is the unique ID.
-  // If your backend 'Feed' model (not RssFeed) uses 'id' as the primary key,
-  // then 'feedId' here might be from an older model or can be removed.
-  // For consistency with Prisma's `Feed` model `id`, we'll primarily use `id`.
-  // Let's remove `feedId` if `id` serves this purpose.
-  // feedId?: string;
+  initialScrapeStatus?: InitialScrapeStatusType;
+  initialScrapeProgress?: number | null;
+  initialScrapeMessage?: string | null;
+  // Fields for recurring cron (if you've added them from the previous plan)
+  cronEnabled?: boolean;
+  cronSchedule?: string | null;
+  lastScrapedAt?: string | null; // Keep as string for transfer, convert to Date if needed
+  nextScrapeAt?: string | null;
+  scrapeStatus?: string; // Match your ScrapeStatus enum from backend (e.g., 'IDLE', 'RUNNING')
+  lastScrapeError?: string | null;
 }
