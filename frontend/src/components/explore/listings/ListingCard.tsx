@@ -5,8 +5,6 @@ import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import CompareButton from "@/components/ui/compare-button";
-import useComparisonStore from "@/hooks/useComparisonStore";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 
@@ -39,7 +37,6 @@ export function ListingCard({ listing }: ListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-  const { isSelected, toggle } = useComparisonStore();
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -301,23 +298,6 @@ export function ListingCard({ listing }: ListingCardProps) {
             <p className="text-gray-600 text-sm line-clamp-2 mb-4">
               {description}
             </p>
-
-            {/* Bottom section with badges and compare button */}
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <CompareButton
-                  listing={listing}
-                  isSelected={isSelected(id)}
-                  onToggle={toggle}
-                  className="text-xs"
-                />
-              </div>
-              {/* <div
-                className={`${badgeStyle} px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1`}
-              >
-                {badgeIcon}
-              </div> */}
-            </div>
           </div>
         </div>
       </div>
