@@ -77,41 +77,21 @@ export function ListingModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:w-full p-0 overflow-hidden bg-white rounded-lg shadow-2xl flex flex-col border-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          className="absolute top-4 right-4 z-50 h-8 w-8 rounded-full bg-black/5 hover:bg-black/10 text-gray-700 hover:text-gray-900"
-          aria-label="Close modal"
-        >
-          <XIcon className="h-4 w-4" />
-        </Button>
-
+      <DialogContent
+        className="sm:w-full p-0 overflow-hidden bg-white rounded-lg shadow-2xl flex flex-col border-0 max-h-[90vh]"
+        showCloseButton={false}
+      >
         <div className="flex flex-col lg:flex-row flex-grow min-h-0">
           {/* Image Panel (Left) - Adjust width */}
-          <div className="lg:w-[60%] bg-slate-100 flex flex-col items-center justify-center p-1">
+          <div className="lg:w-[55%] bg-slate-100 flex flex-col items-center justify-center p-1">
             <div className="relative w-full aspect-[16/9] rounded-md overflow-hidden mb-1">
               {imageUrls.length > 0 ? (
                 <>
                   <BaseSixtyFourImage
                     src={imageUrls[currentImageIndex]}
-                    alt={listing.title || "Property listing"}
+                    alt={listing.title || "Listing image"}
                     fill
                     className="object-cover"
-                    priority={true}
-                    onError={(
-                      e: React.SyntheticEvent<HTMLImageElement, Event>
-                    ) => {
-                      const target = e.currentTarget;
-                      target.onerror = null;
-                      target.src =
-                        "https://placehold.co/800x500/e2e8f0/94a3b8?text=Image+Not+Found";
-                      console.error(
-                        "Image load error for:",
-                        imageUrls[currentImageIndex]
-                      );
-                    }}
                   />
                   {imageUrls.length > 1 && (
                     <>
@@ -185,80 +165,91 @@ export function ListingModal({
           </div>
 
           {/* Details Panel (Right) - Adjust width */}
-          <div className="lg:w-[40%] p-4 flex flex-col overflow-hidden">
+          <div className="lg:w-[45%] p-4 flex flex-col overflow-hidden">
             <div className="flex justify-between items-start mb-2">
               <div className="flex-grow pr-2">
-                <h2 className="text-lg font-semibold text-gray-800 mb-0.5 leading-tight">
+                <h2 className="text-xl font-semibold text-gray-800 mb-0.5 leading-tight">
                   {listing.title || listing.propertyType}
                 </h2>
-                <div className="flex items-center text-xs text-gray-500">
-                  <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+                <div className="flex items-center text-sm text-gray-500">
+                  <MapPin className="h-4 w-4 mr-1.5 flex-shrink-0" />
                   <span>{formatDisplayAddress(listing.address)}</span>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-red-500"
-                onClick={handleFavoriteClick}
-                aria-label={
-                  isFavorite ? "Remove from favorites" : "Add to favorites"
-                }
-              >
-                <Heart
-                  className={`h-5 w-5 transition-colors ${
-                    isFavorite ? "fill-red-500 text-red-500" : ""
-                  }`}
-                />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-red-500"
+                  onClick={handleFavoriteClick}
+                  aria-label={
+                    isFavorite ? "Remove from favorites" : "Add to favorites"
+                  }
+                >
+                  <Heart
+                    className={`h-5 w-5 transition-colors ${
+                      isFavorite ? "fill-red-500 text-red-500" : ""
+                    }`}
+                  />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onClose}
+                  className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-gray-600"
+                  aria-label="Close modal"
+                >
+                  <XIcon className="h-5 w-5" />
+                </Button>
+              </div>
             </div>
 
             {/* Key Info Bar */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-y border-gray-200 py-3 mb-4">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-gray-200 py-4 mb-4">
               <div>
-                <p className="text-xs text-gray-500">Price</p>
-                <p className="text-lg font-bold text-primary">
+                <p className="text-sm text-gray-500">Price</p>
+                <p className="text-xl font-bold text-primary">
                   {formatCurrency(listing.price)}
                   {listing.priceNegotiable && (
-                    <span className="text-xs font-normal"> (Negotiable)</span>
+                    <span className="text-sm font-normal"> (Negotiable)</span>
                   )}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Available</p>
-                <p className="text-sm text-gray-700 font-medium">
+                <p className="text-sm text-gray-500">Available</p>
+                <p className="text-base text-gray-700 font-medium">
                   {formatDate(listing.availableFrom, "MMM d")} -{" "}
                   {formatDate(listing.availableTo, "MMM d, yyyy")}
                 </p>
               </div>
-              <div className="flex items-center text-sm text-gray-700">
-                <BedDouble className="h-4 w-4 mr-1.5 text-gray-400" />{" "}
+              <div className="flex items-center text-base text-gray-700">
+                <BedDouble className="h-5 w-5 mr-2 text-gray-400" />{" "}
                 {listing.rooms || "N/A"} bed{listing.rooms === 1 ? "" : "s"}
               </div>
-              <div className="flex items-center text-sm text-gray-700">
-                <Bath className="h-4 w-4 mr-1.5 text-gray-400" />{" "}
+              <div className="flex items-center text-base text-gray-700">
+                <Bath className="h-5 w-5 mr-2 text-gray-400" />{" "}
                 {listing.bathrooms || "N/A"} bath
                 {listing.bathrooms === 1 ? "" : "s"}
               </div>
             </div>
 
-            <div className="overflow-y-auto flex-grow space-y-3 sm:space-y-4 text-sm no-scrollbar pr-1">
+            <div className="overflow-y-auto flex-grow space-y-4 text-sm no-scrollbar pr-1">
               {listing.description && (
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-700 mb-1">
+                  <h3 className="text-base font-semibold text-gray-700 mb-2">
                     Description
                   </h3>
-                  <p className="text-gray-600 whitespace-pre-wrap leading-relaxed max-h-28 sm:max-h-32 overflow-y-auto">
+                  <p className="text-gray-600 whitespace-pre-wrap leading-relaxed max-h-32 overflow-y-auto">
                     {listing.description}
                   </p>
                 </div>
               )}
 
               <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-1.5">
+                <h3 className="text-base font-semibold text-gray-700 mb-2">
                   Additional Details
                 </h3>
-                <ul className="space-y-1 pl-1">
+                <ul className="space-y-2 pl-1">
                   {renderDetailItem(
                     "Gender Preference",
                     listing.genderPreference === "N/A"
@@ -287,7 +278,7 @@ export function ListingModal({
               {listing.contactInfo &&
                 listing.contactInfo !== "Not specified" && (
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-1">
+                    <h3 className="text-base font-semibold text-gray-700 mb-2">
                       Contact
                     </h3>
                     <p className="text-gray-600">{listing.contactInfo}</p>
@@ -300,7 +291,7 @@ export function ListingModal({
                 href={isValidPostUrl ? listing.postUrl : undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`w-full h-10 text-sm font-medium flex items-center justify-center gap-1.5 rounded-md ${
+                className={`w-full h-11 text-sm font-medium flex items-center justify-center gap-1.5 rounded-md ${
                   isValidPostUrl
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "bg-muted text-muted-foreground cursor-not-allowed"
