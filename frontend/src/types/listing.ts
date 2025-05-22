@@ -1,3 +1,4 @@
+// frontend/src/types/listing.ts
 export enum ListingIntent {
   OFFERING = "OFFERING",
   LOOKING = "LOOKING",
@@ -47,7 +48,7 @@ export interface Listing {
   bathrooms?: number;
 
   amenities: string[];
-  images?: string[];
+  images?: string[]; // This should be used for multiple images if 'imageUrl' is single
 
   parking?: boolean | string;
   genderPreference?: string;
@@ -66,6 +67,8 @@ export interface Listing {
   propertyType: string;
   postId?: string; // e.g. Facebook post ID
   attachments?: Array<any>; // For Facebook attachments
-  imageUrl?: string | string[];
-  // 'images' from Prisma is string[]. 'imageUrl' was in index.ts definition.
+  imageUrl?: string | string[]; // Keep for potential single image from some sources, prefer 'images'
+
+  createdAt: string; // Added: When Casava first recorded it
+  updatedAt: string; // Added: When Casava last updated its record
 }

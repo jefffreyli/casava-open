@@ -1,6 +1,8 @@
+// frontend/src/components/explore/listings/AnimatedPanel.tsx
 import React from "react";
 import { Listing, ListingSource } from "@/types";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import {
   Calendar,
   CircleDollarSign,
@@ -12,6 +14,7 @@ import {
   User,
   X,
   Globe,
+  Clock,
 } from "lucide-react";
 import { FacebookLogo } from "@phosphor-icons/react/dist/ssr";
 import { calculateRelativeTime } from "@/lib/utils";
@@ -29,48 +32,50 @@ export function AnimatedPanel({
 }: AnimatedPanelProps) {
   const {
     price,
-    price_negotiable,
-    location,
-    available_from,
-    available_until,
-    post_url,
-    property_type,
-    bedrooms,
+    priceNegotiable,
+    address,
+    availableFrom,
+    availableTo,
+    postUrl,
+    propertyType,
+    rooms,
     bathrooms,
-    utilities_included,
+    utilitiesIncluded,
     parking,
-    post_time,
+    postTime,
     description,
-    contact_info,
-    security_deposit,
-    user_name,
+    contactInfo,
+    securityDeposit,
+    userName,
     source,
     title,
+    updatedAt,
   } = listing;
 
-  // Determine if listing is from Craigslist
   const isFromCraigslist = source === ListingSource.CRAIGSLIST;
 
-  // Fix 2: Format post time as relative time
-  const timeAgo = React.useMemo(() => {
-    if (!post_time) return "Unknown time";
-    return calculateRelativeTime(post_time);
-  }, [post_time]);
+  const originalPostTimeAgo = React.useMemo(() => {
+    if (!postTime) return "Unknown time";
+    return calculateRelativeTime(postTime);
+  }, [postTime]);
 
-  // Fix 3: Format location correctly
+  const casavaLastUpdatedAgo = React.useMemo(() => {
+    if (!updatedAt) return "Not yet updated";
+    return calculateRelativeTime(updatedAt);
+  }, [updatedAt]);
+
   const displayLocation = React.useMemo(() => {
-    if (!location) return "Location not specified";
-    return location;
-  }, [location]);
+    if (!address) return "Location not specified";
+    return `${address.city}, ${address.state}`;
+  }, [address]);
 
-  // Fix 4: Format utilities and parking text correctly
   const getUtilitiesText = () => {
-    if (utilities_included === true) {
+    if (utilitiesIncluded === true) {
       return "Utilities included";
-    } else if (utilities_included === false) {
+    } else if (utilitiesIncluded === false) {
       return "Utilities not included";
-    } else if (typeof utilities_included === "string") {
-      return utilities_included;
+    } else if (typeof utilitiesIncluded === "string") {
+      return utilitiesIncluded;
     }
     return "Utilities info unavailable";
   };
@@ -86,8 +91,19 @@ export function AnimatedPanel({
     return "Parking info unavailable";
   };
 
-  // Use fade-in animation instead of slide-in
   const animationClasses = "animate-in fade-in duration-300";
+  const isValidPostUrl =
+    postUrl !== null && postUrl !== undefined && postUrl.startsWith("http");
+
+  // Add debug logging
+  React.useEffect(() => {
+    console.log("Listing postUrl:", {
+      postUrl,
+      isValidPostUrl,
+      source: listing.source,
+      title: listing.title,
+    });
+  }, [postUrl, isValidPostUrl, listing.source, listing.title]);
 
   return (
     <div
@@ -101,12 +117,12 @@ export function AnimatedPanel({
             size="icon"
             className="h-6 w-6 rounded-full"
             onClick={onClose}
+            aria-label="Close details panel"
           >
             <X className="h-3 w-3" />
           </Button>
         </div>
 
-        {/* Source indicator */}
         <div className="mb-3">
           <div
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs ${
@@ -124,7 +140,6 @@ export function AnimatedPanel({
           </div>
         </div>
 
-        {/* Title for Craigslist listings */}
         {title && (
           <div className="mb-3">
             <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
@@ -132,18 +147,16 @@ export function AnimatedPanel({
         )}
 
         <div className="space-y-4 text-sm">
-          {/* Property Info */}
           <div className="space-y-2">
             <div className="flex items-start space-x-2">
               <Home className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium text-xs">Property</h5>
-                <p className="text-gray-600 text-xs">{property_type}</p>
-                {(bedrooms || bathrooms) && (
+                <p className="text-gray-600 text-xs">{propertyType}</p>
+                {(rooms || bathrooms) && (
                   <p className="text-gray-600 text-xs">
-                    {bedrooms &&
-                      `${bedrooms} ${bedrooms === 1 ? "Bed" : "Beds"}`}
-                    {bedrooms && bathrooms && " · "}
+                    {rooms && `${rooms} ${rooms === 1 ? "Bed" : "Beds"}`}
+                    {rooms && bathrooms && " · "}
                     {bathrooms &&
                       `${bathrooms} ${bathrooms === 1 ? "Bath" : "Baths"}`}
                   </p>
@@ -164,7 +177,7 @@ export function AnimatedPanel({
               <div>
                 <h5 className="font-medium text-xs">Availability</h5>
                 <p className="text-gray-600 text-xs">
-                  From {available_from} to {available_until}
+                  From {availableFrom} to {availableTo}
                 </p>
               </div>
             </div>
@@ -177,30 +190,42 @@ export function AnimatedPanel({
                   {typeof price === "number"
                     ? `$${price.toLocaleString()}`
                     : price}
-                  {price_negotiable && " (Negotiable)"}
+                  {priceNegotiable && " (Negotiable)"}
                 </p>
-                {security_deposit && security_deposit !== "Not specified" && (
+                {securityDeposit && securityDeposit !== "Not specified" && (
                   <p className="text-gray-600 text-xs">
-                    Security Deposit: {security_deposit}
+                    Security Deposit: {securityDeposit}
                   </p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Divider */}
           <hr className="border-gray-200" />
 
-          {/* Additional Info */}
           <div className="space-y-2">
-            {/* Time posted instead of gender */}
             <div className="flex items-start space-x-2">
-              <User className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <Clock className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <h5 className="font-medium text-xs">Posted</h5>
-                <p className="text-gray-600 text-xs">{timeAgo}</p>
+                <h5 className="font-medium text-xs">Timestamps</h5>
+                <p className="text-gray-600 text-xs">
+                  Originally Posted: {originalPostTimeAgo}
+                </p>
+                <p className="text-gray-600 text-xs">
+                  Casava Updated: {casavaLastUpdatedAgo}
+                </p>
               </div>
             </div>
+
+            {userName && (
+              <div className="flex items-start space-x-2">
+                <User className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <h5 className="font-medium text-xs">Posted By</h5>
+                  <p className="text-gray-600 text-xs">{userName}</p>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-start space-x-2">
               <Car className="h-4 w-4 text-primary shrink-0 mt-0.5" />
@@ -211,31 +236,19 @@ export function AnimatedPanel({
               </div>
             </div>
 
-            {contact_info && contact_info !== "Not specified" && (
+            {contactInfo && contactInfo !== "Not specified" && (
               <div className="flex items-start space-x-2">
                 <MessageSquare className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium text-xs">Contact</h5>
-                  <p className="text-gray-600 text-xs">{contact_info}</p>
-                </div>
-              </div>
-            )}
-
-            {user_name && (
-              <div className="flex items-start space-x-2">
-                <User className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                <div>
-                  <h5 className="font-medium text-xs">Posted By</h5>
-                  <p className="text-gray-600 text-xs">{user_name}</p>
+                  <p className="text-gray-600 text-xs">{contactInfo}</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Divider */}
           <hr className="border-gray-200" />
 
-          {/* Description */}
           {description && (
             <div>
               <h5 className="font-medium text-xs mb-1">Description</h5>
@@ -245,18 +258,32 @@ export function AnimatedPanel({
             </div>
           )}
 
-          {/* Action button */}
           <div className="pt-2">
-            <Button
-              className="w-full text-xs h-8 flex items-center justify-center gap-1"
-              size="sm"
-              variant="default"
-              onClick={() => {
-                window.open(post_url, "_blank", "noopener,noreferrer");
-              }}
-            >
-              Visit Listing <ExternalLink className="h-3 w-3" />
-            </Button>
+            {isValidPostUrl ? (
+              <Link
+                href={postUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full"
+              >
+                <Button
+                  className="w-full text-xs h-8 flex items-center justify-center gap-1"
+                  size="sm"
+                  variant="default"
+                >
+                  Visit Listing <ExternalLink className="h-3 w-3" />
+                </Button>
+              </Link>
+            ) : (
+              <Button
+                className="w-full text-xs h-8 flex items-center justify-center gap-1"
+                size="sm"
+                variant="default"
+                disabled
+              >
+                Link Unavailable <ExternalLink className="h-3 w-3" />
+              </Button>
+            )}
           </div>
         </div>
       </div>

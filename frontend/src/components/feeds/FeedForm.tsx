@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Feed } from "@/types/feed";
+import { validateCraigslistUrl } from "@/utils/urlValidation";
+import { AlertCircle } from "lucide-react";
 
 interface FeedFormProps {
   onSubmit: (
@@ -23,6 +25,7 @@ export function FeedForm({
 }: FeedFormProps) {
   const [name, setName] = useState("");
   const [craigslistUrl, setCraigslistUrl] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialData) {
@@ -34,20 +37,45 @@ export function FeedForm({
     }
   }, [initialData]);
 
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newUrl = e.target.value;
+    setCraigslistUrl(newUrl);
+
+    // Clear error when user starts typing
+    if (urlError) {
+      setUrlError(null);
+    }
+
+    // Only validate if URL is not empty
+    if (newUrl.trim()) {
+      const validation = validateCraigslistUrl(newUrl);
+      if (!validation.isValid) {
+        setUrlError(validation.error || "Invalid URL");
+      }
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Basic validation
-    if (!name.trim() || !craigslistUrl.trim()) {
-      alert("Feed name and URL cannot be empty."); // Replace with better UI feedback
+
+    // Validate name
+    if (!name.trim()) {
       return;
     }
-    // The `id` will be assigned by the backend for new feeds.
-    // `updatedAt` and `createdAt` are also handled by backend.
-    // `source` is derived from sourceType for display or further logic.
+
+    // Validate URL
+    const validation = validateCraigslistUrl(craigslistUrl);
+    if (!validation.isValid) {
+      setUrlError(validation.error || "Invalid URL");
+      return;
+    }
+
+    // Use sanitized URL if available
+    const finalUrl = validation.sanitizedUrl || craigslistUrl;
+
     onSubmit({
-      name,
-      craigslistUrl,
-      // userId will be handled by the parent component or context
+      name: name.trim(),
+      craigslistUrl: finalUrl,
     });
   };
 
@@ -74,15 +102,33 @@ export function FeedForm({
         <Label htmlFor="craigslistUrl" className="text-sm font-medium">
           Craigslist Search URL
         </Label>
-        <Input
-          id="craigslistUrl"
-          type="url"
-          value={craigslistUrl}
-          onChange={(e) => setCraigslistUrl(e.target.value)}
-          placeholder="https://sfbay.craigslist.org/search/sub"
-          required
-          className="mt-1"
-        />
+        <div className="relative">
+          <Input
+            id="craigslistUrl"
+            type="url"
+            value={craigslistUrl}
+            onChange={handleUrlChange}
+            placeholder="https://sfbay.craigslist.org/search/sub"
+            required
+            className={`mt-1 ${urlError ? "border-red-500 pr-10" : ""}`}
+            aria-invalid={!!urlError}
+            aria-describedby={urlError ? "url-error" : undefined}
+          />
+          {urlError && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <AlertCircle className="h-5 w-5 text-red-500" />
+            </div>
+          )}
+        </div>
+        {urlError && (
+          <p id="url-error" className="mt-1 text-sm text-red-500">
+            {urlError}
+          </p>
+        )}
+        <p className="mt-1 text-xs text-gray-500">
+          Enter a valid Craigslist search URL (e.g.,
+          https://sfbay.craigslist.org/search/sub)
+        </p>
       </div>
       <div className="flex justify-end space-x-2">
         <Button
@@ -93,7 +139,7 @@ export function FeedForm({
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={isLoading}>
+        <Button type="submit" disabled={isLoading || !!urlError}>
           {isLoading
             ? initialData
               ? "Saving..."

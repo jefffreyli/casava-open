@@ -1,3 +1,4 @@
+// frontend/src/hooks/useListings.ts
 "use client";
 
 import { useEffect, useMemo } from "react";
@@ -49,7 +50,6 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
     throw error;
   }
 
-  // Type the raw response data before mapping
   const rawData: {
     listings: any[];
     totalCount: number;
@@ -58,31 +58,29 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
   } = await response.json();
 
   const mappedListings: Listing[] = rawData.listings.map((l: any): Listing => {
-    // Basic type conversion and structuring
     const priceAsNumber =
       typeof l.price === "string" ? parseFloat(l.price) : l.price;
 
     return {
-      ...l, // Spread all existing fields first
+      ...l,
       id: l.id,
       feedId: l.feedId,
       title: l.title || "Untitled Listing",
       description: l.description,
       address: {
-        // Construct the address object
         street: l.addressStreet || "Not specified",
         city: l.addressCity || "Unknown City",
         state: l.addressState || "N/A",
         postalCode: Number(l.addressPostalCode) || 0,
         country: l.addressCountry || "USA",
       },
-      price: isNaN(priceAsNumber) ? 0 : priceAsNumber, // Ensure price is a number, default to 0
-      availableFrom: l.availableFrom, // Keep as string
-      availableTo: l.availableTo, // Keep as string
-      postTime: l.postTime, // Keep as string
+      price: isNaN(priceAsNumber) ? 0 : priceAsNumber,
+      availableFrom: l.availableFrom,
+      availableTo: l.availableTo,
+      postTime: l.postTime,
       rooms: Number(l.rooms) || undefined,
       bathrooms: Number(l.bathrooms) || undefined,
-      amenities: Array.isArray(l.amenities) ? l.amenities : [], // Ensure amenities is an array
+      amenities: Array.isArray(l.amenities) ? l.amenities : [],
       images: Array.isArray(l.images)
         ? l.images
         : l.imageUrl
@@ -90,18 +88,20 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
           ? l.imageUrl
           : [l.imageUrl]
         : [],
-      parking: l.parking, // Keep as is, type allows boolean | string
+      parking: l.parking,
       genderPreference: l.genderPreference,
       utilitiesIncluded: l.utilitiesIncluded,
       contactInfo: l.contactInfo,
       contactMethod: l.contactMethod,
       securityDeposit: l.securityDeposit,
       userName: l.userName,
-      postUrl: l.postUrl || "",
+      postUrl: l.postUrl || null,
       intent: l.intent,
       source: l.source,
       userId: l.userId,
-      propertyType: l.propertyType || l.title || "Unknown Type", // Ensure propertyType exists
+      propertyType: l.propertyType || l.title || "Unknown Type",
+      createdAt: l.createdAt, // Added
+      updatedAt: l.updatedAt, // Added
     };
   });
 
@@ -110,12 +110,11 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
   );
 
   return {
-    ...rawData, // contains totalCount, currentPage, pageSize
+    ...rawData,
     listings: mappedListings,
   };
 };
 
-// ... (rest of the useListings hook remains the same as in the previous response)
 export default function useListings(serverSideFilters: ServerSideFilters) {
   const { data: session, status: sessionStatus } = useSession();
   const { isBackendSessionReady, currentReadyBackendUserId } =

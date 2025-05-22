@@ -12,12 +12,20 @@ export function cn(...inputs: ClassValue[]) {
 /**
  * Formats a date string to a readable format
  */
-export function formatDate(dateString: string): string {
+export function formatDate(dateString: string, format?: string): string {
   if (!dateString) return "Not specified";
 
   try {
     const date = new Date(dateString);
     if (isNaN(date.getTime())) return "Invalid date";
+
+    if (format) {
+      return date.toLocaleDateString("en-US", {
+        month: format.includes("MMM") ? "short" : "numeric",
+        day: format.includes("d") ? "numeric" : undefined,
+        year: format.includes("yyyy") ? "numeric" : undefined,
+      });
+    }
 
     return date.toLocaleDateString("en-US", {
       month: "short",
@@ -79,17 +87,17 @@ export function calculateRelativeTime(postTimeString: string): string {
 export function getPropertyDescription(listing: Listing): string {
   if (!listing) return "Unknown property";
 
-  if (listing.property_type.toLowerCase().includes("room")) {
-    const bedroomText = listing.bedrooms ? `${listing.bedrooms} Bed` : "";
+  if (listing.propertyType.toLowerCase().includes("room")) {
+    const bedroomText = listing.rooms ? `${listing.rooms} Bed` : "";
     const bathroomText = listing.bathrooms ? `${listing.bathrooms} Bath` : "";
     const separator = bedroomText && bathroomText ? "/" : "";
 
     return `Private Room in ${bedroomText}${separator}${bathroomText} Apt`;
-  } else if (listing.property_type.toLowerCase().includes("studio")) {
+  } else if (listing.propertyType.toLowerCase().includes("studio")) {
     return "Studio Apartment";
   } else {
-    const bedroomText = listing.bedrooms
-      ? `${listing.bedrooms} Bedroom`
+    const bedroomText = listing.rooms
+      ? `${listing.rooms} Bedroom`
       : "Apartment";
     const bathroomText = listing.bathrooms ? `${listing.bathrooms} Bath` : "";
     const separator = bedroomText && bathroomText ? " / " : "";
