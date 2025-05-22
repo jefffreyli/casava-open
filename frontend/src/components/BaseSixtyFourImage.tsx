@@ -2,7 +2,7 @@ import React from "react";
 import Image from "next/image";
 
 interface BaseSixtyFourImageProps {
-  src: string;
+  src: string | string[];
   alt: string;
   width?: number;
   height?: number;
@@ -10,83 +10,66 @@ interface BaseSixtyFourImageProps {
   className?: string;
   priority?: boolean;
   onError?: (e: React.SyntheticEvent<HTMLImageElement, Event>) => void;
+  currentIndex?: number;
 }
 
-const BaseSixtyFourImage: React.FC<BaseSixtyFourImageProps> = ({
+const isDataUri = (url: string): boolean => {
+  return url.startsWith("data:image/");
+};
+
+const findNextValidImage = (
+  sources: string | string[],
+  startIndex: number = 0
+): string | null => {
+  const urls = Array.isArray(sources) ? sources : [sources];
+  if (urls.length === 0) return null;
+
+  // Start from the current index and wrap around
+  for (let i = 0; i < urls.length; i++) {
+    const index = (startIndex + i) % urls.length;
+    if (!isDataUri(urls[index])) {
+      return urls[index];
+    }
+  }
+  return null;
+};
+
+export default function BaseSixtyFourImage({
   src,
   alt,
   width,
   height,
-  fill,
-  className,
-  priority,
+  fill = false,
+  className = "",
+  priority = false,
   onError,
-}) => {
-  // Process the image source
-  const processedSrc = React.useMemo(() => {
-    if (!src) return "";
+  currentIndex = 0,
+}: BaseSixtyFourImageProps) {
+  const validImageUrl = findNextValidImage(src, currentIndex);
 
-    // Handle data URIs
-    if (src.startsWith("data:")) {
-      return src;
-    }
-
-    // Fix URLs that incorrectly combine https:// with data: URIs
-    if (src.startsWith("https://data:")) {
-      return src.replace("https://", "");
-    }
-
-    // Handle regular URLs (http, https, relative paths)
-    if (
-      src.startsWith("http://") ||
-      src.startsWith("https://") ||
-      src.startsWith("/")
-    ) {
-      return src;
-    }
-
-    // Handle relative paths without leading slash
-    if (!src.startsWith("/")) {
-      return `/${src}`;
-    }
-
-    return src;
-  }, [src]);
-
-  // Default error handler if none provided
-  const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    const target = e.target as HTMLImageElement;
-    target.onerror = null;
-    target.src = "https://placehold.co/600x400?text=No+Image";
-
-    if (onError) {
-      onError(e);
-    }
-  };
-
-  if (!processedSrc) {
+  // If no valid images found, show placeholder
+  if (!validImageUrl) {
     return (
       <div
         className={`${className} bg-gray-200 flex items-center justify-center`}
+        style={fill ? { width: "100%", height: "100%" } : undefined}
       >
         <span className="text-gray-400">No image</span>
       </div>
     );
   }
 
+  // For regular URLs, use Next.js Image component
   return (
     <Image
-      src={processedSrc}
+      src={validImageUrl}
       alt={alt}
       width={width}
       height={height}
       fill={fill}
       className={className}
       priority={priority}
-      onError={handleError}
-      unoptimized={true}
+      onError={onError}
     />
   );
-};
-
-export default BaseSixtyFourImage;
+}

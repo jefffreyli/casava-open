@@ -20,11 +20,11 @@ export function ListingCard({ listing }: ListingCardProps) {
     id,
     price,
     propertyType,
-    location,
+    address,
     availableFrom,
     availableTo,
     imageUrl,
-    bedrooms,
+    rooms,
     bathrooms,
     genderPreference,
     utilitiesIncluded,
@@ -68,9 +68,9 @@ export function ListingCard({ listing }: ListingCardProps) {
   // Customize display text based on intent
   const titleText =
     title ||
-    `${bedrooms || 0} ${
-      (bedrooms || 0) === 1 ? "Room" : "Rooms"
-    } in ${location}`;
+    `${rooms || 0} ${(rooms || 0) === 1 ? "Room" : "Rooms"} in ${
+      address?.city || "Unknown Location"
+    }`;
 
   const badgeText = isLookingForHousing
     ? "Looking for Housing"
@@ -91,11 +91,59 @@ export function ListingCard({ listing }: ListingCardProps) {
   const priceValue = typeof price === "string" ? parseFloat(price) : price;
 
   // Handle image URLs
-  const imageUrls = Array.isArray(imageUrl)
-    ? imageUrl
-    : imageUrl
-    ? [imageUrl]
-    : [];
+  const imageUrls = React.useMemo(() => {
+    // First check if we have images array
+    if (listing.images && listing.images.length > 0) {
+      return listing.images;
+    }
+    // Then check imageUrl
+    if (Array.isArray(imageUrl)) {
+      return imageUrl;
+    }
+    return imageUrl ? [imageUrl] : [];
+  }, [listing.images, imageUrl]);
+
+  // Calculate visible dots for carousel
+  const visibleDots = React.useMemo(() => {
+    if (imageUrls.length <= 5) return imageUrls.length;
+    return 5;
+  }, [imageUrls.length]);
+
+  // Calculate which dots to show when we have more than 5 images
+  const getVisibleDotIndices = React.useCallback(() => {
+    if (imageUrls.length <= 5) {
+      return Array.from({ length: imageUrls.length }, (_, i) => i);
+    }
+
+    // For more than 5 images, show dots that represent the current position
+    const totalImages = imageUrls.length;
+    const totalDots = 5;
+    const step = Math.ceil(totalImages / totalDots);
+
+    // Calculate which images to represent with dots
+    const indices = [];
+    for (let i = 0; i < totalDots; i++) {
+      const imageIndex = Math.min(i * step, totalImages - 1);
+      indices.push(imageIndex);
+    }
+
+    return indices;
+  }, [imageUrls.length]);
+
+  // Get the dot that should be highlighted
+  const getActiveDotIndex = React.useCallback(() => {
+    if (imageUrls.length <= 5) return currentImageIndex;
+
+    const indices = getVisibleDotIndices();
+    // Find the dot that represents the current image
+    return indices.findIndex((index, i) => {
+      const nextIndex = indices[i + 1];
+      return (
+        currentImageIndex >= index &&
+        (!nextIndex || currentImageIndex < nextIndex)
+      );
+    });
+  }, [imageUrls.length, currentImageIndex, getVisibleDotIndices]);
 
   return (
     <>
@@ -111,27 +159,28 @@ export function ListingCard({ listing }: ListingCardProps) {
           <div className="relative w-full h-48 bg-gray-100">
             {/* Favorite heart icon */}
             <button
-              className="absolute top-2 right-2 z-20 bg-white/30 backdrop-blur-sm hover:bg-white/50 p-1 rounded-full transition-colors duration-200"
+              className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
               onClick={handleFavoriteClick}
               aria-label={
                 isFavorite ? "Remove from favorites" : "Add to favorites"
               }
             >
               <Heart
-                className={`h-4 w-4 ${
-                  isFavorite ? "fill-red-500 text-red-500" : "text-white"
-                } drop-shadow-sm`}
+                className={`h-3 w-3 ${
+                  isFavorite ? "fill-red-500 text-red-500" : "text-gray-600"
+                }`}
               />
             </button>
 
             {imageUrls.length > 0 ? (
               <>
                 <BaseSixtyFourImage
-                  src={imageUrls[currentImageIndex]}
+                  src={imageUrls}
                   alt={title || "Property listing"}
                   fill
                   className="object-cover"
                   priority={true}
+                  currentIndex={currentImageIndex}
                   onError={(
                     e: React.SyntheticEvent<HTMLImageElement, Event>
                   ) => {
@@ -153,7 +202,7 @@ export function ListingCard({ listing }: ListingCardProps) {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                        className="h-8 w-8 rounded-md bg-white/80 shadow-md border-none"
                         onClick={(e) => {
                           e.stopPropagation();
                           setCurrentImageIndex((prev) =>
@@ -166,7 +215,7 @@ export function ListingCard({ listing }: ListingCardProps) {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-8 w-8 rounded-full bg-white/80 shadow-md border-none"
+                        className="h-8 w-8 rounded-md bg-white/80 shadow-md border-none"
                         onClick={(e) => {
                           e.stopPropagation();
                           setCurrentImageIndex(
@@ -180,11 +229,11 @@ export function ListingCard({ listing }: ListingCardProps) {
 
                     {/* Image indicators */}
                     <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1 z-10">
-                      {imageUrls.map((_, index: number) => (
+                      {getVisibleDotIndices().map((_, index) => (
                         <span
                           key={index}
-                          className={`h-2 w-2 rounded-full ${
-                            index === currentImageIndex
+                          className={`h-2 w-2 rounded-md ${
+                            index === getActiveDotIndex()
                               ? "bg-white shadow-sm"
                               : "bg-white/50"
                           }`}
@@ -240,7 +289,9 @@ export function ListingCard({ listing }: ListingCardProps) {
 
             {/* Location and time */}
             <div className="mb-3">
-              <p className="text-gray-600 text-sm">{location}</p>
+              <p className="text-gray-600 text-sm">
+                {address?.city || "Unknown Location"}
+              </p>
               <p className="text-gray-500 text-xs">
                 Posted {calculateRelativeTime(postTime)}
               </p>
