@@ -10,17 +10,17 @@ import {
   AlertCircle,
   CheckCircle,
 } from "lucide-react";
-import { Feed, InitialScrapeStatusType } from "@/types/feed"; // Import InitialScrapeStatusType
+import { Feed, InitialScrapeStatusType } from "@/types/feed";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress"; // Import Progress
+import { Progress } from "@/components/ui/progress";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"; // Assuming you have Tooltip
+} from "@/components/ui/tooltip";
+import logger from "@/utils/logger";
 
-// Helper to get display info for initial scrape status
 const getInitialScrapeDisplayInfo = (
   feed: Feed
 ): {
@@ -60,12 +60,11 @@ const getInitialScrapeDisplayInfo = (
       };
     case "COMPLETED":
       return {
-        icon: <></>,
-        message: "Initial listings ready",
+        message: "",
         actionsDisabled: false,
         showProgress: false,
       };
-    case "NONE": // For feeds created before this system or if status is not set
+    case "NONE":
     default:
       return { message: "", actionsDisabled: false, showProgress: false };
   }
@@ -75,14 +74,14 @@ interface FeedListProps {
   feeds: Feed[];
   onEdit: (feed: Feed) => void;
   onDelete: (feedId: string) => void;
-  isLoading?: boolean;
+  isLoading: boolean; // isLoading prop is still useful for general mutation states if needed by parent
 }
 
 export function FeedList({
   feeds,
   onEdit,
   onDelete,
-  isLoading,
+  isLoading, // Keep isLoading prop, FeedsPage will manage its meaning
 }: FeedListProps) {
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return "N/A";
@@ -99,9 +98,21 @@ export function FeedList({
     }
   };
 
-  if (isLoading && feeds.length === 0) {
-    // Show loading only if feeds are empty and loading
-    return <div className="text-center py-10">Loading your feeds...</div>;
+  // The main loading spinner for empty initial state is now handled by FeedsPage.
+  // This component now only shows the list or "No feeds created" if not loading and list is empty.
+  if (feeds.length === 0 && !isLoading) {
+    return (
+      <div className="px-6 py-10 text-center">
+        <Rss className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+        <p className="text-gray-500 font-medium text-lg">
+          No feeds created yet.
+        </p>
+        <p className="text-gray-400 text-sm">
+          Click &ldquo;Create New Feed&rdquo; to start monitoring Craigslist
+          searches.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -127,12 +138,19 @@ export function FeedList({
                   key={feed.id}
                   className={`px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between hover:bg-gray-50/70 ${
                     isProcessing || feed.initialScrapeStatus === "FAILED"
-                      ? "opacity-75 cursor-not-allowed"
+                      ? "opacity-75"
                       : ""
                   }`}
                 >
-                  <div className="flex-grow mb-3 sm:mb-0">
+                  <div
+                    className={`flex-grow mb-3 sm:mb-0 ${
+                      actionsDisabled ? "cursor-not-allowed" : ""
+                    }`}
+                  >
                     <div className="flex items-center gap-2 mb-0.5">
+                      {statusIcon && (
+                        <span className="flex-shrink-0">{statusIcon}</span>
+                      )}
                       <h3
                         className={`font-medium text-lg ${
                           isProcessing || feed.initialScrapeStatus === "FAILED"
@@ -194,8 +212,6 @@ export function FeedList({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div>
-                          {" "}
-                          {/* Wrap button for disabled tooltip to work */}
                           <Button
                             variant="outline"
                             size="sm"
@@ -286,20 +302,7 @@ export function FeedList({
               );
             })}
           </div>
-        ) : (
-          !isLoading && ( // Only show "No feeds" if not loading and feeds array is empty
-            <div className="px-6 py-10 text-center">
-              <Rss className="h-12 w-12 mx-auto text-gray-300 mb-4" />
-              <p className="text-gray-500 font-medium text-lg">
-                No feeds created yet.
-              </p>
-              <p className="text-gray-400 text-sm">
-                Click &ldquo;Create New Feed&rdquo; to start monitoring
-                Craigslist searches.
-              </p>
-            </div>
-          )
-        )}
+        ) : null}
       </div>
     </TooltipProvider>
   );

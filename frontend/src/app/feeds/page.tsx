@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Rss as RssIcon } from "lucide-react";
+import { ArrowLeft, Plus, Rss as RssIcon, Loader2 } from "lucide-react"; // Added Loader2
 import { FeedList } from "@/components/feeds/FeedList";
 import { FeedForm } from "@/components/feeds/FeedForm";
 import { Feed } from "@/types/feed";
@@ -13,6 +13,7 @@ import { useSession } from "next-auth/react";
 import logger from "@/utils/logger";
 import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
 import { ActiveProcessingFeeds } from "@/components/ActiveProcessingFeeds";
+import { toast } from "sonner";
 
 export default function FeedsPage() {
   const {
@@ -24,13 +25,12 @@ export default function FeedsPage() {
     updateFeed,
     deleteFeed,
     clearError: clearFeedHookError,
-    fetchFeeds,
   } = useFeeds();
 
   const [showFeedForm, setShowFeedForm] = useState(false);
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
-  const [isApiCallLoading, setIsApiCallLoading] = useState(false); // For the brief API call itself
+  const [isApiCallLoading, setIsApiCallLoading] = useState(false);
 
   const { data: session, status: sessionStatus } = useSession();
 
@@ -43,7 +43,7 @@ export default function FeedsPage() {
     feedData: FeedCreateData | FeedUpdateData
   ) => {
     setOperationError(null);
-    setIsApiCallLoading(true); // Show modal for the API call duration
+    setIsApiCallLoading(true);
     let success = false;
 
     if (editingFeed) {
@@ -60,12 +60,11 @@ export default function FeedsPage() {
         logger.info(
           `[FeedsPage] Feed creation API call for ${result.name} (ID: ${result.id}) successful. Initial status: ${result.initialScrapeStatus}`
         );
-        // The ActiveProcessingFeeds component will pick up the PENDING status from here
       } else {
         logger.error("[FeedsPage] Feed creation API call failed.");
       }
     }
-    setIsApiCallLoading(false); // Hide modal after API call
+    setIsApiCallLoading(false);
 
     if (success) {
       setShowFeedForm(false);
@@ -80,7 +79,7 @@ export default function FeedsPage() {
       feed.initialScrapeStatus &&
       !["COMPLETED", "FAILED", "NONE"].includes(feed.initialScrapeStatus)
     ) {
-      alert(
+      toast.error(
         "This feed is still processing its initial listings. Please wait until it's complete to edit."
       );
       return;
@@ -99,7 +98,7 @@ export default function FeedsPage() {
         feedToDelete.initialScrapeStatus
       )
     ) {
-      alert(
+      toast.error(
         "This feed is still processing. Please wait until it's complete to delete."
       );
       return;
@@ -132,7 +131,7 @@ export default function FeedsPage() {
 
   const handleAddNewFeed = () => {
     if (sessionStatus === "unauthenticated") {
-      alert("Please sign in to create a new feed.");
+      toast.error("Please sign in to create a new feed.");
       return;
     }
     if (sessionStatus === "loading") return;
@@ -144,7 +143,11 @@ export default function FeedsPage() {
   };
 
   const displayError = feedHookError || operationError;
-  const isLoadingPageData = sessionStatus === "loading" || isLoadingFeedsHook;
+
+  // isLoadingPageData represents the state where we are waiting for the initial list of feeds or session
+  const isLoadingPageData =
+    sessionStatus === "loading" ||
+    (isLoadingFeedsHook && feeds.length === 0 && !feedHookError);
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
@@ -234,17 +237,27 @@ export default function FeedsPage() {
                   </div>
                 )}
               </div>
-              {sessionStatus === "authenticated" && (
-                <FeedList
-                  feeds={feeds}
-                  onEdit={handleEditFeed}
-                  onDelete={handleDeleteFeed}
-                  isLoading={isLoadingPageData || isApiCallLoading}
-                />
-              )}
-              {isLoadingPageData && sessionStatus === "authenticated" && (
-                <div className="text-center py-10">Loading your feeds...</div>
-              )}
+
+              {/* Centralized Loading Spinner for initial feed list load */}
+              {isLoadingPageData &&
+                sessionStatus === "authenticated" &&
+                !displayError && (
+                  <div className="flex justify-center items-center py-10">
+                    <Loader2 className="h-10 w-10 text-orange-500 animate-spin" />
+                  </div>
+                )}
+
+              {/* Display FeedList only when not in initial loading and authenticated */}
+              {!isLoadingPageData &&
+                sessionStatus === "authenticated" &&
+                !displayError && (
+                  <FeedList
+                    feeds={feeds}
+                    onEdit={handleEditFeed}
+                    onDelete={handleDeleteFeed}
+                    isLoading={isMutatingFeedHook || isApiCallLoading} // isLoading for individual operations after list is loaded
+                  />
+                )}
             </>
           )}
         </div>
