@@ -6,103 +6,115 @@ import {
   ListingSource,
 } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
-import { OpenAI } from "openai";
 import { z } from "zod";
 import crypto from "crypto";
+import { GoogleGenAI, Type } from "@google/genai";
+import { OpenAI } from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const LLM_MODEL = "gemini-1.5-flash";
 
-const addressSchema = z.object({
-  street: z.string().optional().default("Not specified"),
-  city: z.string().optional().default(""),
-  state: z.string().optional().default(""),
-  postalCode: z.preprocess((val) => {
-    if (typeof val === "string") {
-      const parsed = parseInt(val, 10);
-      return isNaN(parsed) ? 0 : parsed; // Default to 0 if parsing fails
-    }
-    if (typeof val === "number") {
-      return val;
-    }
-    return 0; // Default for other types or undefined
-  }, z.number().optional().default(0)),
-  country: z.string().optional().default("USA"),
-});
+// Address schema
+export const addressSchema = {
+  type: Type.OBJECT,
+  properties: {
+    street: { type: Type.STRING },
+    city: { type: Type.STRING },
+    state: { type: Type.STRING },
+    postalCode: { type: Type.INTEGER },
+    country: { type: Type.STRING },
+  },
+  required: ["street", "city", "state", "postalCode", "country"],
+  propertyOrdering: ["street", "city", "state", "postalCode", "country"],
+};
 
-// Zod schema for the standardized listing
-const standardizedListingSchema = z
-  .object({
-    casavaId: z.string().default(() => crypto.randomUUID()),
-    sourceId: z.string(),
-    id: z.string(),
-    title: z.string().default("Untitled Listing"),
-    description: z.string().default("No description available."),
+// Standardized listing schema
+export const listingSchema = {
+  type: Type.OBJECT,
+  properties: {
+    casavaId: { type: Type.STRING },
+    sourceId: { type: Type.STRING },
+    title: { type: Type.STRING },
+    description: { type: Type.STRING },
     address: addressSchema,
-    price: z.number().default(0),
-    availableFrom: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message:
-          "Invalid availableFrom date string, should be YYYY-MM-DD or parsable by Date.parse()",
-      })
-      .default(() => new Date().toISOString().split("T")[0]),
-    availableTo: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message:
-          "Invalid availableTo date string, should be YYYY-MM-DD or parsable by Date.parse()",
-      })
-      .default(() => {
-        const date = new Date();
-        date.setFullYear(date.getFullYear() + 1);
-        return date.toISOString().split("T")[0];
-      }),
-    rooms: z.number().default(1),
-    bathrooms: z.number().default(1),
-    amenities: z.array(z.string()).default([]),
-    contactMethod: z.nativeEnum(ContactMethod).default(ContactMethod.OTHER),
-    images: z.array(z.string().url()).default([]),
-    parking: z.boolean().default(false),
-    genderPreference: z.string().default("N/A"),
-    postTime: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message: "Invalid postTime date string, should be ISO 8601 format",
-      })
-      .default(() => new Date().toISOString()),
-    postUrl: z.string().url({ message: "Invalid postUrl" }),
-    userId: z.string().optional(),
-    intent: z.nativeEnum(ListingIntent).default(ListingIntent.OFFERING),
-    feedId: z.string().default(""),
-    source: z.nativeEnum(ListingSource).default(ListingSource.CRAIGSLIST),
-  })
-  .transform((data) => {
-    let finalAvailableFrom = new Date(data.availableFrom);
-    if (isNaN(finalAvailableFrom.getTime())) {
-      logger.warn(
-        `[ProcessingService SchemaTransform] Could not parse availableFrom: ${data.availableFrom} after Zod refine. Defaulting to today.`
-      );
-      finalAvailableFrom = new Date(new Date().toISOString().split("T")[0]);
-    }
-
-    let finalAvailableTo = new Date(data.availableTo);
-    if (isNaN(finalAvailableTo.getTime())) {
-      logger.warn(
-        `[ProcessingService SchemaTransform] Could not parse availableTo: ${data.availableTo} after Zod refine. Defaulting to one year from today.`
-      );
-      const defaultEndDate = new Date();
-      defaultEndDate.setFullYear(defaultEndDate.getFullYear() + 1);
-      finalAvailableTo = new Date(defaultEndDate.toISOString().split("T")[0]);
-    }
-    return {
-      ...data,
-      availableFrom: finalAvailableFrom,
-      availableTo: finalAvailableTo,
-      postTime: new Date(data.postTime).toISOString(),
-    };
-  });
+    price: { type: Type.NUMBER },
+    availableFrom: { type: Type.STRING, format: "date-time" },
+    availableTo: { type: Type.STRING, format: "date-time" },
+    rooms: { type: Type.INTEGER },
+    bathrooms: { type: Type.INTEGER },
+    amenities: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    contactMethod: {
+      type: Type.STRING,
+      enum: Object.values(ContactMethod),
+    },
+    images: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    parking: { type: Type.BOOLEAN },
+    genderPreference: { type: Type.STRING },
+    postTime: { type: Type.STRING, format: "date-time" },
+    postUrl: { type: Type.STRING },
+    source: {
+      type: Type.STRING,
+      enum: Object.values(ListingSource),
+    },
+    intent: {
+      type: Type.STRING,
+      enum: Object.values(ListingIntent),
+    },
+    userId: { type: Type.STRING },
+    feedId: { type: Type.STRING },
+  },
+  required: [
+    "casavaId",
+    "sourceId",
+    "title",
+    "description",
+    "address",
+    "price",
+    "rooms",
+    "bathrooms",
+    "amenities",
+    "contactMethod",
+    "images",
+    "parking",
+    "genderPreference",
+    "postTime",
+    "postUrl",
+    "source",
+    "intent",
+    "userId",
+    "feedId",
+  ],
+  propertyOrdering: [
+    "casavaId",
+    "sourceId",
+    "title",
+    "description",
+    "address",
+    "price",
+    "availableFrom",
+    "availableTo",
+    "rooms",
+    "bathrooms",
+    "amenities",
+    "contactMethod",
+    "images",
+    "parking",
+    "genderPreference",
+    "postTime",
+    "postUrl",
+    "source",
+    "intent",
+    "userId",
+    "feedId",
+  ],
+};
 
 export async function processListingService(
   raw: any,
@@ -110,7 +122,7 @@ export async function processListingService(
 ): Promise<StandardizedListing> {
   const listingSourceId = raw.id || raw.sourceId || raw.post_url;
   logger.info(
-    `[ProcessingService] Starting OpenAI processing for listing source ID: ${listingSourceId}, URL: ${raw.post_url}, CityContext: ${sourceCityNameContext}`
+    `[ProcessingService] Starting LLM processing for listing source ID: ${listingSourceId}, URL: ${raw.post_url}, CityContext: ${sourceCityNameContext}`
   );
 
   try {
@@ -126,120 +138,67 @@ export async function processListingService(
       currentISODateTime: todayForPrompt,
     });
     logger.debug(
-      `[ProcessingService] Generated OpenAI prompt for ${raw.post_url}`
+      `[ProcessingService] Generated LLM prompt for ${raw.post_url}`
     );
 
     logger.info(
-      `[ProcessingService] Sending request to OpenAI API for ${raw.post_url}...`
+      `[ProcessingService] Sending request to LLM API for ${raw.post_url}...`
     );
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a data standardization expert for sublet listings. Your task is to extract and transform raw listing data into a structured JSON object. Return ONLY a valid JSON object, no code, no explanations, no markdown formatting. Prioritize any pre-extracted date/time information or hints if provided and valid. Ensure dates are in YYYY-MM-DD format and postTime is in ISO 8601 format. Use the provided 'sourceCityName' as the primary city if the listing's own location text is vague or missing. If 'postTimeText' (e.g., 'posted: x days ago') or 'updatedTimeText' is provided, calculate the absolute ISO 8601 'postTime' based on the 'currentISODateTime'. Prefer 'postTimeISO' if valid. Postal codes should be strings.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.1,
+    const response = await ai.models.generateContent({
+      model: LLM_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: listingSchema,
+      },
     });
 
-    const responseText = response.choices[0]?.message?.content;
+    // const response = await openai.chat.completions.create({
+    //   model: "gpt-4o-mini",
+    //   messages: [{ role: "user", content: prompt }],
+    //   response_format: { type: "json_object" },
+    // });
+
+    const responseText = response.text;
+    // const responseText = response.choices[0].message.content;
     if (!responseText) {
-      throw new Error(`No response from OpenAI API for ${raw.post_url}`);
+      throw new Error(`No response from LLM API for ${raw.post_url}`);
     }
     logger.debug(
-      `[ProcessingService] Received response from OpenAI API for ${raw.post_url}`
+      `[ProcessingService] Received response from LLM API for ${raw.post_url}`
     );
 
     try {
-      const transformedDataFromOpenAI = JSON.parse(responseText);
+      const parsedData = JSON.parse(responseText);
 
-      const dataForValidation = {
-        ...transformedDataFromOpenAI,
-        id: listingSourceId,
-        sourceId: listingSourceId,
-        postUrl: raw.post_url,
-        address: {
-          street:
-            transformedDataFromOpenAI.address?.street ||
-            addressSchema.shape.street.parse(undefined),
-          city:
-            transformedDataFromOpenAI.address?.city ||
-            raw.sourceCityNameForProcessing ||
-            sourceCityNameContext ||
-            addressSchema.shape.city.parse(undefined),
-          state:
-            transformedDataFromOpenAI.address?.state ||
-            addressSchema.shape.state.parse(undefined),
-          // Pass the postalCode as string if OpenAI returns it as string, preprocess will handle it
-          postalCode: transformedDataFromOpenAI.address?.postalCode,
-          country:
-            transformedDataFromOpenAI.address?.country ||
-            addressSchema.shape.country.parse(undefined),
-        },
-        images:
-          transformedDataFromOpenAI.images &&
-          Array.isArray(transformedDataFromOpenAI.images) &&
-          transformedDataFromOpenAI.images.every(
-            (img: any) => typeof img === "string" && img.startsWith("http")
-          )
-            ? transformedDataFromOpenAI.images
-            : raw.images || [],
-        feedId: raw.feedIdForProcessing || "",
-        userId: raw.userIdForProcessing || undefined,
-        source: ListingSource.CRAIGSLIST,
-        intent: transformedDataFromOpenAI.intent || ListingIntent.OFFERING,
-      };
-
-      const validatedData = standardizedListingSchema.parse(dataForValidation);
       logger.info(
-        `[ProcessingService] Successfully parsed and validated listing data for ${raw.post_url}`
+        `[ProcessingService] Successfully parsed listing data for ${raw.post_url}`
       );
-      return validatedData as StandardizedListing;
+      return parsedData as StandardizedListing;
     } catch (parseError: unknown) {
       logger.error(
-        `[ProcessingService] Failed to parse/validate OpenAI response for ${raw.post_url}:`,
-        {
-          error:
-            parseError instanceof Error
-              ? {
-                  message: parseError.message,
-                  stack: parseError.stack,
-                  name: parseError.name,
-                }
-              : parseError,
-          responseText,
-          dataAttemptedValidation: JSON.stringify(
-            JSON.parse(responseText),
-            null,
-            2
-          ),
-        }
+        `[ProcessingService] Failed to parse LLM response for ${
+          raw.post_url
+        }: ${
+          parseError instanceof Error ? parseError.message : "Unknown error"
+        }`
       );
-      const errorMessage =
-        parseError instanceof Error
-          ? parseError.message
-          : "Unknown Zod/JSON parsing error";
       throw new Error(
-        `Failed to parse or validate OpenAI response for ${raw.post_url}: ${errorMessage}`
+        `Failed to parse or validate LLM response for ${raw.post_url}: ${
+          parseError instanceof Error ? parseError.message : "Unknown error"
+        }`
       );
     }
   } catch (error) {
     logger.error(
-      `[ProcessingService] Failed to process listing ${raw.post_url} with OpenAI`,
+      `[ProcessingService] Failed to process listing ${raw.post_url} with LLM`,
       error
     );
     throw error;
   }
 }
 
-export async function processListingsBatchWithOpenAI(
+export async function batchProcessListings(
   rawListings: any[],
   batchSize: number = 5,
   userId: string,
@@ -379,7 +338,8 @@ function generatePrompt(
 
   return `
 You are an expert data standardization system for Craigslist sublet listings. Your task is to meticulously extract and transform raw listing data into a structured JSON object.
-Return ONLY a valid JSON object. Do not include any explanations, comments, or markdown formatting.
+
+IMPORTANT: Your response must be a single, valid JSON object. Do not include any markdown formatting, code blocks, or explanations. The response will be parsed directly with JSON.parse().
 
 Current Date/Time for relative calculations: ${
     requiredFields.currentISODateTime
@@ -442,7 +402,7 @@ Extraction Instructions:
 15. intent: "OFFERING" or "LOOKING". Default "OFFERING".
 16. source: This MUST be "craigslist".
 
-JSON Output Format (Strictly Adhere - All fields must be present, use defaults. PostalCode MUST be a string.):
+REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text):
 {
   "id": "${requiredFields.listingId}",
   "sourceId": "${requiredFields.listingId}",
@@ -465,7 +425,5 @@ JSON Output Format (Strictly Adhere - All fields must be present, use defaults. 
   "source": "craigslist",
   "userId": "", 
   "feedId": ""
-}
-Ensure your entire response is a single, valid JSON object.
-`;
+}`;
 }

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "NODE_OPTIONS='--experimental-loader=ts-node/esm' vitest",
+    "test:script": "NODE_OPTIONS='--experimental-loader=ts-node/esm' ts-node tests/index.ts",
     "dev": "NODE_OPTIONS='--experimental-loader=ts-node/esm' ts-node src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
@@ -19,6 +20,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@google/genai": "^1.0.1",
     "@prisma/client": "^6.6.0",
     "@types/cookie-parser": "^1.4.8",
     "@types/debug": "^4.1.12",
@@ -30,7 +32,7 @@
     "craigslist-automation": "^0.0.9",
     "cron": "^4.3.0",
     "debug": "^4.4.0",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.5.0",
     "express": "^4.19.2",
     "googleapis": "^148.0.0",
     "jose": "^6.0.11",

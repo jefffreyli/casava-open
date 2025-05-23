@@ -2,13 +2,13 @@
   "compilerOptions": {
     "target": "ES2022", // JavaScript version to target
     "module": "NodeNext", // NodeNext module format (for Node.js)
-    
+
     "outDir": "./dist", // Specify output directory for compiled JavaScript files
-    "rootDir": "./src", // Specify where the source TypeScript files are located
-    
+    "rootDir": ".", // Specify root directory to include both src and tests
+
     "esModuleInterop": true, // For compatibility with CommonJS modules
     "forceConsistentCasingInFileNames": true, // Ensure consistent casing in file imports
-    
+
     "strict": true, // Enable strict type-checking
     "skipLibCheck": true, // Skip type checking in library files
     "noEmitOnError": true, // Don't emit files if there's a compilation error
@@ -18,11 +18,12 @@
     "removeComments": true, // Remove comments from emitted files
 
     // Module resolution options
-    "moduleResolution": "NodeNext", // Use NodeNext module resolution
+    "moduleResolution": "NodeNext" // Use NodeNext module resolution
   },
 
   "include": [
-    "src/**/*" // Only include files from the src folder
+    "src/**/*", // Only include files from the src folder
+    "tests/**/*" // Include files from the tests folder
   ],
   "exclude": [
     "node_modules", // Exclude node_modules from the compilation

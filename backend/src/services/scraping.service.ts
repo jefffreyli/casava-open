@@ -9,7 +9,7 @@ import {
   ListingIntent as StandardizedListingIntent,
   ListingSource as StandardizedListingSource,
 } from "../types/listing.types.js";
-import { processListingsBatchWithOpenAI } from "./processing.service.js";
+import { batchProcessListings } from "./processing.service.js";
 import { simplePLimit } from "../utils/simplePLimit.js";
 import logger from "../utils/logger.js";
 import { prisma } from "../utils/prisma.js";
@@ -31,7 +31,7 @@ const DETAIL_PAGE_FETCH_DELAY_MS = 1000;
 const CONCURRENT_DETAIL_FETCHES = 3; // Keep low to be respectful
 const MAX_RETRIES_PER_PAGE = 2;
 const RETRY_DELAY_MS = 3000;
-const CONCURRENT_OPENAI_CALLS = 3;
+const CONCURRENT_LLM_CALLS = 3;
 const MAX_LISTINGS_PER_RUN = 2; // Explicit limit for the entire run
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -173,7 +173,7 @@ async function fetchAndParseHtmlSearchResults(
         if (dateTextElement.length > 0) {
           scrapedPostDateText =
             dateTextElement.text().trim() || scrapedPostDateText;
-          // Attempt to parse if it's a simple date string, otherwise rely on OpenAI for relative dates
+          // Attempt to parse if it's a simple date string, otherwise rely on LLM for relative dates
           const parsedFallback = new Date(scrapedPostDateText);
           if (!isNaN(parsedFallback.getTime())) {
             postDateISO = parsedFallback.toISOString();
@@ -721,7 +721,7 @@ export async function scrapeAndProcessUrl(
       },
     });
 
-    const listingsForOpenAIProcessing = initialHtmlItems.map((htmlItem) => {
+    const listingsForLLMProcessing = initialHtmlItems.map((htmlItem) => {
       const detail = scrapedDetails.find(
         (d) => d.post_url === htmlItem.post_url
       );
@@ -746,7 +746,7 @@ export async function scrapeAndProcessUrl(
         price: htmlItem.priceStr || "",
         location: htmlItem.locationText || "",
         images: Array.from(combinedImages),
-        // Pass all extracted date info to OpenAI for best interpretation
+        // Pass all extracted date info to LLM for best interpretation
         post_time_iso_scraped:
           detail?.extractedPostTime || htmlItem.postDateISO,
         post_time_text_scraped:
@@ -762,7 +762,7 @@ export async function scrapeAndProcessUrl(
       };
     });
 
-    const successfullyProcessedForOpenAI = listingsForOpenAIProcessing.filter(
+    const successfullyProcessedForLLM = listingsForLLMProcessing.filter(
       (item: {
         scrapedSuccessfully: boolean;
         initialDescription?: string;
@@ -773,14 +773,14 @@ export async function scrapeAndProcessUrl(
     );
 
     logger.info(
-      `[ScrapingService][Feed:${feedId}] ${successfullyProcessedForOpenAI.length} listings prepared for OpenAI processing.`
+      `[ScrapingService][Feed:${feedId}] ${successfullyProcessedForLLM.length} listings prepared for LLM processing.`
     );
 
     allProcessedListings =
-      successfullyProcessedForOpenAI.length > 0
-        ? await processListingsBatchWithOpenAI(
-            successfullyProcessedForOpenAI,
-            CONCURRENT_OPENAI_CALLS,
+      successfullyProcessedForLLM.length > 0
+        ? await batchProcessListings(
+            successfullyProcessedForLLM,
+            CONCURRENT_LLM_CALLS,
             userId,
             feedId,
             sourceCityName // Pass city context to batch processor
@@ -796,7 +796,7 @@ export async function scrapeAndProcessUrl(
     });
 
     logger.info(
-      `[ScrapingService][Feed:${feedId}] OpenAI processed ${allProcessedListings.length} listings.`
+      `[ScrapingService][Feed:${feedId}] LLM processed ${allProcessedListings.length} listings.`
     );
 
     await prisma.feed.update({
@@ -836,24 +836,31 @@ export async function scrapeAndProcessUrl(
       }
 
       let finalAvailableFrom = standardizedListing.availableFrom; // Already a Date from Zod transform
-      if (!finalAvailableFrom || isNaN(finalAvailableFrom.getTime())) {
+      if (
+        !finalAvailableFrom ||
+        isNaN(new Date(finalAvailableFrom).getTime())
+      ) {
         logger.warn(
           `[ScrapingService][Feed:${feedId}] Invalid or missing availableFrom for ${standardizedListing.postUrl} after processing. Defaulting to now.`
         );
         finalAvailableFrom = new Date();
+      } else if (typeof finalAvailableFrom === "string") {
+        finalAvailableFrom = new Date(finalAvailableFrom);
       }
 
       let finalAvailableTo = standardizedListing.availableTo; // Already a Date from Zod transform
-      if (!finalAvailableTo || isNaN(finalAvailableTo.getTime())) {
+      if (!finalAvailableTo || isNaN(new Date(finalAvailableTo).getTime())) {
         logger.warn(
           `[ScrapingService][Feed:${feedId}] Invalid or missing availableTo for ${standardizedListing.postUrl} after processing. Defaulting to 30 days from now.`
         );
         finalAvailableTo = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      } else if (typeof finalAvailableTo === "string") {
+        finalAvailableTo = new Date(finalAvailableTo);
       }
 
       const listingDataForDb: Prisma.ListingCreateManyInput = {
         casavaId: casava_id,
-        sourceId: sourceRecordId, // This is the ID of the Source table record
+        sourceId: sourceRecordId,
         title: standardizedListing.title || "Untitled Listing",
         description:
           standardizedListing.description || "No description provided.",
@@ -876,14 +883,14 @@ export async function scrapeAndProcessUrl(
           (standardizedListing.contactMethod as ContactMethod) ||
           ContactMethod.OTHER,
         addressStreet: standardizedListing.address?.street || "Not specified",
-        addressCity: standardizedListing.address?.city || sourceCityName, // Fallback to sourceCityName
-        addressState: standardizedListing.address?.state || "N/A", // Fallback based on sourceCityName might be needed
+        addressCity: standardizedListing.address?.city || sourceCityName,
+        addressState: standardizedListing.address?.state || "N/A",
         addressPostalCode: standardizedListing.address?.postalCode || 0,
         addressCountry: standardizedListing.address?.country || "USA",
         images: standardizedListing.images || [],
         parking: standardizedListing.parking || false,
         genderPreference: standardizedListing.genderPreference || "N/A",
-        postTime: finalPostTime, // This is now an ISO string
+        postTime: finalPostTime,
         postUrl: standardizedListing.postUrl,
         source: ListingSource.craigslist,
         intent:
