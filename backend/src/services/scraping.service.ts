@@ -12,7 +12,7 @@ import {
 import { processListingsBatchWithOpenAI } from "./processing.service.js";
 import { simplePLimit } from "../utils/simplePLimit.js";
 import logger from "../utils/logger.js";
-import { prisma } from "../utils/prisma.js"; // Import Prisma client
+import { prisma } from "../utils/prisma.js";
 import {
   InitialScrapeStatus,
   ListingSource,
@@ -28,10 +28,11 @@ const BRIGHTDATA_WEBSOCKET_URL = process.env.BRIGHTDATA_SCRAPING_BROWSER_URL;
 const SEARCH_PAGE_FETCH_TIMEOUT_MS = 90000;
 const DETAIL_PAGE_FETCH_TIMEOUT_MS = 75000;
 const DETAIL_PAGE_FETCH_DELAY_MS = 1000;
-const CONCURRENT_DETAIL_FETCHES = 3;
+const CONCURRENT_DETAIL_FETCHES = 3; // Keep low to be respectful
 const MAX_RETRIES_PER_PAGE = 2;
 const RETRY_DELAY_MS = 3000;
 const CONCURRENT_OPENAI_CALLS = 3;
+const MAX_LISTINGS_PER_RUN = 2; // Explicit limit for the entire run
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -69,7 +70,7 @@ async function fetchAndParseHtmlSearchResults(
 
     const htmlContent = await page.content();
     await page.close();
-    await browser.disconnect();
+    await browser.disconnect(); // Disconnect after fetching search results
 
     const $ = cheerio.load(htmlContent);
     const items: any[] = [];
@@ -80,17 +81,24 @@ async function fetchAndParseHtmlSearchResults(
     if (listingElements.length === 0)
       listingElements = $("li.cl-static-search-result");
     if (listingElements.length === 0)
-      listingElements = $(".result-row, .gallery-card, .posting-result");
+      listingElements = $(".result-row, .gallery-card, .posting-result"); // Common class for listings
 
-    logger.info(
-      `[ScrapingService][Feed:${feedIdForLogging}] Found ${listingElements.length} potential listings from HTML search page.`
+    // Limit to MAX_LISTINGS_PER_RUN for the entire scraping operation
+    const limitedListingElements = listingElements.slice(
+      0,
+      MAX_LISTINGS_PER_RUN
     );
 
-    listingElements.each((_idx, el) => {
+    logger.info(
+      `[ScrapingService][Feed:${feedIdForLogging}] Found ${listingElements.length} potential listings, processing up to ${limitedListingElements.length} from HTML search page.`
+    );
+
+    limitedListingElements.each((_idx, el) => {
       const $el = $(el);
       let title = "";
       let post_url: string | undefined = undefined;
 
+      // Try various selectors for title and URL
       let titleAnchor = $el
         .find(
           'a.posting-title, .title a, a.cl-search-result-title, a.cl-app-anchor[data-qa-id="posting-title-link"]'
@@ -100,6 +108,7 @@ async function fetchAndParseHtmlSearchResults(
         title = titleAnchor.text().trim();
         post_url = titleAnchor.attr("href");
       } else if ($el.hasClass("cl-static-search-result")) {
+        // Handle static results structure
         const staticAnchor = $el.find("a").first();
         title =
           staticAnchor.find("div.title").text().trim() ||
@@ -107,6 +116,7 @@ async function fetchAndParseHtmlSearchResults(
           "";
         post_url = staticAnchor.attr("href");
       } else {
+        // Generic fallback
         const anchor = $el.find('a[href*=".html"]').first();
         if (anchor.length > 0) {
           post_url = anchor.attr("href");
@@ -121,9 +131,10 @@ async function fetchAndParseHtmlSearchResults(
         logger.warn(
           `[ScrapingService][Feed:${feedIdForLogging}] Skipping item due to missing title or URL.`
         );
-        return;
+        return; // Skip this item
       }
 
+      // Resolve relative URLs
       if (post_url && !post_url.startsWith("http")) {
         try {
           post_url = new URL(post_url, searchPageUrl).toString();
@@ -131,10 +142,10 @@ async function fetchAndParseHtmlSearchResults(
           logger.warn(
             `[ScrapingService][Feed:${feedIdForLogging}] Invalid relative URL found: ${post_url}. Skipping.`
           );
-          return;
+          return; // Skip this item
         }
       }
-      if (!post_url) return;
+      if (!post_url) return; // Should be caught above, but as a safeguard
 
       const priceStr = $el
         .find(
@@ -151,12 +162,24 @@ async function fetchAndParseHtmlSearchResults(
         .text()
         .trim()
         .replace(/[()]/g, "");
-      const postDateISO =
-        $el
-          .find("time[datetime], .meta-date, .cl-timestamp")
-          .attr("datetime") ||
-        $el.find(".meta-date, .cl-timestamp, time").text().trim() ||
-        new Date().toISOString();
+
+      // Date extraction from search results page (often less detailed)
+      let postDateISO = $el.find("time[datetime]").attr("datetime");
+      let scrapedPostDateText = $el.find("time.timeago").text().trim();
+
+      if (!postDateISO) {
+        // Fallback for elements without datetime attribute but with date text
+        const dateTextElement = $el.find(".meta-date, .cl-timestamp").first();
+        if (dateTextElement.length > 0) {
+          scrapedPostDateText =
+            dateTextElement.text().trim() || scrapedPostDateText;
+          // Attempt to parse if it's a simple date string, otherwise rely on OpenAI for relative dates
+          const parsedFallback = new Date(scrapedPostDateText);
+          if (!isNaN(parsedFallback.getTime())) {
+            postDateISO = parsedFallback.toISOString();
+          }
+        }
+      }
 
       const searchPageImages: string[] = [];
       $el
@@ -175,12 +198,13 @@ async function fetchAndParseHtmlSearchResults(
           }
           if (imgSrc && imgSrc.startsWith("url("))
             imgSrc = imgSrc.replace(/^url\(['"]?/, "").replace(/['"]?\)$/, "");
+
           if (imgSrc) {
             if (!imgSrc.startsWith("http") && !imgSrc.startsWith("data:")) {
               try {
                 imgSrc = new URL(imgSrc, searchPageUrl).toString();
               } catch (e) {
-                imgSrc = undefined;
+                imgSrc = undefined; // Invalid relative URL
               }
             }
             if (
@@ -200,7 +224,8 @@ async function fetchAndParseHtmlSearchResults(
           $el.find(".posting-body .ilia-reset-font").text().trim() || "",
         postDateISO: postDateISO
           ? new Date(postDateISO).toISOString()
-          : new Date().toISOString(),
+          : undefined,
+        scrapedPostDateText: scrapedPostDateText || undefined, // Add textual date hint
         priceStr,
         locationText,
         searchPageImages,
@@ -239,6 +264,10 @@ async function scrapeDetailPageWithNewSession(
   detailPageImages: string[];
   jsonDataFromDetail: any;
   scrapedSuccessfully: boolean;
+  extractedPostTime?: string; // ISO string from <time datetime>
+  extractedPostTimeText?: string; // Text like "posted: May 18" or "posted: 2 days ago"
+  extractedUpdatedTimeText?: string; // Text like "updated: May 20" or "updated: 1 hour ago"
+  extractedAvailableDateText?: string;
 }> {
   let browser: Browser | null = null;
   let success = false;
@@ -246,6 +275,10 @@ async function scrapeDetailPageWithNewSession(
   let rawTextDescription = "";
   let detailPageImages: string[] = [];
   let jsonDataFromDetail: any = null;
+  let extractedPostTime: string | undefined;
+  let extractedPostTimeText: string | undefined;
+  let extractedUpdatedTimeText: string | undefined;
+  let extractedAvailableDateText: string | undefined;
 
   logger.info(
     `[ScrapingService][Feed:${feedIdForLogging}] Detail page SCRAPE (new session) for: ${itemData.post_url}`
@@ -268,7 +301,7 @@ async function scrapeDetailPageWithNewSession(
         `[ScrapingService][Feed:${feedIdForLogging}] Navigating to ${itemData.post_url} (Attempt ${attempt})`
       );
       const detailRes = await page.goto(itemData.post_url, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "domcontentloaded", // Faster, less prone to timeout if page has many resources
         timeout: DETAIL_PAGE_FETCH_TIMEOUT_MS,
       });
 
@@ -276,7 +309,98 @@ async function scrapeDetailPageWithNewSession(
         const detailHtml = await page.content();
         const $d = cheerio.load(detailHtml);
 
-        const ldJsonScript = $d('script[type="application/ld+json"]').html();
+        // --- Enhanced Date Extraction from Detail Page ---
+        const postingInfos = $d(".postinginfos p.postinginfo.reveal");
+        postingInfos.each((_i, el) => {
+          const $infoEl = $d(el);
+          const textContent = $infoEl.text().toLowerCase();
+          const timeTag = $infoEl.find("time.date.timeago");
+          const datetimeAttr = timeTag.attr("datetime");
+          const timeText = timeTag.text().trim(); // e.g., "2025-05-18 08:58" or "x days ago"
+
+          if (textContent.includes("posted")) {
+            extractedPostTime = datetimeAttr || extractedPostTime;
+            extractedPostTimeText = `posted: ${
+              timeText ||
+              $infoEl
+                .text()
+                .replace(/posted/i, "")
+                .trim()
+            }`;
+            logger.info(
+              `[ScrapingService][Feed:${feedIdForLogging}] Extracted PostTime (detail): datetime='${datetimeAttr}', text='${extractedPostTimeText}' for ${itemData.post_url}`
+            );
+          } else if (textContent.includes("updated")) {
+            // Use updated time as postTime if primary postTime is missing or less specific
+            if (!extractedPostTime && datetimeAttr)
+              extractedPostTime = datetimeAttr;
+            extractedUpdatedTimeText = `updated: ${
+              timeText ||
+              $infoEl
+                .text()
+                .replace(/updated/i, "")
+                .trim()
+            }`;
+            logger.info(
+              `[ScrapingService][Feed:${feedIdForLogging}] Extracted UpdatedTimeText (detail): '${extractedUpdatedTimeText}' for ${itemData.post_url}`
+            );
+          }
+        });
+        // Fallback if specific "posted:"/"updated:" <p> tags are not found, check for any <time datetime>
+        if (!extractedPostTime) {
+          const genericTimeTag = $d(
+            "header.dateReplyBar time.date.timeago[datetime]"
+          ).first();
+          if (genericTimeTag.length > 0) {
+            extractedPostTime = genericTimeTag.attr("datetime");
+            extractedPostTimeText = `posted: ${genericTimeTag.text().trim()}`; // Assume it's post time
+            logger.info(
+              `[ScrapingService][Feed:${feedIdForLogging}] Extracted PostTime (generic header time tag): datetime='${extractedPostTime}', text='${extractedPostTimeText}' for ${itemData.post_url}`
+            );
+          }
+        }
+
+        // Availability Date Hint (existing logic seems okay)
+        const attrGroup = $d(".attrgroup");
+        if (attrGroup.length > 0) {
+          const availableDateSpan = attrGroup
+            .find('span:contains("available")')
+            .first();
+          if (availableDateSpan.length > 0) {
+            const dateText = availableDateSpan.find("b").text().trim();
+            if (dateText) {
+              extractedAvailableDateText = dateText;
+              logger.info(
+                `[ScrapingService][Feed:${feedIdForLogging}] Extracted availability hint: "${extractedAvailableDateText}" for ${itemData.post_url}`
+              );
+            } else {
+              const fullText = availableDateSpan
+                .text()
+                .replace(/available/i, "")
+                .trim();
+              if (fullText) {
+                extractedAvailableDateText = fullText;
+                logger.info(
+                  `[ScrapingService][Feed:${feedIdForLogging}] Extracted availability hint (full text): "${extractedAvailableDateText}" for ${itemData.post_url}`
+                );
+              }
+            }
+          }
+          const dateInput = attrGroup.find(
+            'input[data-attr="housing_movein_date"][type="date"]'
+          );
+          if (dateInput.length > 0 && dateInput.attr("value")) {
+            extractedAvailableDateText = dateInput.attr("value");
+            logger.info(
+              `[ScrapingService][Feed:${feedIdForLogging}] Extracted availability date from input: "${extractedAvailableDateText}" for ${itemData.post_url}`
+            );
+          }
+        }
+        // --- End Date Extraction ---
+
+        const ldJsonScript = $d(
+          'script[type="application/ld+json"]#ld_posting_data'
+        ).html(); // More specific selector
         if (ldJsonScript) {
           try {
             jsonDataFromDetail = JSON.parse(ldJsonScript);
@@ -315,13 +439,14 @@ async function scrapeDetailPageWithNewSession(
             .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
             .replace(/\s\s+/g, " ")
             .trim()
-            .substring(0, 10000);
+            .substring(0, 10000); // Limit length
           rawTextDescription = ($d("body").text() || "")
             .replace(/\s\s+/g, " ")
             .trim()
-            .substring(0, 7000);
+            .substring(0, 7000); // Limit length
         }
 
+        // Image extraction (existing logic seems okay)
         $d("script").each((_i, el) => {
           const scriptContent = $d(el).html();
           if (scriptContent && scriptContent.includes("var imgList =")) {
@@ -391,6 +516,7 @@ async function scrapeDetailPageWithNewSession(
           }
           if (imgSrc && imgSrc.startsWith("url("))
             imgSrc = imgSrc.replace(/^url\(['"]?/, "").replace(/['"]?\)$/, "");
+
           if (
             imgSrc &&
             !imgSrc.startsWith("//") &&
@@ -426,7 +552,7 @@ async function scrapeDetailPageWithNewSession(
           `[ScrapingService][Feed:${feedIdForLogging}] Found ${detailPageImages.length} images for ${itemData.post_url}.`
         );
         success = true;
-        break;
+        break; // Successfully scraped, exit retry loop
       } else {
         logger.warn(
           `[ScrapingService][Feed:${feedIdForLogging}] Failed to load ${
@@ -444,7 +570,7 @@ async function scrapeDetailPageWithNewSession(
           `[ScrapingService][Feed:${feedIdForLogging}] Max retries reached for ${itemData.post_url}. This item will lack detailed description/images.`
         );
       } else {
-        await delay(RETRY_DELAY_MS * attempt);
+        await delay(RETRY_DELAY_MS * attempt); // Exponential backoff might be too aggressive with BrightData
       }
     } finally {
       if (browser && browser.isConnected()) {
@@ -472,6 +598,10 @@ async function scrapeDetailPageWithNewSession(
     detailPageImages,
     jsonDataFromDetail,
     scrapedSuccessfully: success,
+    extractedPostTime,
+    extractedPostTimeText,
+    extractedUpdatedTimeText,
+    extractedAvailableDateText,
   };
 }
 
@@ -479,8 +609,8 @@ export async function scrapeAndProcessUrl(
   sourceUrl: string,
   feedId: string,
   userId: string,
-  sourceRecordId: string, // Pass the actual Source record ID
-  sourceCityName: string // Pass the determined city name
+  sourceRecordId: string,
+  sourceCityName: string // Added to pass city context
 ): Promise<StandardizedListing[]> {
   if (!BRIGHTDATA_WEBSOCKET_URL) {
     logger.error(
@@ -499,7 +629,7 @@ export async function scrapeAndProcessUrl(
   }
 
   logger.info(
-    `[ScrapingService][Feed:${feedId}] Initiating scrape for URL: ${sourceUrl}, User: ${userId}`
+    `[ScrapingService][Feed:${feedId}] Initiating scrape for URL: ${sourceUrl}, User: ${userId}, CityContext: ${sourceCityName}`
   );
   const limitDetailScraping = simplePLimit(CONCURRENT_DETAIL_FETCHES);
   let allProcessedListings: StandardizedListing[] = [];
@@ -525,7 +655,7 @@ export async function scrapeAndProcessUrl(
       await prisma.feed.update({
         where: { id: feedId },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.COMPLETED, // Or FAILED if no items is an error
+          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
           initialScrapeProgress: 100,
           initialScrapeMessage: "No listings found at the source URL.",
           initialScrapeEndedAt: new Date(),
@@ -535,19 +665,19 @@ export async function scrapeAndProcessUrl(
       return [];
     }
 
-    const totalInitialItems = initialHtmlItems.length;
+    const totalInitialItems = initialHtmlItems.length; // This is already capped at MAX_LISTINGS_PER_RUN
     let detailScrapedCount = 0;
 
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS, // Still fetching, but now details
+        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS,
         initialScrapeProgress: 20,
         initialScrapeMessage: `Found ${totalInitialItems} potential listings. Fetching details...`,
       },
     });
 
-    await delay(DETAIL_PAGE_FETCH_DELAY_MS);
+    await delay(DETAIL_PAGE_FETCH_DELAY_MS); // Brief pause before detail scraping
 
     const detailScrapingPromises = initialHtmlItems.map((htmlItem, index) =>
       limitDetailScraping(async () => {
@@ -560,17 +690,17 @@ export async function scrapeAndProcessUrl(
         );
         detailScrapedCount++;
         const progress =
-          20 + Math.floor((detailScrapedCount / totalInitialItems) * 30); // Progress from 20% to 50%
+          20 + Math.floor((detailScrapedCount / totalInitialItems) * 30); // 20% to 50% for detail scraping
         if (
           index % Math.max(1, Math.floor(totalInitialItems / 10)) === 0 ||
           detailScrapedCount === totalInitialItems
         ) {
-          // Update progress periodically
+          // Update progress less frequently or at the end
           await prisma.feed.update({
             where: { id: feedId },
             data: {
               initialScrapeProgress: progress,
-              initialScrapeMessage: `Workspaceed details for ${detailScrapedCount}/${totalInitialItems} listings...`,
+              initialScrapeMessage: `Fetched details for ${detailScrapedCount}/${totalInitialItems} listings...`,
             },
           });
         }
@@ -587,7 +717,7 @@ export async function scrapeAndProcessUrl(
       data: {
         initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
         initialScrapeProgress: 50,
-        initialScrapeMessage: `Processing ${scrapedDetails.length} listings with AI...`,
+        initialScrapeMessage: `Processing ${scrapedDetails.length} listings...`,
       },
     });
 
@@ -616,12 +746,19 @@ export async function scrapeAndProcessUrl(
         price: htmlItem.priceStr || "",
         location: htmlItem.locationText || "",
         images: Array.from(combinedImages),
-        post_time: htmlItem.postDateISO,
+        // Pass all extracted date info to OpenAI for best interpretation
+        post_time_iso_scraped:
+          detail?.extractedPostTime || htmlItem.postDateISO,
+        post_time_text_scraped:
+          detail?.extractedPostTimeText || htmlItem.scrapedPostDateText,
+        updated_time_text_scraped: detail?.extractedUpdatedTimeText,
+        available_date_hint_scraped: detail?.extractedAvailableDateText,
         jsonDataFromDetail: detail?.jsonDataFromDetail,
         scrapedSuccessfully: detail?.scrapedSuccessfully || false,
         initialDescription: htmlItem.initialDescription,
         feedIdForProcessing: feedId,
         userIdForProcessing: userId,
+        sourceCityNameForProcessing: sourceCityName, // Pass city context
       };
     });
 
@@ -629,11 +766,10 @@ export async function scrapeAndProcessUrl(
       (item: {
         scrapedSuccessfully: boolean;
         initialDescription?: string;
+        description?: string;
         images: string[];
       }) =>
-        item.scrapedSuccessfully ||
-        item.initialDescription ||
-        item.images.length > 0
+        item.scrapedSuccessfully || item.description || item.images.length > 0
     );
 
     logger.info(
@@ -646,16 +782,15 @@ export async function scrapeAndProcessUrl(
             successfullyProcessedForOpenAI,
             CONCURRENT_OPENAI_CALLS,
             userId,
-            feedId
-            // No explicit progress update callback for OpenAI batch, but can estimate
+            feedId,
+            sourceCityName // Pass city context to batch processor
           )
         : [];
 
-    // Estimate OpenAI progress update
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeProgress: 75, // Example: after OpenAI
+        initialScrapeProgress: 75, // After AI processing
         initialScrapeMessage: `AI processing complete. Saving ${allProcessedListings.length} listings...`,
       },
     });
@@ -692,10 +827,33 @@ export async function scrapeAndProcessUrl(
       const casava_id =
         standardizedListing.casavaId || `cl-${sourceCityName}-${pid}`;
 
-      // Ensure all required fields have defaults if not provided by AI
+      let finalPostTime = standardizedListing.postTime; // Already an ISO string from Zod transform
+      if (!finalPostTime || isNaN(new Date(finalPostTime).getTime())) {
+        logger.warn(
+          `[ScrapingService][Feed:${feedId}] Invalid or missing postTime for ${standardizedListing.postUrl} after processing. Defaulting to now.`
+        );
+        finalPostTime = new Date().toISOString();
+      }
+
+      let finalAvailableFrom = standardizedListing.availableFrom; // Already a Date from Zod transform
+      if (!finalAvailableFrom || isNaN(finalAvailableFrom.getTime())) {
+        logger.warn(
+          `[ScrapingService][Feed:${feedId}] Invalid or missing availableFrom for ${standardizedListing.postUrl} after processing. Defaulting to now.`
+        );
+        finalAvailableFrom = new Date();
+      }
+
+      let finalAvailableTo = standardizedListing.availableTo; // Already a Date from Zod transform
+      if (!finalAvailableTo || isNaN(finalAvailableTo.getTime())) {
+        logger.warn(
+          `[ScrapingService][Feed:${feedId}] Invalid or missing availableTo for ${standardizedListing.postUrl} after processing. Defaulting to 30 days from now.`
+        );
+        finalAvailableTo = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      }
+
       const listingDataForDb: Prisma.ListingCreateManyInput = {
         casavaId: casava_id,
-        sourceId: sourceRecordId, // Use the passed Source ID
+        sourceId: sourceRecordId, // This is the ID of the Source table record
         title: standardizedListing.title || "Untitled Listing",
         description:
           standardizedListing.description || "No description provided.",
@@ -703,12 +861,8 @@ export async function scrapeAndProcessUrl(
           typeof standardizedListing.price === "number"
             ? standardizedListing.price
             : 0,
-        availableFrom: standardizedListing.availableFrom
-          ? new Date(standardizedListing.availableFrom)
-          : new Date(),
-        availableTo: standardizedListing.availableTo
-          ? new Date(standardizedListing.availableTo)
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        availableFrom: finalAvailableFrom,
+        availableTo: finalAvailableTo,
         rooms:
           typeof standardizedListing.rooms === "number"
             ? standardizedListing.rooms
@@ -722,16 +876,16 @@ export async function scrapeAndProcessUrl(
           (standardizedListing.contactMethod as ContactMethod) ||
           ContactMethod.OTHER,
         addressStreet: standardizedListing.address?.street || "Not specified",
-        addressCity: standardizedListing.address?.city || sourceCityName,
-        addressState: standardizedListing.address?.state || "N/A",
+        addressCity: standardizedListing.address?.city || sourceCityName, // Fallback to sourceCityName
+        addressState: standardizedListing.address?.state || "N/A", // Fallback based on sourceCityName might be needed
         addressPostalCode: standardizedListing.address?.postalCode || 0,
         addressCountry: standardizedListing.address?.country || "USA",
         images: standardizedListing.images || [],
         parking: standardizedListing.parking || false,
         genderPreference: standardizedListing.genderPreference || "N/A",
-        postTime: standardizedListing.postTime || new Date().toISOString(),
+        postTime: finalPostTime, // This is now an ISO string
         postUrl: standardizedListing.postUrl,
-        source: ListingSource.craigslist, // Assuming this service is for Craigslist
+        source: ListingSource.craigslist,
         intent:
           (standardizedListing.intent as ListingIntent) ||
           ListingIntent.OFFERING,
@@ -741,13 +895,12 @@ export async function scrapeAndProcessUrl(
       savedToListings.push(listingDataForDb);
 
       const progress =
-        80 + Math.floor(((index + 1) / allProcessedListings.length) * 20);
+        80 + Math.floor(((index + 1) / allProcessedListings.length) * 20); // 80% to 100% for saving
       if (
         index % Math.max(1, Math.floor(allProcessedListings.length / 5)) ===
           0 ||
         index + 1 === allProcessedListings.length
       ) {
-        // Update progress periodically
         await prisma.feed.update({
           where: { id: feedId },
           data: {
@@ -763,7 +916,7 @@ export async function scrapeAndProcessUrl(
     if (savedToListings.length > 0) {
       await prisma.listing.createMany({
         data: savedToListings,
-        skipDuplicates: true, // Based on @unique constraints like postUrl
+        skipDuplicates: true, // Based on unique constraints like postUrl
       });
       logger.info(
         `[ScrapingService][Feed:${feedId}] Batch saved ${savedToListings.length} listings to the database.`
@@ -777,8 +930,8 @@ export async function scrapeAndProcessUrl(
         initialScrapeProgress: 100,
         initialScrapeMessage: `Initial scrape completed. ${allProcessedListings.length} listings processed.`,
         initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
-        lastScrapedAt: new Date(), // Also update lastScrapedAt for recurring logic
+        scrapeStatus: ScrapeStatus.IDLE, // Ready for next scheduled scrape if cron is enabled
+        lastScrapedAt: new Date(),
       },
     });
 
@@ -796,12 +949,12 @@ export async function scrapeAndProcessUrl(
         initialScrapeStatus: InitialScrapeStatus.FAILED,
         initialScrapeMessage: `Scraping failed: ${errorMessage.substring(
           0,
-          250
+          250 // Limit message length
         )}`,
         initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE, // Or FAILED
+        scrapeStatus: ScrapeStatus.IDLE, // Reset status
       },
     });
-    throw error;
+    throw error; // Re-throw for higher-level handling if necessary
   }
 }

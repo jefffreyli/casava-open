@@ -44,7 +44,13 @@ export function ListingModal({
 
   const formatDisplayAddress = (address: Listing["address"]): string => {
     if (!address) return "Location not specified";
-    const parts = [address.city, address.state]; // Simpler for modal: City, State
+    const parts = [
+      address.city
+        ? address.city.charAt(0).toUpperCase() +
+          address.city.slice(1).toLowerCase()
+        : "",
+      address.state,
+    ]; // Simpler for modal: City, State
     return parts
       .filter(
         (p) =>
@@ -265,12 +271,18 @@ export function ListingModal({
                       listing.securityDeposit
                     )}
                   {listing.amenities && listing.amenities.length > 0 && (
-                    <li className="text-sm text-gray-600">
-                      <span className="font-medium text-gray-800">
-                        Amenities:
-                      </span>{" "}
-                      {listing.amenities.join(", ")}
-                    </li>
+                    <>
+                      <li className="text-sm text-gray-600">
+                        <span className="font-medium text-gray-800">
+                          Amenities:
+                        </span>
+                      </li>
+                      {listing.amenities.map((amenity, index) => (
+                        <li key={index} className="text-sm text-gray-600 pl-4">
+                          • {amenity}
+                        </li>
+                      ))}
+                    </>
                   )}
                 </ul>
               </div>

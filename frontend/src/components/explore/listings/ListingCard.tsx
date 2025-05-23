@@ -286,7 +286,10 @@ export function ListingCard({ listing }: ListingCardProps) {
             {/* Location and time */}
             <div className="mb-3">
               <p className="text-gray-600 text-sm">
-                {address?.city || "Unknown Location"}
+                {address?.city
+                  ? address.city.charAt(0).toUpperCase() +
+                    address.city.slice(1).toLowerCase()
+                  : "Unknown Location"}
               </p>
               <p className="text-gray-500 text-xs">
                 Posted {calculateRelativeTime(postTime)}
