@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 
+// Add JetBrains Mono font import
+import "@fontsource/jetbrains-mono";
+
 interface ListingCardProps {
   listing: Listing;
   position: "left" | "middle" | "right";
@@ -88,13 +91,24 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   // Handle image URLs
   const imageUrls = React.useMemo(() => {
+    const isImageFile = (url: string) => {
+      const lowerUrl = url.toLowerCase();
+      return (
+        lowerUrl.endsWith(".png") ||
+        lowerUrl.endsWith(".jpg") ||
+        lowerUrl.endsWith(".jpeg")
+      );
+    };
+
     // First check if we have images array
     if (listing.images && listing.images.length > 0) {
-      return listing.images;
+      const firstImage = listing.images[0];
+      return isImageFile(firstImage) ? listing.images : listing.images.slice(1);
     }
     // Then check imageUrl
     if (Array.isArray(imageUrl)) {
-      return imageUrl;
+      const firstImage = imageUrl[0];
+      return isImageFile(firstImage) ? imageUrl : imageUrl.slice(1);
     }
     return imageUrl ? [imageUrl] : [];
   }, [listing.images, imageUrl]);
@@ -273,10 +287,10 @@ export function ListingCard({ listing }: ListingCardProps) {
           <div className="p-3 flex-1 flex flex-col">
             {/* Title and price */}
             <div className="mb-1">
-              <h3 className="text-base font-semibold text-gray-900 line-clamp-1">
+              <h3 className="text-base font-bold text-gray-900 mb-1 line-clamp-2 min-h-[2.5rem] font-['JetBrains_Mono']">
                 {titleText}
               </h3>
-              <p className={`text-lg ${priceStyle}`}>
+              <p className={`text-md ${priceStyle} font-['JetBrains_Mono']`}>
                 {typeof priceValue === "number"
                   ? `$${priceValue.toLocaleString()}`
                   : priceValue}
@@ -284,7 +298,7 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
 
             {/* Location and time */}
-            <div className="mb-2">
+            <div className="mb-2 flex justify-between">
               <p className="text-gray-600 text-xs">
                 {address?.city
                   ? address.city.charAt(0).toUpperCase() +

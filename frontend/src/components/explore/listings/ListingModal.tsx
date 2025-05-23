@@ -34,7 +34,23 @@ export function ListingModal({
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const imageUrls = listing.images || [];
+  const imageUrls = React.useMemo(() => {
+    const isImageFile = (url: string) => {
+      const lowerUrl = url.toLowerCase();
+      return (
+        lowerUrl.endsWith(".png") ||
+        lowerUrl.endsWith(".jpg") ||
+        lowerUrl.endsWith(".jpeg")
+      );
+    };
+
+    if (listing.images && listing.images.length > 0) {
+      const firstImage = listing.images[0];
+      return isImageFile(firstImage) ? listing.images : listing.images.slice(1);
+    }
+    return [];
+  }, [listing.images]);
+
   const isValidPostUrl = listing.postUrl && listing.postUrl.startsWith("http");
 
   const handleFavoriteClick = (e: React.MouseEvent) => {

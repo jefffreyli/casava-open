@@ -23,11 +23,8 @@ export function Header() {
       <div className="max-w-7xl mx-auto flex h-16 items-center justify-between">
         {/* Left section with logo */}
         <div className="flex items-center">
-          <Link href="/" className="flex items-center">
-            <span className="text-3xl font-bold">
-              <span className="text-primary">Casava</span>
-              <span className="text-secondary">.</span>
-            </span>
+          <Link href={user ? "/explore" : "/"} className="flex items-center">
+            <img src="/casava.svg" alt="Casava Logo" className="h-4 w-auto" />
           </Link>
         </div>
 
