@@ -44,16 +44,17 @@ const applyClientFilters = (
     )
       return false;
 
-    if (
-      filters.propertyType &&
-      listing.propertyType &&
-      listing.propertyType.toLowerCase() !== filters.propertyType.toLowerCase()
-    )
-      return false;
-    if (filters.bedrooms !== undefined && listing.rooms !== filters.bedrooms)
-      return false;
+    // Rooms filter
+    if (filters.rooms !== undefined && filters.rooms !== null) {
+      const listingRooms =
+        typeof listing.rooms === "number"
+          ? listing.rooms
+          : parseFloat(String(listing.rooms));
+      if (isNaN(listingRooms) || listingRooms !== filters.rooms) return false;
+    }
 
-    if (filters.bathrooms !== undefined) {
+    // Bathrooms filter
+    if (filters.bathrooms !== undefined && filters.bathrooms !== null) {
       const listingBathrooms =
         typeof listing.bathrooms === "number"
           ? listing.bathrooms

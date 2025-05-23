@@ -48,8 +48,7 @@ export const listingService = {
       const {
         price_min,
         price_max,
-        property_type,
-        bedrooms,
+        rooms,
         bathrooms,
         location,
         available_from,
@@ -80,11 +79,8 @@ export const listingService = {
         whereClause.price = priceFilterConditions;
       }
 
-      if (property_type && typeof property_type === "string") {
-        whereClause.title = { contains: property_type, mode: "insensitive" };
-      }
-      if (bedrooms !== undefined && !isNaN(parseInt(bedrooms as string, 10))) {
-        whereClause.rooms = parseInt(bedrooms as string, 10);
+      if (rooms !== undefined && !isNaN(parseInt(rooms as string, 10))) {
+        whereClause.rooms = parseInt(rooms as string, 10);
       }
       if (bathrooms !== undefined && !isNaN(parseFloat(bathrooms as string))) {
         whereClause.bathrooms = parseFloat(bathrooms as string);

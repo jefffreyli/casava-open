@@ -16,18 +16,6 @@ import {
 import { FilterValues } from "@/types/filters"; // Ensure path is correct
 import { SlidersHorizontal, X } from "lucide-react";
 
-// Define more specific property types if available and make sense for your app
-const PROPERTY_TYPES = [
-  "apartment",
-  "house",
-  "condo",
-  "studio",
-  "room",
-  "townhouse",
-  "loft",
-  // Add other relevant types
-];
-
 interface FilterBarProps {
   filterValues: FilterValues;
   onFilterChange: (newFilters: Partial<FilterValues>) => void;
@@ -46,10 +34,12 @@ export function FilterBar({
     onFilterChange({ [name]: value === "" ? undefined : Number(value) });
   };
 
-  const handleSelectChange = (name: keyof FilterValues, value: string) => {
-    onFilterChange({
-      [name]: value === "" || value === "any" ? undefined : value,
-    });
+  const handleSelectChange = (name: string, value: string) => {
+    if (value === "any") {
+      onFilterChange({ [name]: undefined });
+    } else {
+      onFilterChange({ [name]: Number(value) });
+    }
   };
 
   return (
@@ -118,45 +108,16 @@ export function FilterBar({
           />
         </div>
 
-        {/* Property Type Filter */}
+        {/* Rooms Filter */}
         <div>
-          <Label
-            htmlFor="propertyType"
-            className="text-sm font-medium text-gray-700"
-          >
-            Property Type
+          <Label htmlFor="rooms" className="text-sm font-medium text-gray-700">
+            Rooms
           </Label>
           <Select
-            value={filterValues.propertyType || ""}
-            onValueChange={(value) => handleSelectChange("propertyType", value)}
+            value={filterValues.rooms?.toString() || ""}
+            onValueChange={(value) => handleSelectChange("rooms", value)}
           >
-            <SelectTrigger id="propertyType" className="mt-1 h-9 text-sm">
-              <SelectValue placeholder="Select type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">Any Type</SelectItem>
-              {PROPERTY_TYPES.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {type.charAt(0).toUpperCase() + type.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Bedrooms Filter */}
-        <div>
-          <Label
-            htmlFor="bedrooms"
-            className="text-sm font-medium text-gray-700"
-          >
-            Bedrooms
-          </Label>
-          <Select
-            value={filterValues.bedrooms?.toString() || ""}
-            onValueChange={(value) => handleSelectChange("bedrooms", value)}
-          >
-            <SelectTrigger id="bedrooms" className="mt-1 h-9 text-sm">
+            <SelectTrigger id="rooms" className="mt-1 h-9 text-sm">
               <SelectValue placeholder="Any" />
             </SelectTrigger>
             <SelectContent>
@@ -164,7 +125,7 @@ export function FilterBar({
               {[1, 2, 3, 4, 5].map((num) => (
                 <SelectItem key={num} value={num.toString()}>
                   {num}
-                  {num === 5 ? "+" : ""} bed{num > 1 ? "s" : ""}
+                  {num === 5 ? "+" : ""} room{num > 1 ? "s" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -188,31 +149,15 @@ export function FilterBar({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="any">Any</SelectItem>
-              {[1, 1.5, 2, 2.5, 3].map((num) => (
+              {[1, 2, 3, 4, 5].map((num) => (
                 <SelectItem key={num} value={num.toString()}>
                   {num}
-                  {num === 3 ? "+" : ""} bath{num > 1 ? "s" : ""}
+                  {num === 5 ? "+" : ""} bath{num > 1 ? "s" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-
-        {/* Keywords Filter - Add if needed */}
-        {/* <div>
-          <Label htmlFor="keywords" className="text-sm font-medium text-gray-700">
-            Keywords
-          </Label>
-          <Input
-            id="keywords"
-            name="keywords"
-            type="text"
-            value={filterValues.keywords || ""}
-            onChange={(e) => onFilterChange({ keywords: e.target.value || undefined })}
-            placeholder="e.g., furnished, pets allowed"
-            className="mt-1 h-9 text-sm"
-          />
-        </div> */}
       </div>
     </div>
   );

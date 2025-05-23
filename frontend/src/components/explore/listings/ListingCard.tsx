@@ -17,7 +17,6 @@ export function ListingCard({ listing }: ListingCardProps) {
   const {
     id,
     price,
-    propertyType,
     address,
     availableFrom,
     availableTo,

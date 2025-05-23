@@ -169,7 +169,7 @@ export function ListingModal({
             <div className="flex justify-between items-start mb-2">
               <div className="flex-grow pr-2">
                 <h2 className="text-xl font-semibold text-gray-800 mb-0.5 leading-tight">
-                  {listing.title || listing.propertyType}
+                  {listing.title}
                 </h2>
                 <div className="flex items-center text-sm text-gray-500">
                   <MapPin className="h-4 w-4 mr-1.5 flex-shrink-0" />

@@ -33,13 +33,12 @@ export interface FilterValues {
   priceMax?: number;
   startDate?: string;
   endDate?: string;
-  bedrooms?: number;
+  rooms?: number;
   beds?: number;
   bathrooms?: number;
   keywords?: string;
   intent?: ListingIntent;
   source?: ListingSource;
-  propertyType?: string | null;
   amenities?: string[] | null;
   minPrice?: number | null;
   maxPrice?: number | null;

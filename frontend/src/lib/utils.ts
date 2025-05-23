@@ -82,28 +82,16 @@ export function calculateRelativeTime(postTimeString: string): string {
 }
 
 /**
- * Gets a description of the property type
+ * Gets a description of the property
  */
 export function getPropertyDescription(listing: Listing): string {
   if (!listing) return "Unknown property";
 
-  if (listing.propertyType.toLowerCase().includes("room")) {
-    const bedroomText = listing.rooms ? `${listing.rooms} Bed` : "";
-    const bathroomText = listing.bathrooms ? `${listing.bathrooms} Bath` : "";
-    const separator = bedroomText && bathroomText ? "/" : "";
+  const bedroomText = listing.rooms ? `${listing.rooms} Bedroom` : "Apartment";
+  const bathroomText = listing.bathrooms ? `${listing.bathrooms} Bath` : "";
+  const separator = bedroomText && bathroomText ? " / " : "";
 
-    return `Private Room in ${bedroomText}${separator}${bathroomText} Apt`;
-  } else if (listing.propertyType.toLowerCase().includes("studio")) {
-    return "Studio Apartment";
-  } else {
-    const bedroomText = listing.rooms
-      ? `${listing.rooms} Bedroom`
-      : "Apartment";
-    const bathroomText = listing.bathrooms ? `${listing.bathrooms} Bath` : "";
-    const separator = bedroomText && bathroomText ? " / " : "";
-
-    return `${bedroomText}${separator}${bathroomText}`;
-  }
+  return `${bedroomText}${separator}${bathroomText}`;
 }
 
 /**

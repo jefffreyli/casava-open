@@ -37,7 +37,6 @@ export function AnimatedPanel({
     availableFrom,
     availableTo,
     postUrl,
-    propertyType,
     rooms,
     bathrooms,
     utilitiesIncluded,
@@ -152,7 +151,6 @@ export function AnimatedPanel({
               <Home className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium text-xs">Property</h5>
-                <p className="text-gray-600 text-xs">{propertyType}</p>
                 {(rooms || bathrooms) && (
                   <p className="text-gray-600 text-xs">
                     {rooms && `${rooms} ${rooms === 1 ? "Bed" : "Beds"}`}
