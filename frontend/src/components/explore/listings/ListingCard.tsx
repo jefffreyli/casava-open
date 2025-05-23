@@ -152,7 +152,7 @@ export function ListingCard({ listing }: ListingCardProps) {
           className={`${cardStyle} rounded-xl overflow-hidden transition-all duration-300 h-full flex flex-col`}
         >
           {/* Image container with fixed height */}
-          <div className="relative w-full h-48 bg-gray-100">
+          <div className="relative w-full h-64 bg-gray-100">
             {/* Favorite heart icon */}
             <button
               className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
@@ -270,13 +270,13 @@ export function ListingCard({ listing }: ListingCardProps) {
           </div>
 
           {/* Content section */}
-          <div className="p-4 flex-1 flex flex-col">
+          <div className="p-3 flex-1 flex flex-col">
             {/* Title and price */}
-            <div className="mb-2">
-              <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">
+            <div className="mb-1">
+              <h3 className="text-base font-semibold text-gray-900 line-clamp-1">
                 {titleText}
               </h3>
-              <p className={`text-xl ${priceStyle}`}>
+              <p className={`text-lg ${priceStyle}`}>
                 {typeof priceValue === "number"
                   ? `$${priceValue.toLocaleString()}`
                   : priceValue}
@@ -284,8 +284,8 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
 
             {/* Location and time */}
-            <div className="mb-3">
-              <p className="text-gray-600 text-sm">
+            <div className="mb-2">
+              <p className="text-gray-600 text-xs">
                 {address?.city
                   ? address.city.charAt(0).toUpperCase() +
                     address.city.slice(1).toLowerCase()
@@ -297,9 +297,7 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
 
             {/* Description */}
-            <p className="text-gray-600 text-sm line-clamp-2 mb-4">
-              {description}
-            </p>
+            <p className="text-gray-600 text-xs line-clamp-2">{description}</p>
           </div>
         </div>
       </div>
