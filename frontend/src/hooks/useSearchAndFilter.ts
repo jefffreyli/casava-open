@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
-import { FilterValues, City } from "@/types/filters";
+import { FilterValues } from "@/types/filters";
 import { ListingIntent, ListingSource } from "@/types/listing";
+import logger from "@/utils/logger";
 
 const DEFAULT_FILTERS: FilterValues = {
   feedId: "",
@@ -9,106 +10,109 @@ const DEFAULT_FILTERS: FilterValues = {
   priceMax: undefined,
   startDate: undefined,
   endDate: undefined,
-  bedrooms: undefined,
+  rooms: undefined,
   beds: undefined,
   bathrooms: undefined,
   keywords: undefined,
   intent: undefined,
   source: undefined,
-  propertyType: null,
   amenities: null,
-  minPrice: null,
-  maxPrice: null,
 };
 
 interface UseSearchAndFilterReturn {
-  location: string;
-  setLocation: (location: string) => void;
-  startDate: Date | undefined;
-  setStartDate: (date: Date | undefined) => void;
-  endDate: Date | undefined;
-  setEndDate: (date: Date | undefined) => void;
-  guests: number;
-  setGuests: (guests: number) => void;
-  filterValues: FilterValues;
-  setFilterValues: (filterValues: FilterValues) => void;
+  filterValues: FilterValues; // For immediate UI updates (e.g., input fields)
+  serverFilterValues: FilterValues; // Values used for server queries, updated on apply
+
   handleFilterChange: (newFilters: Partial<FilterValues>) => void;
-  handleFilterReset: () => void;
+  applyUiFiltersToServer: () => void; // Renamed for clarity
+  handleFilterResetAndApply: () => void; // Renamed for clarity
   getActiveFilterCount: () => number;
-  isValidDateRange: boolean;
 }
 
 export const useSearchAndFilter = (): UseSearchAndFilterReturn => {
-  const [location, setLocation] = useState<string>("");
-  const [startDate, setStartDate] = useState<Date>();
-  const [endDate, setEndDate] = useState<Date>();
-  const [guests, setGuests] = useState<number>(0);
-  const [filterValues, setFilterValues] =
+  const [uiFilterValues, setUiFilterValues] =
     useState<FilterValues>(DEFAULT_FILTERS);
-
-  const isValidDateRange = useMemo(() => {
-    if (!startDate || !endDate) return true;
-    return startDate <= endDate;
-  }, [startDate, endDate]);
+  const [serverFilterValues, setServerFilterValues] =
+    useState<FilterValues>(DEFAULT_FILTERS);
 
   const handleFilterChange = useCallback(
     (newFilters: Partial<FilterValues>) => {
-      setFilterValues((prev) => ({
-        ...prev,
-        ...newFilters,
-      }));
+      setUiFilterValues((prev) => {
+        const updated = { ...prev, ...newFilters };
+        logger.debug(
+          "[useSearchAndFilter] uiFilterValues updated by handleFilterChange (not yet applied to server):",
+          updated
+        );
+        return updated;
+      });
     },
     []
   );
 
-  const handleFilterReset = useCallback(() => {
-    setFilterValues(DEFAULT_FILTERS);
-    setLocation("");
-    setStartDate(undefined);
-    setEndDate(undefined);
-    setGuests(0);
+  const applyUiFiltersToServer = useCallback(() => {
+    logger.debug(
+      "[useSearchAndFilter] Applying UI filters to serverFilterValues:",
+      uiFilterValues
+    );
+    setServerFilterValues(uiFilterValues);
+  }, [uiFilterValues]);
+
+  const handleFilterResetAndApply = useCallback(() => {
+    logger.debug(
+      "[useSearchAndFilter] Filters reset and applying default to server."
+    );
+    setUiFilterValues(DEFAULT_FILTERS);
+    setServerFilterValues(DEFAULT_FILTERS); // Immediately apply reset to trigger refetch with defaults
   }, []);
 
   const getActiveFilterCount = useCallback(() => {
     const {
       priceMin,
       priceMax,
-      bedrooms,
       bathrooms,
-      propertyType,
-      amenities,
       keywords,
       intent,
       source,
-    } = filterValues;
+      rooms,
+      city,
+      startDate,
+      endDate,
+      feedId,
+      amenities,
+    } = uiFilterValues;
 
     let count = 0;
-    if (priceMin !== undefined || priceMax !== undefined) count++;
-    if (bedrooms) count++;
-    if (bathrooms) count++;
-    if (propertyType) count++;
-    if (amenities?.length) count++;
-    if (keywords) count++;
-    if (intent) count++;
-    if (source) count++;
+    if (feedId && feedId !== DEFAULT_FILTERS.feedId) count++;
+    if (city && city !== DEFAULT_FILTERS.city) count++;
+    if (priceMin !== undefined && priceMin !== DEFAULT_FILTERS.priceMin)
+      count++;
+    if (priceMax !== undefined && priceMax !== DEFAULT_FILTERS.priceMax)
+      count++;
+    if (startDate !== undefined && startDate !== DEFAULT_FILTERS.startDate)
+      count++;
+    if (endDate !== undefined && endDate !== DEFAULT_FILTERS.endDate) count++;
+    if (rooms !== undefined && rooms !== DEFAULT_FILTERS.rooms) count++;
+    if (bathrooms !== undefined && bathrooms !== DEFAULT_FILTERS.bathrooms)
+      count++;
+    if (keywords && keywords !== DEFAULT_FILTERS.keywords) count++;
+    if (intent && intent !== DEFAULT_FILTERS.intent) count++;
+    if (source && source !== DEFAULT_FILTERS.source) count++;
+    if (
+      amenities &&
+      amenities.length > 0 &&
+      amenities !== DEFAULT_FILTERS.amenities
+    )
+      count++;
 
     return count;
-  }, [filterValues]);
+  }, [uiFilterValues]);
 
   return {
-    location,
-    setLocation,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
-    guests,
-    setGuests,
-    filterValues,
-    setFilterValues,
+    filterValues: uiFilterValues,
+    serverFilterValues,
     handleFilterChange,
-    handleFilterReset,
+    applyUiFiltersToServer,
+    handleFilterResetAndApply,
     getActiveFilterCount,
-    isValidDateRange,
   };
 };

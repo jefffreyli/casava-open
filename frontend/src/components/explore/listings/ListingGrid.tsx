@@ -11,11 +11,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { RefreshButton } from "@/components/ui/refresh-button";
 
+// Loading dots animation component
+const LoadingDots = () => (
+  <div className="flex justify-center items-center py-4">
+    <div className="flex space-x-1">
+      <div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+      <div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+      <div className="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
+    </div>
+  </div>
+);
+
 interface ListingsGridProps {
   listings: Listing[];
   isLoading: boolean;
   onRefresh: () => void;
-  onLoadMore: () => void;
+  onLoadMore?: () => void;
   hasMore: boolean;
 }
 
@@ -64,7 +75,6 @@ export function ListingsGrid({
           <p className="text-muted-foreground max-w-md mx-auto mb-4">
             Try adjusting your filters to see more results, or check back later.
           </p>
-          {/* The general Refresh button might be less relevant here if no results */}
         </div>
       </div>
     );
@@ -77,12 +87,9 @@ export function ListingsGrid({
           <p className="text-primary font-medium">
             Showing {listings.length}{" "}
             {listings.length === 1 ? "listing" : "listings"}
-            {/* Optionally show total count if available from useListings and passed here */}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {/* General refresh button might be moved to ExplorePage header */}
-          {/* <RefreshButton onClick={onRefresh} isLoading={isGeneralLoading} /> */}
           <span className="text-sm font-medium text-gray-600">Sort by:</span>
           <Select
             defaultValue={sortBy}
@@ -108,26 +115,13 @@ export function ListingsGrid({
             index % 3 === 0 ? "left" : index % 3 === 2 ? "right" : "middle";
           return (
             <ListingCard
-              key={listing.id || `listing-${index}`} // Use a fallback key if id can be missing
+              key={listing.id || `listing-${index}`}
               listing={listing}
               position={position}
             />
           );
         })}
       </div>
-
-      {hasMore && (
-        <div className="flex justify-center pt-4 pb-8">
-          <Button
-            variant="default"
-            className="px-8 py-2"
-            onClick={onLoadMore}
-            disabled={isLoading} // isLoading here refers to isLoadingMore
-          >
-            {isLoading ? "Loading..." : "Load More Listings"}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

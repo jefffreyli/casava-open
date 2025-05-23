@@ -7,6 +7,7 @@ import {
 } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import { Prisma, Listing as PrismaListing } from "@prisma/client";
+import crypto from "crypto";
 
 export const listingService = {
   async findAll(
@@ -18,7 +19,6 @@ export const listingService = {
     }>[];
     totalCount: number;
   }> {
-    // Updated return type
     try {
       logger.info(
         `[ListingService] findAll: Called for userId: ${userId} with client filters: ${JSON.stringify(
@@ -46,18 +46,20 @@ export const listingService = {
       };
 
       const {
-        price_min,
-        price_max,
+        price_min, // from client: priceMin
+        price_max, // from client: priceMax
         rooms,
         bathrooms,
-        location,
-        available_from,
-        available_until,
-        source,
-        intent,
+        location, // Used by original code, can be part of keywords
+        keywords, // New general keyword search
+        availableFrom, // from client: startDate (ensure YYYY-MM-DD)
+        availableTo, // from client: endDate (ensure YYYY-MM-DD)
+        source, // ListingSource enum
+        intent, // ListingIntent enum
+        // amenities,  // Future: server-side amenity filter (e.g., amenities: { hasSome: ['wifi', 'parking'] })
         feedId: clientRequestedSpecificFeedId,
-        page = "1", // Default to page 1
-        pageSize = "12", // Default page size (e.g., 12 listings per page)
+        page = "1",
+        pageSize = "12",
       } = filters;
 
       const pageNum = parseInt(page as string, 10);
@@ -79,31 +81,50 @@ export const listingService = {
         whereClause.price = priceFilterConditions;
       }
 
+      // Rooms and Bathrooms
       if (rooms !== undefined && !isNaN(parseInt(rooms as string, 10))) {
-        whereClause.rooms = parseInt(rooms as string, 10);
+        whereClause.rooms = { gte: parseInt(rooms as string, 10) }; // Assuming "X or more rooms"
       }
       if (bathrooms !== undefined && !isNaN(parseFloat(bathrooms as string))) {
-        whereClause.bathrooms = parseFloat(bathrooms as string);
+        whereClause.bathrooms = { gte: parseFloat(bathrooms as string) }; // Assuming "X or more bathrooms"
       }
-      if (location && typeof location === "string") {
-        whereClause.OR = [
-          { addressCity: { contains: location, mode: "insensitive" } },
-          { description: { contains: location, mode: "insensitive" } },
-          { title: { contains: location, mode: "insensitive" } },
-        ];
+
+      // Keywords and Location search (combined for broader matching)
+      const searchTerms: string[] = [];
+      if (keywords && typeof keywords === "string" && keywords.trim() !== "") {
+        searchTerms.push(...keywords.trim().split(/\s+/));
       }
+      if (location && typeof location === "string" && location.trim() !== "") {
+        searchTerms.push(...location.trim().split(/\s+/));
+      }
+
+      if (searchTerms.length > 0) {
+        whereClause.OR = searchTerms.flatMap((term) => [
+          { title: { contains: term, mode: "insensitive" } },
+          { description: { contains: term, mode: "insensitive" } },
+          { addressCity: { contains: term, mode: "insensitive" } },
+          { addressStreet: { contains: term, mode: "insensitive" } }, // Added street
+        ]);
+      }
+
+      // Date range filter
       if (
-        available_from &&
-        !isNaN(new Date(available_from as string).getTime())
+        availableFrom &&
+        !isNaN(new Date(availableFrom as string).getTime())
       ) {
-        whereClause.availableFrom = { gte: new Date(available_from as string) };
+        whereClause.availableTo = {
+          ...(whereClause.availableTo as Prisma.DateTimeFilter),
+          gte: new Date(availableFrom as string),
+        };
       }
-      if (
-        available_until &&
-        !isNaN(new Date(available_until as string).getTime())
-      ) {
-        whereClause.availableTo = { lte: new Date(available_until as string) };
+      if (availableTo && !isNaN(new Date(availableTo as string).getTime())) {
+        whereClause.availableFrom = {
+          ...(whereClause.availableFrom as Prisma.DateTimeFilter),
+          lte: new Date(availableTo as string),
+        };
       }
+
+      // Source and Intent filters
       if (
         source &&
         Object.values(ListingSource).includes(source as ListingSource)
@@ -117,6 +138,12 @@ export const listingService = {
         whereClause.intent = intent as ListingIntent;
       }
 
+      // TODO: Server-side amenities filter (if needed for performance)
+      // Example: if (amenities && Array.isArray(amenities) && amenities.length > 0) {
+      //   whereClause.amenities = { hasSome: amenities as string[] }; // Prisma array filter
+      // }
+
+      // Specific Feed ID filter
       if (
         clientRequestedSpecificFeedId &&
         typeof clientRequestedSpecificFeedId === "string" &&
@@ -124,10 +151,11 @@ export const listingService = {
       ) {
         const requestedFeed = clientRequestedSpecificFeedId.trim();
         if (feedIdsTheUserOwns.includes(requestedFeed)) {
+          // If a specific feed is requested, it overrides the broader "in: feedIdsTheUserOwns"
           whereClause.feedId = requestedFeed;
         } else {
           logger.warn(
-            `[ListingService] findAll: User ${userId} requested feedId ${requestedFeed} which they do not own. Returning no listings.`
+            `[ListingService] findAll: User ${userId} requested feedId ${requestedFeed} which they do not own or is invalid. Returning no listings.`
           );
           return { listings: [], totalCount: 0 };
         }
@@ -163,8 +191,6 @@ export const listingService = {
     }
   },
 
-  // findById, findByUserId, create, update, delete methods remain largely the same
-  // ... (other service methods)
   async findById(
     id: string,
     userId: string
@@ -215,8 +241,6 @@ export const listingService = {
       include: { user: true; feed: { include: { user: true } } };
     }>[]
   > {
-    // This might need pagination too if it can return many results, or be a summary.
-    // For now, keeping it as is, but consider its use case.
     try {
       logger.debug(
         `[ListingService] findByUserId: Called for ownerUserId: ${ownerUserId}`
@@ -308,11 +332,11 @@ export const listingService = {
           images: data.images,
           parking: data.parking,
           genderPreference: data.genderPreference,
-          postTime: data.postTime,
+          postTime: data.postTime, // Should be ISO string from Zod transform
           postUrl: data.postUrl,
           source: data.source,
           intent: data.intent || ListingIntent.OFFERING,
-          userId: listingUserId, // Ensure this is set correctly
+          userId: listingUserId,
           feedId: data.feedId,
         },
         include: { user: true, feed: { include: { user: true } } },
@@ -328,11 +352,12 @@ export const listingService = {
       );
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        error.code === "P2002" // Unique constraint violation
       ) {
         logger.error(
           `[ListingService] create: Unique constraint failed. Listing with postUrl: ${data.postUrl} or casavaId: ${data.casavaId} might already exist. Target: ${error.meta?.target}`
         );
+        // Consider which field is more likely to be the source of conflict for the error message
         throw new Error(`A listing with this URL or Casava ID already exists.`);
       }
       throw error;
@@ -392,7 +417,7 @@ export const listingService = {
         ...(data.genderPreference && {
           genderPreference: data.genderPreference,
         }),
-        ...(data.postTime && { postTime: data.postTime }),
+        ...(data.postTime && { postTime: data.postTime }), // Expecting ISO string
         ...(data.postUrl && { postUrl: data.postUrl }),
         ...(data.source && { source: data.source }),
         ...(data.intent && { intent: data.intent }),

@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Listing } from "@/types";
+import { Listing, ListingIntent, ListingSource } from "@/types";
 
 import useSWRInfinite, { SWRInfiniteKeyLoader } from "swr/infinite";
 import { useSession, signOut } from "next-auth/react";
@@ -23,15 +23,27 @@ interface PaginatedListingsResponse {
   pageSize: number;
 }
 
-interface ServerSideFilters {
+// This interface defines the structure of filters sent to the backend
+export interface ServerSideFilterParams {
   feedId?: string | null;
+  price_min?: number | null;
+  price_max?: number | null;
+  rooms?: number | null;
+  bathrooms?: number | null;
+  keywords?: string | null; // For general text search (title, description, city)
+  location?: string | null; // Can be used specifically for city or broader location context
+  availableFrom?: string | null; // YYYY-MM-DD
+  availableTo?: string | null; // YYYY-MM-DD
+  source?: ListingSource | null;
+  intent?: ListingIntent | null;
+  // amenities?: string[]; // Example for future server-side amenity filter
 }
 
 const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
   logger.debug(`[useListings fetcher] Fetching from URL: ${url}`);
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
-    credentials: "include",
+    credentials: "include", // Essential for sending cookies to the backend
   });
 
   if (!response.ok) {
@@ -46,28 +58,30 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       errorBody.message ||
         `Failed to fetch listings: ${response.status} ${response.statusText}`
     );
-    (error as any).status = response.status;
+    (error as any).status = response.status; // Attach status to error object for SWR
     throw error;
   }
 
   const rawData: {
-    listings: any[];
+    listings: any[]; // Raw listings from backend
     totalCount: number;
     currentPage: number;
     pageSize: number;
   } = await response.json();
 
+  // Map raw backend data to frontend Listing type
   const mappedListings: Listing[] = rawData.listings.map((l: any): Listing => {
     const priceAsNumber =
       typeof l.price === "string" ? parseFloat(l.price) : l.price;
 
     return {
-      ...l,
-      id: l.id,
+      ...l, // Spread raw listing data
+      id: l.id, // Ensure essential fields are explicitly mapped
       feedId: l.feedId,
       title: l.title || "Untitled Listing",
       description: l.description,
       address: {
+        // Ensure address object is correctly formed
         street: l.addressStreet || "Not specified",
         city: l.addressCity || "Unknown City",
         state: l.addressState || "N/A",
@@ -75,15 +89,15 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
         country: l.addressCountry || "USA",
       },
       price: isNaN(priceAsNumber) ? 0 : priceAsNumber,
-      availableFrom: l.availableFrom,
-      availableTo: l.availableTo,
-      postTime: l.postTime,
+      availableFrom: l.availableFrom, // Expecting ISO string
+      availableTo: l.availableTo, // Expecting ISO string
+      postTime: l.postTime, // Expecting ISO string
       rooms: Number(l.rooms) || undefined,
       bathrooms: Number(l.bathrooms) || undefined,
       amenities: Array.isArray(l.amenities) ? l.amenities : [],
       images: Array.isArray(l.images)
         ? l.images
-        : l.imageUrl
+        : l.imageUrl // Fallback for single imageUrl
         ? Array.isArray(l.imageUrl)
           ? l.imageUrl
           : [l.imageUrl]
@@ -95,13 +109,14 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       contactMethod: l.contactMethod,
       securityDeposit: l.securityDeposit,
       userName: l.userName,
-      postUrl: l.postUrl || null,
-      intent: l.intent,
-      source: l.source,
+      postUrl: l.postUrl || null, // Ensure postUrl is handled if missing
+      intent: l.intent as ListingIntent, // Cast to enum
+      source: l.source as ListingSource, // Cast to enum
       userId: l.userId,
+      // Ensure propertyType is mapped if it exists in your backend response, otherwise provide a default
       propertyType: l.propertyType || l.title || "Unknown Type",
-      createdAt: l.createdAt, // Added
-      updatedAt: l.updatedAt, // Added
+      createdAt: l.createdAt,
+      updatedAt: l.updatedAt,
     };
   });
 
@@ -115,11 +130,15 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
   };
 };
 
-export default function useListings(serverSideFilters: ServerSideFilters) {
+// Pass the more specific ServerSideFilterParams type to useListings
+export default function useListings(
+  serverSideFilters: ServerSideFilterParams | null
+) {
   const { data: session, status: sessionStatus } = useSession();
   const { isBackendSessionReady, currentReadyBackendUserId } =
     useBackendSession();
 
+  // Determine if the user's backend session is active and ready
   const activeBackendUserId = isBackendSessionReady
     ? currentReadyBackendUserId
     : null;
@@ -128,33 +147,41 @@ export default function useListings(serverSideFilters: ServerSideFilters) {
     pageIndex,
     previousPageData
   ) => {
-    if (!activeBackendUserId || !isBackendSessionReady) {
+    // Condition to prevent fetching: if session is not authenticated or backend session is not ready
+    if (
+      sessionStatus !== "authenticated" ||
+      !activeBackendUserId ||
+      !isBackendSessionReady
+    ) {
       logger.debug(
-        `[useListings getKey] Null key: session/backend not ready. activeBackendUserId: ${activeBackendUserId}, isBackendSessionReady: ${isBackendSessionReady}`
+        `[useListings getKey] Null key: Session/backend not ready. Status: ${sessionStatus}, UserID: ${activeBackendUserId}, BackendReady: ${isBackendSessionReady}`
       );
       return null;
     }
 
+    // Condition to prevent fetching: if previous page had no listings (implies end of data)
     if (previousPageData && !previousPageData.listings.length) {
       logger.debug(
-        "[useListings getKey] Null key: no more listings (previous page was empty)."
+        "[useListings getKey] Null key: No more listings (previous page was empty)."
       );
       return null;
     }
+    // Condition to prevent fetching: if previous page fetched less than page size (implies end of data)
     if (
       previousPageData &&
       previousPageData.listings.length <
         (previousPageData.pageSize || PAGE_SIZE)
     ) {
       logger.debug(
-        "[useListings getKey] Null key: fetched less than page size, likely end."
+        "[useListings getKey] Null key: Fetched less than page size, likely end."
       );
       return null;
     }
 
+    // Condition to prevent fetching: if serverSideFilters are not provided (should not happen if hook is used correctly)
     if (!serverSideFilters) {
       logger.error(
-        "[useListings getKey] Null key: serverSideFilters is undefined."
+        "[useListings getKey] Null key: serverSideFilters is null or undefined."
       );
       return null;
     }
@@ -163,89 +190,125 @@ export default function useListings(serverSideFilters: ServerSideFilters) {
     queryParams.append("page", (pageIndex + 1).toString());
     queryParams.append("pageSize", PAGE_SIZE.toString());
 
-    if (serverSideFilters.feedId) {
-      queryParams.append("feedId", serverSideFilters.feedId);
+    // Append all active server-side filters to the query parameters
+    for (const [key, value] of Object.entries(serverSideFilters)) {
+      if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ""
+      ) {
+        // Ensure array values are handled if necessary, though current filters are mostly strings/numbers
+        if (Array.isArray(value)) {
+          value.forEach((item) => queryParams.append(key, String(item)));
+        } else {
+          queryParams.append(key, String(value));
+        }
+      }
     }
 
     const queryString = queryParams.toString();
-    const baseUrl = `${API_BASE_URL}/listings`;
+    const baseUrl = `${API_BASE_URL}/listings`; // Ensure API_BASE_URL is correct
     const fullUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
-    logger.debug(`[useListings getKey] Page: ${pageIndex}, URL: ${fullUrl}`);
+    logger.debug(
+      `[useListings getKey] Page: ${pageIndex + 1}, URL: ${fullUrl}`
+    );
     return fullUrl;
   };
 
   const {
     data: paginatedData,
     error,
-    size,
-    setSize,
-    isLoading: swrIsLoading,
-    isValidating,
-    mutate,
+    size, // Current number of pages fetched
+    setSize, // Function to set the number of pages to fetch
+    isLoading: swrIsLoading, // SWR's internal loading state
+    isValidating, // SWR's validating state
+    mutate, // SWR's mutate function for cache updates
   } = useSWRInfinite<PaginatedListingsResponse>(getKey, fetcher, {
     revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    dedupingInterval: 5000,
-    initialSize: 1,
-    revalidateFirstPage: false,
+    revalidateOnReconnect: true, // Revalidate on reconnect
+    dedupingInterval: 5000, // Deduplicate requests within 5 seconds
+    initialSize: 1, // Fetch first page initially
+    revalidateFirstPage: false, // Don't revalidate first page on arg change if other pages exist
     onError: (err: any) => {
       logger.error("[useListings useSWRInfinite] SWR onError triggered:", err);
       if (err.status === 401 || err.status === 403) {
-        signOut({ callbackUrl: "/signin?error=SessionExpired" });
+        // If auth error, sign out user
+        signOut({ callbackUrl: "/signin?error=SessionExpiredOrInvalid" });
       }
     },
     shouldRetryOnError: (err: any) => {
+      // Only retry if not an auth error
       return err.status !== 401 && err.status !== 403;
     },
   });
 
+  // Memoize the flattened list of listings from all fetched pages
   const listings = useMemo(
     () => (paginatedData ? paginatedData.flatMap((page) => page.listings) : []),
     [paginatedData]
   );
+
+  // Get total count from the first page's data
   const totalCount = paginatedData?.[0]?.totalCount ?? 0;
 
+  // Determine if initial data is loading (no data, no error, SWR is loading)
   const isLoadingInitial = !paginatedData && !error && swrIsLoading;
 
+  // Determine if more data is being loaded (SWR is loading, and there's already some data)
   const isLoadingMore = !!(
-    swrIsLoading &&
-    paginatedData &&
-    paginatedData.length > 0 &&
-    size > paginatedData.length
+    (
+      swrIsLoading &&
+      paginatedData &&
+      paginatedData.length > 0 &&
+      size > paginatedData.length
+    ) // Check if SWR is trying to load a page not yet in `data`
   );
 
+  // Determine if there are more listings to fetch from the server
   const hasMore = !!(
     listings &&
     totalCount > 0 &&
     listings.length < totalCount
   );
 
+  // Overall loading state for the UI (considers session, backend readiness, and SWR loading)
   const isLoading =
-    sessionStatus === "loading" ||
+    sessionStatus === "loading" || // NextAuth session is loading
     (sessionStatus === "authenticated" &&
-      (!activeBackendUserId || !isBackendSessionReady)) ||
-    isLoadingInitial;
+      (!activeBackendUserId || !isBackendSessionReady)) || // Backend session not ready
+    isLoadingInitial; // SWR is in its initial loading phase
 
+  // Effect to reset SWRInfinite's size (refetch from page 1) when serverSideFilters change
+  // or when the active user changes.
   useEffect(() => {
-    if (activeBackendUserId && isBackendSessionReady) {
+    if (activeBackendUserId && isBackendSessionReady && serverSideFilters) {
       logger.debug(
-        "[useListings] serverSideFilters changed for ready user, resetting SWRInfinite size to 1."
+        "[useListings] serverSideFilters or activeBackendUserId changed for ready user, resetting SWRInfinite size to 1.",
+        serverSideFilters
       );
-      setSize(1);
+      setSize(1); // Reset to fetch the first page with new filters
     }
+    // serverSideFilters is an object, so its reference might change even if content is same.
+    // For more stability, consider JSON.stringify(serverSideFilters) or a deep comparison
+    // if premature refetches become an issue. For now, this is standard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverSideFilters, activeBackendUserId, isBackendSessionReady, setSize]);
+  }, [
+    JSON.stringify(serverSideFilters),
+    activeBackendUserId,
+    isBackendSessionReady,
+    setSize,
+  ]);
 
   return {
     listings,
     error,
-    isLoading,
-    isLoadingMore,
+    isLoading, // Overall loading state for UI
+    isLoadingMore, // Specific state for loading subsequent pages
     totalCount,
-    hasMore,
-    size,
-    setSize,
-    mutate,
-    isValidating,
+    hasMore, // Whether more listings can be fetched from server
+    size, // Current number of pages fetched by SWR
+    setSize, // Function to trigger fetching more pages
+    mutate, // SWR mutate function for manual cache updates/revalidation
+    isValidating, // SWR validating state
   };
 }
