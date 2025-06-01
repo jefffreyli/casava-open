@@ -5,17 +5,46 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Feed } from "@/types/feed";
-import { validateCraigslistUrl } from "@/utils/urlValidation";
+import { validateCraigslistUrl } from "@/utils/urlValidation"; // Keep for CL
 import { AlertCircle } from "lucide-react";
+import logger from "@/utils/logger"; // Import logger
 
 interface FeedFormProps {
   onSubmit: (
-    feedData: Omit<Feed, "id" | "updatedAt" | "createdAt" | "source">
+    // Omit source as backend will determine it
+    feedData: Omit<
+      Feed,
+      | "id"
+      | "updatedAt"
+      | "createdAt"
+      | "source"
+      | "userId"
+      | "initialScrapeStatus"
+      | "initialScrapeProgress"
+      | "initialScrapeMessage"
+      | "cronEnabled"
+      | "cronSchedule"
+      | "lastScrapedAt"
+      | "nextScrapeAt"
+      | "scrapeStatus"
+      | "lastScrapeError"
+    >
   ) => void;
   onCancel: () => void;
   initialData?: Feed | null;
   isLoading?: boolean;
 }
+
+// Basic URL validation (can be expanded)
+const isValidHttpUrl = (string: string) => {
+  let url;
+  try {
+    url = new URL(string);
+  } catch (_) {
+    return false;
+  }
+  return url.protocol === "http:" || url.protocol === "https:";
+};
 
 export function FeedForm({
   onSubmit,
@@ -24,58 +53,88 @@ export function FeedForm({
   isLoading,
 }: FeedFormProps) {
   const [name, setName] = useState("");
-  const [craigslistUrl, setCraigslistUrl] = useState("");
+  const [feedUrl, setFeedUrl] = useState(""); // Changed from craigslistUrl to generic feedUrl
   const [urlError, setUrlError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);
-      setCraigslistUrl(initialData.craigslistUrl);
+      setFeedUrl(initialData.craigslistUrl); // Assuming craigslistUrl field holds the general feed URL
     } else {
       setName("");
-      setCraigslistUrl("");
+      setFeedUrl("");
     }
   }, [initialData]);
 
   const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newUrl = e.target.value;
-    setCraigslistUrl(newUrl);
+    setFeedUrl(newUrl);
+    setUrlError(null); // Clear error on change
 
-    // Clear error when user starts typing
-    if (urlError) {
-      setUrlError(null);
-    }
-
-    // Only validate if URL is not empty
     if (newUrl.trim()) {
-      const validation = validateCraigslistUrl(newUrl);
-      if (!validation.isValid) {
-        setUrlError(validation.error || "Invalid URL");
+      if (!isValidHttpUrl(newUrl)) {
+        setUrlError(
+          "Please enter a valid web URL (starting with http or https)."
+        );
+      } else if (newUrl.includes("craigslist.org")) {
+        // Apply Craigslist specific validation if it's a CL URL
+        const clValidation = validateCraigslistUrl(newUrl);
+        if (!clValidation.isValid) {
+          setUrlError(clValidation.error || "Invalid Craigslist URL format.");
+        }
+      } else if (newUrl.includes("facebook.com/groups/")) {
+        // Basic check for Facebook group URL pattern
+        // More specific validation can be added if needed
+        // For now, isValidHttpUrl covers the basic structure.
+      } else {
+        // Could add checks for other supported source types here
+        // For now, a generic valid URL is accepted if not Craigslist or Facebook.
+        // Backend will ultimately determine compatibility.
       }
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setUrlError(null); // Clear previous errors
 
-    // Validate name
     if (!name.trim()) {
+      // Basic name validation, can be enhanced
+      logger.warn("[FeedForm] Name is required.");
+      // Optionally set a name error state to display to user
       return;
     }
 
-    // Validate URL
-    const validation = validateCraigslistUrl(craigslistUrl);
-    if (!validation.isValid) {
-      setUrlError(validation.error || "Invalid URL");
+    if (!feedUrl.trim()) {
+      setUrlError("Feed URL is required.");
       return;
     }
 
-    // Use sanitized URL if available
-    const finalUrl = validation.sanitizedUrl || craigslistUrl;
+    if (!isValidHttpUrl(feedUrl)) {
+      setUrlError(
+        "Please enter a valid web URL (starting with http or https)."
+      );
+      return;
+    }
 
+    let finalUrl = feedUrl;
+    // If it's a Craigslist URL, use the sanitized version if validation passed
+    if (feedUrl.includes("craigslist.org")) {
+      const clValidation = validateCraigslistUrl(feedUrl);
+      if (!clValidation.isValid) {
+        setUrlError(clValidation.error || "Invalid Craigslist URL format.");
+        return;
+      }
+      finalUrl = clValidation.sanitizedUrl || feedUrl;
+    }
+    // For Facebook, we pass the URL as is for now. Backend handles source determination.
+
+    logger.info(
+      `[FeedForm] Submitting feed. Name: ${name.trim()}, URL: ${finalUrl}`
+    );
     onSubmit({
       name: name.trim(),
-      craigslistUrl: finalUrl,
+      craigslistUrl: finalUrl, // Keep DTO field name as craigslistUrl for now as backend service expects it
     });
   };
 
@@ -86,29 +145,29 @@ export function FeedForm({
     >
       <div>
         <Label htmlFor="feedName" className="text-sm font-medium">
-          Feed Name
+          Feed Name / Alias
         </Label>
         <Input
           id="feedName"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g., Downtown Apartments"
+          placeholder="e.g., Downtown Apartments, FB Housing Group"
           required
           className="mt-1"
         />
       </div>
       <div>
-        <Label htmlFor="craigslistUrl" className="text-sm font-medium">
-          Craigslist Search URL
+        <Label htmlFor="feedUrl" className="text-sm font-medium">
+          Source URL (Craigslist Search or Facebook Group)
         </Label>
         <div className="relative">
           <Input
-            id="craigslistUrl"
+            id="feedUrl"
             type="url"
-            value={craigslistUrl}
+            value={feedUrl}
             onChange={handleUrlChange}
-            placeholder="https://sfbay.craigslist.org/search/sub"
+            placeholder="https://*.craigslist.org/search/... or https://facebook.com/groups/..."
             required
             className={`mt-1 ${urlError ? "border-red-500 pr-10" : ""}`}
             aria-invalid={!!urlError}
@@ -126,8 +185,7 @@ export function FeedForm({
           </p>
         )}
         <p className="mt-1 text-xs text-gray-500">
-          Enter a valid Craigslist search URL (e.g.,
-          https://sfbay.craigslist.org/search/sub)
+          Enter a valid Craigslist search URL or a Facebook Group URL.
         </p>
       </div>
       <div className="flex justify-end space-x-2">

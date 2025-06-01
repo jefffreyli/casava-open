@@ -28,7 +28,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   logger.info(
     `[RequestLogger] ${req.method} ${req.originalUrl} - IP: ${req.ip}`
   );
-  logger.debug(`[RequestLogger] Headers: ${JSON.stringify(req.headers)}`);
+  // logger.debug(`[RequestLogger] Headers: ${JSON.stringify(req.headers)}`);
   // logger.debug(`[RequestLogger] Cookies: ${JSON.stringify(req.cookies)}`);
   if (req.body && Object.keys(req.body).length > 0) {
     // Be careful logging body in production if it contains sensitive data

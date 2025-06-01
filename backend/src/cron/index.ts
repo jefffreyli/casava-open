@@ -1,15 +1,20 @@
+// backend/src/cron/index.ts
 import { CronJob } from "cron";
 import { prisma } from "../utils/prisma.js";
+// Ensure ListingSource from types is available if needed, or rely on Prisma's enum
 import {
-  ListingSource,
-  ListingIntent,
+  ListingSource as AppListingSourceType,
   ContactMethod,
+  ListingIntent,
 } from "../types/listing.types.js";
+
 import {
   fetchLatestListingIdentifiersFromFeed,
   scrapeDetailPageWithNewSession,
+  scrapeFacebookGroupViaBrightData,
+  scrapeAndProcessUrl, // This will be used for processing new items from any source
 } from "../services/scraping.service.js";
-import { batchProcessListings } from "../services/processing.service.js";
+import { batchProcessListings } from "../services/processing.service.js"; // Though scrapeAndProcessUrl calls this
 import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
@@ -18,15 +23,31 @@ import {
   Feed as PrismaFeed,
   Listing as PrismaListing,
   Prisma,
+  Source as PrismaSource, // Import Source
+  ListingSource as PrismaListingSourceEnum, // Import Prisma's enum for type safety
 } from "@prisma/client";
 import crypto from "crypto";
 import { simplePLimit } from "../utils/simplePLimit.js";
 
+// Add this type near the top of the file, after imports
+interface FacebookPost {
+  id: string;
+  url: string;
+  text: string;
+  images: string[];
+  timestamp: string;
+}
+
 const HOURLY_CRON_SCHEDULE = "0 * * * *"; // Run at the start of every hour
-const MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN = 10; // Limit how many new listings to fully process
-const CONCURRENT_FEED_CHECKS = 2; // How many feeds to check in parallel
-const CONCURRENT_DETAIL_FETCHES_CRON = 3; // Concurrency for fetching details of new listings
-const CONCURRENT_LLM_CALLS_CRON = 3; // Concurrency for LLM processing of new listings
+const MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN = 10;
+const CONCURRENT_FEED_CHECKS = 2;
+const MAX_ITEMS_FOR_CHANGE_CHECK = 20; // Maximum number of items to check for changes in a feed
+const CONCURRENT_DETAIL_FETCHES_CRON = 3; // Number of concurrent detail page fetches during cron
+const CONCURRENT_LLM_CALLS_CRON = 3; // Number of concurrent LLM calls during cron
+const MAX_FB_POSTS_TO_FETCH_PER_RUN = 20; // Maximum number of Facebook posts to fetch per run
+// These might not be directly used here if scrapeAndProcessUrl handles its own concurrency
+// const CONCURRENT_DETAIL_FETCHES_CRON = 3;
+// const CONCURRENT_LLM_CALLS_CRON = 3;
 
 const CRON_JOB_LOCK_KEY = "hourly_feed_check_cron";
 let isCronJobRunning = false;
@@ -60,10 +81,10 @@ const hourlyFeedCheckJob = new CronJob(
     const startTime = Date.now();
     let totalFeedsChecked = 0;
     let totalNewPotentialListingsIdentified = 0;
-    let totalNewListingsSaved = 0;
+    let totalNewListingsSavedThisRun = 0; // Track listings saved in this specific cron run
 
     try {
-      const activeFeeds = await feedService.getActiveCronFeeds();
+      const activeFeeds = await feedService.getActiveCronFeeds(); // This now includes source
       logger.info(
         `[CronJob] Found ${activeFeeds.length} active feeds to check.`
       );
@@ -80,36 +101,46 @@ const hourlyFeedCheckJob = new CronJob(
 
       const feedProcessingPromises = activeFeeds.map((feed) =>
         limitFeedProcessing(async () => {
-          logger.info(`[CronJob] Checking feed: ${feed.name} (ID: ${feed.id})`);
-          let newItemsProcessedForThisFeed = 0;
+          // Type assertion for feed with included source
+          const currentFeed = feed as PrismaFeed & {
+            source: PrismaSource;
+            user: { email: string | null } | null;
+          };
+          logger.info(
+            `[CronJob] Checking feed: ${currentFeed.name} (ID: ${currentFeed.id}, Type: ${currentFeed.source.type})`
+          );
+          let newItemsFoundAndProcessedForThisFeed = 0;
           try {
             await feedService.updateFeedStatus(
-              feed.id,
+              currentFeed.id,
               ScrapeStatus.RUNNING,
               "Cron check started"
             );
 
+            // fetchLatestListingIdentifiersFromFeed now handles different source types
             const latestIdentifiers =
-              await fetchLatestListingIdentifiersFromFeed(feed);
+              await fetchLatestListingIdentifiersFromFeed(
+                currentFeed,
+                MAX_ITEMS_FOR_CHANGE_CHECK
+              );
 
             if (latestIdentifiers.length === 0) {
               logger.info(
-                `[CronJob] No identifiers found on the first page for feed ${feed.id}. Skipping further processing for this feed.`
+                `[CronJob] No identifiers found on the first page for feed ${currentFeed.id}. Skipping further processing for this feed.`
               );
               await feedService.updateFeedStatus(
-                feed.id,
+                currentFeed.id,
                 ScrapeStatus.IDLE,
                 "No listings on first page during cron check."
               );
-              // Update lastScrapedAt even if no listings found on the page
               await prisma.feed.update({
-                where: { id: feed.id },
+                where: { id: currentFeed.id },
                 data: { lastScrapedAt: new Date() },
               });
               return;
             }
 
-            const oldSnapshot = feed.lastScrapedFirstPageSnapshot || [];
+            const oldSnapshot = currentFeed.lastScrapedFirstPageSnapshot || [];
             const newListingUrlsToFetch: string[] = [];
 
             for (const identifier of latestIdentifiers) {
@@ -121,7 +152,7 @@ const hourlyFeedCheckJob = new CronJob(
 
             if (newListingUrlsToFetch.length > 0) {
               logger.info(
-                `[CronJob] Feed ${feed.id} (${feed.name}) has ${newListingUrlsToFetch.length} new potential listings.`
+                `[CronJob] Feed ${currentFeed.id} (${currentFeed.name}) has ${newListingUrlsToFetch.length} new potential listings.`
               );
 
               const limitedUrlsToProcess = newListingUrlsToFetch.slice(
@@ -129,115 +160,192 @@ const hourlyFeedCheckJob = new CronJob(
                 MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN
               );
               logger.info(
-                `[CronJob] Will attempt to fetch details for up to ${limitedUrlsToProcess.length} new listings for feed ${feed.id}.`
+                `[CronJob] Will attempt to fully process up to ${limitedUrlsToProcess.length} new listings for feed ${currentFeed.id}.`
               );
 
-              // 1. Fetch details for new URLs
-              const limitDetailFetching = simplePLimit(
+              // For each new URL, call scrapeAndProcessUrl.
+              // This function now handles the entire scrape -> LLM -> save pipeline internally based on source type.
+              // We only need to iterate and sum up the results.
+
+              // Since scrapeAndProcessUrl is now more comprehensive, we might not need to batch it here,
+              // but rather let scrapeAndProcessUrl handle one URL (which internally calls batchProcessListings for LLM).
+              // Or, for multiple *new* items for a *single* feed, we might still want to batch their LLM processing.
+              // Let's refine: scrapeAndProcessUrl will handle ONE listing's entire lifecycle.
+              // The CRON job will iterate through new URLs for a feed.
+
+              // Process each new URL individually using the main scraping/processing pipeline
+              // This means `scrapeAndProcessUrl` will be called for each `urlToProcess`.
+              // `scrapeAndProcessUrl` handles fetching, (detail scraping if CL), LLM, and saving for that ONE URL.
+              // This approach might be less efficient if `scrapeAndProcessUrl` does not batch LLM calls internally for multiple items from one feed check.
+              // The current `scrapeAndProcessUrl` structure seems to process ONE sourceUrl (which can yield multiple items),
+              // then batchProcessListings for THOSE items.
+              // For CRON, we have multiple *individual new URLs*.
+              //
+              // REVISED LOGIC for CRON:
+              // 1. Get list of new URLs.
+              // 2. For these URLs (up to a limit), we need their details to pass to batchProcessListings.
+              //    - For Craigslist, this means calling `scrapeDetailPageWithNewSession` for each new URL.
+              //    - For Facebook, `scrapeFacebookGroupViaBrightData` might have already returned sufficient detail for some posts,
+              //      or we might need a `scrapeFacebookPostDetailViaBrightData` if individual post pages are needed.
+              //      Let's assume for now BrightData gives enough for LLM from the group scrape.
+              //      The `scrapeAndProcessUrl` when called for a FB feed already maps raw posts.
+              //      So, the CRON job can simply *re-trigger* `scrapeAndProcessUrl` for the *entire feed URL*
+              //      and let its internal logic handle new items by comparing with existing DB listings (via skipDuplicates).
+              //      This is simpler than trying to process individual new URLs here.
+              //      However, `scrapeAndProcessUrl` processes ALL items from a source URL up to its limit.
+              //      This might re-process already seen items if called this way.
+              //
+              //      A better way for CRON:
+              //      a. Fetch NEW identifiers (done).
+              //      b. For these NEW identifiers (URLs), obtain their raw data.
+              //         - CL: call scrapeDetailPageWithNewSession for each.
+              //         - FB: if the identifier is a post URL, and if BrightData's initial group scrape
+              //               didn't give full data, we'd need a way to get full data for THIS post URL.
+              //               If initial scrape gave full data, we'd need to cache it or re-fetch smartly.
+              //               Let's assume the `latestIdentifiers` are post URLs, and we fetch details for these.
+              //      c. Map these raw details to the structure for `batchProcessListings`.
+              //      d. Call `batchProcessListings`.
+              //      e. Save.
+
+              const rawItemsForLLMFromNewUrls: any[] = [];
+              const limitDetailCron = simplePLimit(
                 CONCURRENT_DETAIL_FETCHES_CRON
-              );
-              const detailScrapingResults = await Promise.allSettled(
-                limitedUrlsToProcess.map((url) =>
-                  limitDetailFetching(() =>
-                    scrapeDetailPageWithNewSession(
-                      {
+              ); // Use a specific concurrency for cron detail fetching
+
+              if (
+                currentFeed.source.type === PrismaListingSourceEnum.craigslist
+              ) {
+                const detailPromises = limitedUrlsToProcess.map((url) =>
+                  limitDetailCron(async () => {
+                    const detail = await scrapeDetailPageWithNewSession(
+                      { post_url: url, title: "Fetching title..." },
+                      currentFeed.id
+                    );
+                    if (detail.scrapedSuccessfully) {
+                      return {
+                        // Structure for batchProcessListings
+                        id: url,
+                        url: url,
                         post_url: url,
-                        title: "Title to be extracted by detail scrape",
-                      }, // Title is less critical here as LLM will generate one
-                      feed.id
-                    )
-                  )
-                )
-              );
+                        title:
+                          detail.jsonDataFromDetail?.name ||
+                          detail.jsonDataFromDetail?.headline ||
+                          "Title from Detail Scrape",
+                        description:
+                          detail.rawHtmlDescription ||
+                          detail.rawTextDescription ||
+                          "",
+                        price: detail.jsonDataFromDetail?.offers?.price
+                          ? String(detail.jsonDataFromDetail.offers.price)
+                          : "",
+                        location:
+                          detail.jsonDataFromDetail?.jobLocation?.address
+                            ?.addressLocality ||
+                          detail.jsonDataFromDetail?.address?.addressLocality ||
+                          "",
+                        images: detail.detailPageImages || [],
+                        post_time_iso_scraped: detail.extractedPostTime,
+                        post_time_text_scraped: detail.extractedPostTimeText,
+                        updated_time_text_scraped:
+                          detail.extractedUpdatedTimeText,
+                        available_date_hint_scraped:
+                          detail.extractedAvailableDateText,
+                        jsonDataFromDetail: detail.jsonDataFromDetail,
+                        scrapedSuccessfully: true,
+                        feedIdForProcessing: currentFeed.id,
+                        userIdForProcessing: currentFeed.userId,
+                        sourceCityNameForProcessing: currentFeed.source.city,
+                      };
+                    }
+                    return null;
+                  })
+                );
+                const results = await Promise.allSettled(detailPromises);
+                results.forEach((result) => {
+                  if (result.status === "fulfilled" && result.value) {
+                    rawItemsForLLMFromNewUrls.push(result.value);
+                  } else if (result.status === "rejected") {
+                    logger.error(
+                      `[CronJob] CL Detail fetch failed: ${result.reason}`
+                    );
+                  }
+                });
+              } else if (
+                currentFeed.source.type === PrismaListingSourceEnum.facebook
+              ) {
+                // Fetch latest FB posts again, then filter for the new ones.
+                // This is simpler than fetching individual post details if BrightData's group scrape is comprehensive.
+                const recentFbListings = await scrapeFacebookGroupViaBrightData(
+                  currentFeed.url,
+                  currentFeed.id,
+                  MAX_FB_POSTS_TO_FETCH_PER_RUN
+                );
+                const newFbPostsData = recentFbListings.filter(
+                  (post) =>
+                    limitedUrlsToProcess.includes(post.postUrl) ||
+                    limitedUrlsToProcess.includes(post.sourceId)
+                );
 
-              const successfullyScrapedRawItems: any[] = [];
-              detailScrapingResults.forEach((result, index) => {
-                const url = limitedUrlsToProcess[index];
-                if (
-                  result.status === "fulfilled" &&
-                  result.value.scrapedSuccessfully
-                ) {
-                  const detailData = result.value;
-                  successfullyScrapedRawItems.push({
-                    id: url, // Use URL as unique identifier for this raw item stage
-                    post_url: url,
-                    title:
-                      detailData.jsonDataFromDetail?.name ||
-                      detailData.jsonDataFromDetail?.headline ||
-                      "Title from Detail Scrape",
-                    description:
-                      detailData.rawHtmlDescription ||
-                      detailData.rawTextDescription ||
-                      "",
-                    priceStr: detailData.jsonDataFromDetail?.offers?.price
-                      ? String(detailData.jsonDataFromDetail.offers.price)
-                      : "",
-                    locationText:
-                      detailData.jsonDataFromDetail?.jobLocation?.address
-                        ?.addressLocality ||
-                      detailData.jsonDataFromDetail?.address?.addressLocality ||
-                      "",
-                    images: detailData.detailPageImages || [],
-                    post_time_iso_scraped: detailData.extractedPostTime,
-                    post_time_text_scraped: detailData.extractedPostTimeText,
-                    updated_time_text_scraped:
-                      detailData.extractedUpdatedTimeText,
-                    available_date_hint_scraped:
-                      detailData.extractedAvailableDateText,
-                    jsonDataFromDetail: detailData.jsonDataFromDetail,
+                newFbPostsData.forEach((post) => {
+                  rawItemsForLLMFromNewUrls.push({
+                    id: post.sourceId,
+                    url: post.postUrl,
+                    post_url: post.postUrl,
+                    title: post.title,
+                    description: post.description,
+                    price: "",
+                    location: "",
+                    images: post.images || [],
+                    post_time_iso_scraped: post.postTime,
+                    post_time_text_scraped: new Date(
+                      post.postTime
+                    ).toLocaleString(),
                     scrapedSuccessfully: true,
-                    feedIdForProcessing: feed.id,
-                    userIdForProcessing: feed.userId,
-                    sourceCityNameForProcessing: feed.source.city,
+                    feedIdForProcessing: currentFeed.id,
+                    userIdForProcessing: currentFeed.userId,
+                    sourceCityNameForProcessing: currentFeed.source.city,
                   });
-                } else if (result.status === "rejected") {
-                  logger.error(
-                    `[CronJob] Failed to scrape detail page ${url} for feed ${feed.id}: ${result.reason}`
-                  );
-                } else {
-                  logger.warn(
-                    `[CronJob] Detail page scrape for ${url} (feed ${feed.id}) did not succeed as expected. Status: ${result.status}`
-                  );
-                }
-              });
+                });
+              }
 
-              if (successfullyScrapedRawItems.length > 0) {
+              if (rawItemsForLLMFromNewUrls.length > 0) {
                 logger.info(
-                  `[CronJob] Successfully scraped details for ${successfullyScrapedRawItems.length} new listings for feed ${feed.id}. Proceeding to LLM processing.`
+                  `[CronJob] Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
+                );
+                const llmProcessedListings = await batchProcessListings(
+                  rawItemsForLLMFromNewUrls,
+                  CONCURRENT_LLM_CALLS_CRON, // Use cron-specific concurrency
+                  currentFeed.userId,
+                  currentFeed.id,
+                  currentFeed.source.city
                 );
 
-                const processedNewListingsLLM = await batchProcessListings(
-                  successfullyScrapedRawItems,
-                  CONCURRENT_LLM_CALLS_CRON,
-                  feed.userId,
-                  feed.id,
-                  feed.source.city
-                );
-
-                if (processedNewListingsLLM.length > 0) {
+                if (llmProcessedListings.length > 0) {
                   const listingsToSaveToDb: Prisma.ListingCreateManyInput[] =
                     [];
-                  for (const standardizedListing of processedNewListingsLLM) {
-                    if (!standardizedListing || !standardizedListing.postUrl) {
-                      logger.warn(
-                        `[CronJob] Skipping invalid listing from LLM (feed ${
-                          feed.id
-                        }): ${JSON.stringify(standardizedListing)}`
-                      );
+                  // ... (mapping logic from scrapeAndProcessUrl's saving part - keep it DRY if possible)
+                  for (const standardizedListing of llmProcessedListings) {
+                    if (!standardizedListing || !standardizedListing.postUrl)
                       continue;
-                    }
-                    const pid =
+                    let sId =
+                      standardizedListing.sourceId ||
                       standardizedListing.postUrl
                         .split("/")
                         .pop()
-                        ?.replace(".html", "") ||
-                      crypto
+                        ?.replace(".html", "");
+                    if (!sId)
+                      sId = crypto
                         .createHash("md5")
                         .update(standardizedListing.postUrl)
                         .digest("hex");
                     const casava_id =
                       standardizedListing.casavaId ||
-                      `cl-${feed.source.city}-${pid}`;
+                      `${
+                        currentFeed.source.type ===
+                        PrismaListingSourceEnum.facebook
+                          ? "fb"
+                          : "cl"
+                      }-${currentFeed.source.city}-${sId}`;
 
                     let finalPostTime = standardizedListing.postTime;
                     if (
@@ -245,7 +353,6 @@ const hourlyFeedCheckJob = new CronJob(
                       isNaN(new Date(finalPostTime).getTime())
                     )
                       finalPostTime = new Date().toISOString();
-
                     let finalAvailableFrom = standardizedListing.availableFrom;
                     if (
                       !finalAvailableFrom ||
@@ -254,7 +361,6 @@ const hourlyFeedCheckJob = new CronJob(
                       finalAvailableFrom = new Date();
                     else if (typeof finalAvailableFrom === "string")
                       finalAvailableFrom = new Date(finalAvailableFrom);
-
                     let finalAvailableTo = standardizedListing.availableTo;
                     if (
                       !finalAvailableTo ||
@@ -268,7 +374,7 @@ const hourlyFeedCheckJob = new CronJob(
 
                     listingsToSaveToDb.push({
                       casavaId: casava_id,
-                      sourceId: standardizedListing.sourceId || pid,
+                      sourceId: sId,
                       title: standardizedListing.title || "Untitled Listing",
                       description:
                         standardizedListing.description ||
@@ -286,25 +392,19 @@ const hourlyFeedCheckJob = new CronJob(
                       bathrooms:
                         typeof standardizedListing.bathrooms === "number"
                           ? standardizedListing.bathrooms
-                          : 1, // Prisma schema uses Float
+                          : 1,
                       amenities: standardizedListing.amenities || [],
                       contactMethod:
                         (standardizedListing.contactMethod as ContactMethod) ||
-                        ContactMethod.OTHER,
+                        ContactMethod.OTHER, // Use ContactMethod enum
                       addressStreet:
                         standardizedListing.address?.street || "Not specified",
                       addressCity:
-                        standardizedListing.address?.city || feed.source.city,
+                        standardizedListing.address?.city ||
+                        currentFeed.source.city,
                       addressState: standardizedListing.address?.state || "N/A",
                       addressPostalCode:
-                        typeof standardizedListing.address?.postalCode ===
-                        "number"
-                          ? standardizedListing.address.postalCode
-                          : parseInt(
-                              String(standardizedListing.address?.postalCode) ||
-                                "0",
-                              10
-                            ) || 0,
+                        standardizedListing.address?.postalCode || 0,
                       addressCountry:
                         standardizedListing.address?.country || "USA",
                       images: standardizedListing.images || [],
@@ -313,79 +413,76 @@ const hourlyFeedCheckJob = new CronJob(
                         standardizedListing.genderPreference || "N/A",
                       postTime: finalPostTime,
                       postUrl: standardizedListing.postUrl,
-                      source:
-                        (feed.source.type as ListingSource) ||
-                        ListingSource.CRAIGSLIST, // Get source from feed's source
+                      source: currentFeed.source.type, // Use Prisma enum value
                       intent:
                         (standardizedListing.intent as ListingIntent) ||
-                        ListingIntent.OFFERING,
-                      feedId: feed.id,
-                      userId: feed.userId,
+                        ListingIntent.OFFERING, // Use app's enum
+                      feedId: currentFeed.id,
+                      userId: currentFeed.userId,
                     });
                   }
-
                   if (listingsToSaveToDb.length > 0) {
                     const creationResult = await prisma.listing.createMany({
                       data: listingsToSaveToDb,
                       skipDuplicates: true,
                     });
-                    newItemsProcessedForThisFeed = creationResult.count;
-                    totalNewListingsSaved += newItemsProcessedForThisFeed;
+                    newItemsFoundAndProcessedForThisFeed = creationResult.count;
+                    totalNewListingsSavedThisRun +=
+                      newItemsFoundAndProcessedForThisFeed;
                     logger.info(
-                      `[CronJob] Saved ${newItemsProcessedForThisFeed} new listings to DB for feed ${feed.id}.`
+                      `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${currentFeed.id}.`
                     );
 
-                    if (feed.user?.email && newItemsProcessedForThisFeed > 0) {
+                    if (
+                      currentFeed.user?.email &&
+                      newItemsFoundAndProcessedForThisFeed > 0
+                    ) {
                       await emailService.sendNewListingsNotification(
-                        feed.user.email,
-                        feed.name,
-                        newItemsProcessedForThisFeed,
-                        feed.id
+                        currentFeed.user.email,
+                        currentFeed.name,
+                        newItemsFoundAndProcessedForThisFeed,
+                        currentFeed.id
                       );
                     }
                   }
-                } else {
-                  logger.info(
-                    `[CronJob] LLM processing yielded no valid listings for feed ${feed.id} from new items.`
-                  );
                 }
-              } else {
-                logger.info(
-                  `[CronJob] No new listings could be successfully detail-scraped for feed ${feed.id}.`
-                );
               }
-              // Update snapshot regardless of processing success to reflect latest check
-              await feedService.updateFeedSnapshot(feed.id, latestIdentifiers);
+
+              // Update snapshot with the latest identifiers found at the start of this check
+              await feedService.updateFeedSnapshot(
+                currentFeed.id,
+                latestIdentifiers
+              );
               await feedService.updateFeedStatus(
-                feed.id,
+                currentFeed.id,
                 ScrapeStatus.IDLE,
-                `Cron check completed. ${newItemsProcessedForThisFeed} new listings processed and saved.`
+                `Cron check completed. ${newItemsFoundAndProcessedForThisFeed} new listings processed and saved.`
               );
             } else {
               // No new URLs to fetch
               logger.info(
-                `[CronJob] No new listings detected for feed ${feed.id} (${feed.name}) based on snapshot.`
+                `[CronJob] No new listings detected for feed ${currentFeed.id} (${currentFeed.name}) based on snapshot.`
               );
               await feedService.updateFeedStatus(
-                feed.id,
+                currentFeed.id,
                 ScrapeStatus.IDLE,
                 "Cron check completed. No new listings found."
               );
               await prisma.feed.update({
-                where: { id: feed.id },
+                where: { id: currentFeed.id },
                 data: { lastScrapedAt: new Date() },
               });
             }
             totalFeedsChecked++;
           } catch (error) {
             logger.error(
-              `[CronJob] Error processing feed ${feed.id} (${feed.name}): ${
-                (error as Error).message
-              }`,
+              `[CronJob] Error processing feed ${currentFeed.id} (${
+                currentFeed.name
+              }): ${(error as Error).message}`,
               { stack: (error as Error).stack }
             );
             await feedService.updateFeedStatus(
-              feed.id,
+              currentFeed.id,
               ScrapeStatus.FAILED,
               `Cron check failed: ${(error as Error).message.substring(0, 100)}`
             );
@@ -398,7 +495,7 @@ const hourlyFeedCheckJob = new CronJob(
       const endTime = Date.now();
       const duration = (endTime - startTime) / 1000;
       logger.info(
-        `[CronJob] Hourly feed check completed in ${duration} seconds. ${totalFeedsChecked} feeds checked. ${totalNewPotentialListingsIdentified} potential new listings identified. ${totalNewListingsSaved} new listings saved.`
+        `[CronJob] Hourly feed check completed in ${duration} seconds. ${totalFeedsChecked} feeds checked. ${totalNewPotentialListingsIdentified} potential new listings identified. ${totalNewListingsSavedThisRun} new listings saved in this run.`
       );
     } catch (error) {
       logger.error(
@@ -417,8 +514,7 @@ const hourlyFeedCheckJob = new CronJob(
   "America/New_York" // timeZone
 );
 
-hourlyFeedCheckJob.start();
-
+// hourlyFeedCheckJob.start(); // Already started if true is passed
 logger.info("[CronJob] Hourly feed check job initialized and scheduled.");
 
 export { hourlyFeedCheckJob };
