@@ -14,6 +14,9 @@ import app from "./app.js";
 import logger from "./utils/logger.js";
 import "./cron/index.js";
 
+// TO DEBUG, IF FAILING START, RUN
+// yarn tsc --noEmit
+
 // Load environment variables
 dotenv.config();
 

@@ -6,13 +6,9 @@ import {
   ListingSource,
 } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
-import { z } from "zod";
-import crypto from "crypto";
 import { GoogleGenAI, Type } from "@google/genai";
-import { OpenAI } from "openai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-// const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const LLM_MODEL = "gemini-1.5-flash";
 
 // Address schema

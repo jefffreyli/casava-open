@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
 import { scrapeFacebook } from "../services/scraping/facebook/puppeteerScraper.js";
-import { fetchService } from "../services/scrape.service.js";
+import { scrapeFacebookWithApify } from "../services/scraping/facebook/apifyScraper.js";
 import logger from "../utils/logger.js";
-// import { scrapeCraigslist } from "../services/scraping/craigslist/puppeteerScraper2";
 import { ListingIntent, ListingSource } from "../types/listing.types.js";
 import { prisma } from "../utils/prisma.js";
 // import { processListingService } from "../services/processing.service";
@@ -63,7 +62,7 @@ export const scraperController = {
       const maxPostsNum = maxPosts ? parseInt(maxPosts as string) : 50;
 
       logger.info(`Testing Apify Facebook scraper for group: ${groupId}`);
-      const listings = await fetchService.scrapeFacebook({
+      const listings = await scrapeFacebookWithApify({
         groupId,
         maxPosts: maxPostsNum,
       });

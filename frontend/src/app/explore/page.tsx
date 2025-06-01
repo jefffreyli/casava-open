@@ -346,15 +346,17 @@ export default function ExplorePage() {
 
   if (sessionStatus === "unauthenticated") {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center bg-white p-8 rounded-lg shadow-md">
-          <h1 className="text-2xl font-bold text-primary mb-4">
-            Access Denied
-          </h1>
-          <p className="text-gray-600 mb-6">
-            Please sign in to explore listings.
-          </p>
-          <Button asChild>
+      <div className="flex flex-grow flex-col items-center justify-center p-4">
+        <div className="w-full max-w-[400px] space-y-6">
+          <div className="space-y-2 text-center">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Access Denied
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Please sign in to explore listings.
+            </p>
+          </div>
+          <Button asChild className="w-full">
             <Link href="/signin?callbackUrl=/explore">Sign In</Link>
           </Button>
         </div>
@@ -425,16 +427,8 @@ export default function ExplorePage() {
                       No Listings Found
                     </h3>
                     <p className="text-gray-500">
-                      No listings match the current broad filters (e.g.,
-                      selected feed).
+                      Try adjusting your filters or check back later.
                     </p>
-                    <Button
-                      onClick={handleRefreshAction}
-                      variant="default"
-                      className="mt-4"
-                    >
-                      Refresh
-                    </Button>
                   </div>
                 )}
 

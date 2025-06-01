@@ -1,15 +1,18 @@
-// backend/src/services/feed.service.ts
 import {
   ListingSource,
   Listing as PrismaListing,
   Feed as PrismaFeed,
   ContactMethod,
   ListingIntent,
-  InitialScrapeStatus, // Import new enum
-  ScrapeStatus, // Import existing enum
+  InitialScrapeStatus,
+  ScrapeStatus,
+  Prisma,
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
-import { scrapeAndProcessUrl } from "./scraping.service.js";
+import {
+  scrapeAndProcessUrl,
+  fetchLatestListingIdentifiersFromFeed,
+} from "./scraping.service.js";
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
@@ -42,7 +45,7 @@ export async function createFeed(
       sourceRecord = await prisma.source.create({
         data: {
           type: ListingSource.craigslist,
-          name: `Craigslist - ${name}`,
+          name: `Craigslist - ${name}`, // More specific name
           url: baseUrl,
           city: sourceCity,
         },
@@ -59,20 +62,20 @@ export async function createFeed(
         url: baseUrl,
         userId,
         sourceId: sourceRecord.id,
-        initialScrapeStatus: InitialScrapeStatus.PENDING, // Set initial status
+        initialScrapeStatus: InitialScrapeStatus.PENDING,
         initialScrapeProgress: 0,
         initialScrapeMessage: "Queued for processing...",
         initialScrapeStartedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE, // Default for recurring scrapes
+        scrapeStatus: ScrapeStatus.IDLE,
+        cronEnabled: true,
+        lastScrapedFirstPageSnapshot: [],
       },
     });
     logger.info(
-      `Successfully created Feed record with ID: ${newFeedRecord.id}, Name: "${newFeedRecord.name}", Initial Status: PENDING`
+      `Successfully created Feed record with ID: ${newFeedRecord.id}, Name: "${newFeedRecord.name}", Initial Status: PENDING, Cron Enabled: true`
     );
 
     // Asynchronously start scraping and processing.
-    // No 'await' here, so the API returns quickly.
-    // The scraping service will update the feed status in the DB.
     scrapeAndProcessUrl(
       baseUrl,
       newFeedRecord.id,
@@ -88,8 +91,22 @@ export async function createFeed(
             processedListingsFromScraper.length
           } listings.`
         );
-        // Further actions after background completion can be added here if needed,
-        // but primary status updates are handled within scrapeAndProcessUrl.
+        // After successful initial scrape, update the snapshot
+        if (newFeedRecord) {
+          fetchLatestListingIdentifiersFromFeed(newFeedRecord, 10)
+            .then((snapshot: string[]) => {
+              if (snapshot.length > 0 && newFeedRecord) {
+                updateFeedSnapshot(newFeedRecord.id, snapshot);
+              }
+            })
+            .catch((err: Error) =>
+              logger.error(
+                `[FeedService] Error fetching initial snapshot for ${
+                  newFeedRecord!.id
+                }: ${err.message}`
+              )
+            );
+        }
       })
       .catch(async (error) => {
         logger.error(
@@ -98,7 +115,6 @@ export async function createFeed(
           } failed: ${(error as Error).message}`,
           { stack: (error as Error).stack }
         );
-        // Ensure the feed status is marked as FAILED if not already done by scrapeAndProcessUrl's own error handling
         await prisma.feed.update({
           where: { id: newFeedRecord!.id },
           data: {
@@ -112,8 +128,6 @@ export async function createFeed(
         });
       });
 
-    // Return the initially created feed (with PENDING status) and an empty list of listings for now.
-    // The frontend will poll or use SWR to get updated listings and status.
     return { feed: newFeedRecord, listings: [] };
   } catch (error) {
     logger.error(
@@ -123,7 +137,6 @@ export async function createFeed(
       { stack: (error as Error).stack }
     );
     if (newFeedRecord?.id) {
-      // If feed was created but subsequent steps failed before backgrounding
       await prisma.feed.update({
         where: { id: newFeedRecord.id },
         data: {
@@ -198,7 +211,9 @@ export async function updateFeed(
       return null;
     }
 
-    const updateData: Partial<PrismaFeed> = { updatedAt: new Date() };
+    const updateData: Partial<Prisma.FeedUpdateInput> = {
+      updatedAt: new Date(),
+    };
     if (data.name) updateData.name = data.name;
     if (data.url) updateData.url = data.url;
     if (data.cronEnabled !== undefined)
@@ -263,17 +278,106 @@ export async function deleteFeed(
       return false;
     }
 
+    await prisma.listing.deleteMany({
+      where: { feedId: feedId },
+    });
+    logger.info(`Listings associated with feed ${feedId} deleted.`);
+
     await prisma.feed.delete({
       where: { id: feedId },
     });
-    logger.info(
-      `Feed ${feedId} and its associated listings deleted successfully.`
-    );
+    logger.info(`Feed ${feedId} deleted successfully.`);
     return true;
   } catch (error) {
     logger.error(
       `Error deleting feed ID ${feedId}: ${(error as Error).message}`
     );
     throw error;
+  }
+}
+
+export async function getActiveCronFeeds(): Promise<
+  Prisma.FeedGetPayload<{ include: { user: true; source: true } }>[]
+> {
+  logger.debug("[FeedService] Fetching active cron-enabled feeds.");
+  try {
+    const feeds = await prisma.feed.findMany({
+      where: {
+        cronEnabled: true,
+        // Optionally filter by nextScrapeAt <= now if you manage that field actively
+      },
+      include: {
+        user: true, // To get user's email for notifications
+        source: true, // To get the source URL for scraping
+      },
+    });
+    logger.info(
+      `[FeedService] Found ${feeds.length} active cron-enabled feeds.`
+    );
+    return feeds;
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error fetching active cron feeds: ${
+        (error as Error).message
+      }`
+    );
+    throw error;
+  }
+}
+
+export async function updateFeedSnapshot(
+  feedId: string,
+  snapshot: string[]
+): Promise<void> {
+  logger.info(
+    `[FeedService] Updating snapshot for feed ID: ${feedId}. Snapshot size: ${snapshot.length}`
+  );
+  try {
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        lastScrapedFirstPageSnapshot: snapshot,
+        lastScrapedAt: new Date(), // Also update lastScrapedAt time
+      },
+    });
+    logger.debug(
+      `[FeedService] Snapshot updated successfully for feed ID: ${feedId}.`
+    );
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error updating snapshot for feed ID ${feedId}: ${
+        (error as Error).message
+      }`
+    );
+    // Not re-throwing, as cron job might continue with other feeds
+  }
+}
+
+export async function updateFeedStatus(
+  feedId: string,
+  status: ScrapeStatus,
+  message?: string
+): Promise<void> {
+  logger.info(
+    `[FeedService] Updating status for feed ID: ${feedId} to ${status}. Message: ${
+      message || "N/A"
+    }`
+  );
+  try {
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        scrapeStatus: status,
+        ...(message && { lastScrapeError: message }),
+        ...((status === ScrapeStatus.SUCCESS ||
+          status === ScrapeStatus.IDLE) && { lastScrapeError: null }), // Clear error on success/idle
+      },
+    });
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error updating status for feed ID ${feedId}: ${
+        (error as Error).message
+      }`
+    );
   }
 }

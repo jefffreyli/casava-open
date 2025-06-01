@@ -61,7 +61,7 @@ model User {
   accounts       Account[]
   sessions       Session[]
   feeds          Feed[]
-  listings       Listing[] 
+  listings       Listing[]
   refreshTokens  RefreshToken[]
 
   createdAt      DateTime @default(now())
@@ -93,7 +93,7 @@ model JwtBlacklist {
 model Listing {
   id                  String        @id @default(cuid())
   casavaId            String        @unique
-  sourceId            String        
+  sourceId            String
   title               String
   description         String
   addressStreet       String
@@ -113,8 +113,8 @@ model Listing {
   genderPreference    String?
   postTime            String
   postUrl             String        @unique
-  source              ListingSource 
-  intent              ListingIntent 
+  source              ListingSource
+  intent              ListingIntent
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   userId              String?
@@ -132,21 +132,21 @@ model Listing {
   @@index([intent])
   @@index([createdAt])
   @@index([feedId])
-  @@index([feedId, createdAt]) 
+  @@index([feedId, createdAt])
   @@index([userId])
   @@map("listings")
 }
 
 model Source {
   id          String        @id @default(cuid())
-  type        ListingSource 
+  type        ListingSource
   name        String
-  url         String        @unique 
+  url         String        @unique
   groupId     String?
   maxPosts    Int           @default(20)
   city        String
   lastScrape  DateTime?
-  feeds       Feed[]        
+  feeds       Feed[]
 
   @@map("sources")
 }
@@ -171,23 +171,24 @@ enum ContactMethod {
 }
 
 model Feed {
-  id          String    @id @default(cuid()) 
-  name        String  
-  url         String 
+  id          String    @id @default(cuid())
+  name        String
+  url         String
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-  userId      String 
+  userId      String
   sourceId    String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   source      Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  listings    Listing[] 
+  listings    Listing[]
 
-  cronEnabled           Boolean   @default(false)
-  cronSchedule          String?
-  lastScrapedAt         DateTime?
-  nextScrapeAt          DateTime?
-  scrapeStatus          ScrapeStatus @default(IDLE)
-  lastScrapeError       String?   @db.Text
+  cronEnabled                Boolean   @default(true) // Enabled by default for new feeds
+  cronSchedule               String?   // For future flexibility, current request is hourly
+  lastScrapedAt              DateTime?
+  nextScrapeAt               DateTime? // Could store next planned cron run
+  scrapeStatus               ScrapeStatus @default(IDLE)
+  lastScrapeError            String?   @db.Text
+  lastScrapedFirstPageSnapshot String[]  @default([]) // Stores identifiers of top listings from last check
 
   initialScrapeStatus   InitialScrapeStatus @default(NONE)
   initialScrapeProgress Int?
@@ -196,7 +197,7 @@ model Feed {
   initialScrapeEndedAt  DateTime?
 
   @@index([userId])
-  @@index([cronEnabled, nextScrapeAt])
+  @@index([cronEnabled, nextScrapeAt]) // Index for querying active cron feeds
   @@map("feeds")
 }
 

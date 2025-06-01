@@ -7,6 +7,12 @@ CREATE TYPE "ListingIntent" AS ENUM ('OFFERING', 'LOOKING');
 -- CreateEnum
 CREATE TYPE "ContactMethod" AS ENUM ('PHONE', 'EMAIL', 'TEXT', 'WHATSAPP', 'MESSENGER', 'OTHER');
 
+-- CreateEnum
+CREATE TYPE "ScrapeStatus" AS ENUM ('IDLE', 'RUNNING', 'SUCCESS', 'FAILED', 'DISABLED');
+
+-- CreateEnum
+CREATE TYPE "InitialScrapeStatus" AS ENUM ('NONE', 'PENDING', 'FETCHING_LISTINGS', 'PROCESSING_LISTINGS', 'SAVING_LISTINGS', 'COMPLETED', 'FAILED');
+
 -- CreateTable
 CREATE TABLE "accounts" (
     "id" TEXT NOT NULL,
@@ -76,20 +82,6 @@ CREATE TABLE "jwt_blacklist" (
 );
 
 -- CreateTable
-CREATE TABLE "rss_feeds" (
-    "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "feedId" TEXT NOT NULL,
-    "craigslistUrl" TEXT NOT NULL,
-    "sourceType" TEXT NOT NULL DEFAULT 'craigslist',
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-    "userId" TEXT NOT NULL,
-
-    CONSTRAINT "rss_feeds_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "listings" (
     "id" TEXT NOT NULL,
     "casavaId" TEXT NOT NULL,
@@ -137,6 +129,31 @@ CREATE TABLE "sources" (
     CONSTRAINT "sources_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "feeds" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "url" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "userId" TEXT NOT NULL,
+    "sourceId" TEXT NOT NULL,
+    "cronEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "cronSchedule" TEXT,
+    "lastScrapedAt" TIMESTAMP(3),
+    "nextScrapeAt" TIMESTAMP(3),
+    "scrapeStatus" "ScrapeStatus" NOT NULL DEFAULT 'IDLE',
+    "lastScrapeError" TEXT,
+    "lastScrapedFirstPageSnapshot" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "initialScrapeStatus" "InitialScrapeStatus" NOT NULL DEFAULT 'NONE',
+    "initialScrapeProgress" INTEGER,
+    "initialScrapeMessage" TEXT,
+    "initialScrapeStartedAt" TIMESTAMP(3),
+    "initialScrapeEndedAt" TIMESTAMP(3),
+
+    CONSTRAINT "feeds_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "accounts_provider_providerAccountId_key" ON "accounts"("provider", "providerAccountId");
 
@@ -159,22 +176,55 @@ CREATE UNIQUE INDEX "refresh_tokens_token_key" ON "refresh_tokens"("token");
 CREATE INDEX "refresh_tokens_userId_idx" ON "refresh_tokens"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "rss_feeds_feedId_key" ON "rss_feeds"("feedId");
-
--- CreateIndex
-CREATE INDEX "rss_feeds_userId_idx" ON "rss_feeds"("userId");
-
--- CreateIndex
 CREATE UNIQUE INDEX "listings_casavaId_key" ON "listings"("casavaId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "listings_postUrl_key" ON "listings"("postUrl");
 
 -- CreateIndex
+CREATE INDEX "listings_price_idx" ON "listings"("price");
+
+-- CreateIndex
+CREATE INDEX "listings_availableFrom_idx" ON "listings"("availableFrom");
+
+-- CreateIndex
+CREATE INDEX "listings_availableTo_idx" ON "listings"("availableTo");
+
+-- CreateIndex
+CREATE INDEX "listings_rooms_idx" ON "listings"("rooms");
+
+-- CreateIndex
+CREATE INDEX "listings_bathrooms_idx" ON "listings"("bathrooms");
+
+-- CreateIndex
+CREATE INDEX "listings_addressCity_idx" ON "listings"("addressCity");
+
+-- CreateIndex
+CREATE INDEX "listings_source_idx" ON "listings"("source");
+
+-- CreateIndex
+CREATE INDEX "listings_intent_idx" ON "listings"("intent");
+
+-- CreateIndex
+CREATE INDEX "listings_createdAt_idx" ON "listings"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "listings_feedId_idx" ON "listings"("feedId");
+
+-- CreateIndex
+CREATE INDEX "listings_feedId_createdAt_idx" ON "listings"("feedId", "createdAt");
+
+-- CreateIndex
 CREATE INDEX "listings_userId_idx" ON "listings"("userId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "sources_url_key" ON "sources"("url");
+
+-- CreateIndex
+CREATE INDEX "feeds_userId_idx" ON "feeds"("userId");
+
+-- CreateIndex
+CREATE INDEX "feeds_cronEnabled_nextScrapeAt_idx" ON "feeds"("cronEnabled", "nextScrapeAt");
 
 -- AddForeignKey
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -186,7 +236,13 @@ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_userId_fkey" FOREIGN KEY ("userI
 ALTER TABLE "refresh_tokens" ADD CONSTRAINT "refresh_tokens_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "rss_feeds" ADD CONSTRAINT "rss_feeds_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "listings" ADD CONSTRAINT "listings_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "listings" ADD CONSTRAINT "listings_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "listings" ADD CONSTRAINT "listings_feedId_fkey" FOREIGN KEY ("feedId") REFERENCES "feeds"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "feeds" ADD CONSTRAINT "feeds_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "feeds" ADD CONSTRAINT "feeds_sourceId_fkey" FOREIGN KEY ("sourceId") REFERENCES "sources"("id") ON DELETE CASCADE ON UPDATE CASCADE;

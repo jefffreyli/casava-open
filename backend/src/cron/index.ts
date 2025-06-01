@@ -1,181 +1,424 @@
-// import { CronJob } from "cron";
-// import { prisma } from "../utils/prisma";
-// import {
-//   ListingSource,
-//   ListingIntent,
-//   StandardizedListing,
-// } from "../types/listing.types";
-// import { fetchService } from "../services/scrape.service";
-// import { processListingsBatchWithOpenAI } from "../services/processing.service";
-// import logger from "../utils/logger";
+import { CronJob } from "cron";
+import { prisma } from "../utils/prisma.js";
+import {
+  ListingSource,
+  ListingIntent,
+  ContactMethod,
+} from "../types/listing.types.js";
+import {
+  fetchLatestListingIdentifiersFromFeed,
+  scrapeDetailPageWithNewSession,
+} from "../services/scraping.service.js";
+import { batchProcessListings } from "../services/processing.service.js";
+import { emailService } from "../services/email.service.js";
+import * as feedService from "../services/feed.service.js";
+import logger from "../utils/logger.js";
+import {
+  ScrapeStatus,
+  Feed as PrismaFeed,
+  Listing as PrismaListing,
+  Prisma,
+} from "@prisma/client";
+import crypto from "crypto";
+import { simplePLimit } from "../utils/simplePLimit.js";
 
-// const CRON_JOB_INTERVAL = "*/5 * * * *"; // runs every five minutes
-// const BATCH_SIZE = 3; // Number of listings to process at a time
-// const MAX_LISTINGS_TO_SCRAPE = 3; // Maximum number of listings to scrape per cron job
-// const MAX_RETRIES = 3; // Maximum number of retries for failed operations
-// const RETRY_DELAY = 1000; // Delay between retries in milliseconds
-// const CITIES = ["seattle"]; // Add more cities as needed
+const HOURLY_CRON_SCHEDULE = "0 * * * *"; // Run at the start of every hour
+const MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN = 10; // Limit how many new listings to fully process
+const CONCURRENT_FEED_CHECKS = 2; // How many feeds to check in parallel
+const CONCURRENT_DETAIL_FETCHES_CRON = 3; // Concurrency for fetching details of new listings
+const CONCURRENT_LLM_CALLS_CRON = 3; // Concurrency for LLM processing of new listings
 
-// // Helper function to delay execution
-// const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const CRON_JOB_LOCK_KEY = "hourly_feed_check_cron";
+let isCronJobRunning = false;
 
-// // Helper function to retry failed operations
-// async function retryOperation<T>(
-//   operation: () => Promise<T>,
-//   maxRetries: number = MAX_RETRIES
-// ): Promise<T> {
-//   let lastError: Error | null = null;
+async function acquireLock(): Promise<boolean> {
+  if (isCronJobRunning) {
+    logger.info(
+      `[CronJob] Previous job for ${CRON_JOB_LOCK_KEY} is still running. Skipping new run.`
+    );
+    return false;
+  }
+  isCronJobRunning = true;
+  logger.info(`[CronJob] Acquired lock for ${CRON_JOB_LOCK_KEY}.`);
+  return true;
+}
 
-//   for (let i = 0; i < maxRetries; i++) {
-//     try {
-//       return await operation();
-//     } catch (error) {
-//       lastError = error as Error;
-//       logger.warn(
-//         `Operation failed (attempt ${i + 1}/${maxRetries}): ${error}`
-//       );
-//       if (i < maxRetries - 1) {
-//         await delay(RETRY_DELAY * Math.pow(2, i)); // Exponential backoff
-//       }
-//     }
-//   }
+function releaseLock(): void {
+  isCronJobRunning = false;
+  logger.info(`[CronJob] Released lock for ${CRON_JOB_LOCK_KEY}.`);
+}
 
-//   throw lastError;
-// }
+const hourlyFeedCheckJob = new CronJob(
+  HOURLY_CRON_SCHEDULE,
+  async () => {
+    logger.info("[CronJob] Starting hourly feed check for new listings.");
 
-// // Run every 5 minutes
-// const job = new CronJob(
-//   CRON_JOB_INTERVAL,
-//   async () => {
-//     const startTime = Date.now();
-//     logger.info("Starting cron job for listing updates");
+    if (!(await acquireLock())) {
+      return;
+    }
 
-//     try {
-//       const allListings = [];
+    const startTime = Date.now();
+    let totalFeedsChecked = 0;
+    let totalNewPotentialListingsIdentified = 0;
+    let totalNewListingsSaved = 0;
 
-//       // Step 1: Scrape listings for each city in parallel
-//       for (const city of CITIES) {
-//         logger.info(`Starting parallel scraping for ${city}`);
+    try {
+      const activeFeeds = await feedService.getActiveCronFeeds();
+      logger.info(
+        `[CronJob] Found ${activeFeeds.length} active feeds to check.`
+      );
 
-//         // Scrape Craigslist and Facebook in parallel
-//         // const [craigslistListings, facebookListings] = await Promise.all([
-//         const [facebookListings] = await Promise.all([
-//           // retryOperation(() =>
-//           //   fetchService.scrapeCraigslist({
-//           //     location: city,
-//           //     maxListings: MAX_LISTINGS_TO_SCRAPE,
-//           //   })
-//           // ),
-//           retryOperation(() =>
-//             fetchService.scrapeFacebook({
-//               groupId: "577160885692636", // Seattle Housing group
-//               maxPosts: MAX_LISTINGS_TO_SCRAPE,
-//             })
-//           ),
-//         ]);
+      if (activeFeeds.length === 0) {
+        logger.info(
+          "[CronJob] No active feeds scheduled for cron. Exiting job."
+        );
+        releaseLock();
+        return;
+      }
 
-//         logger.info(
-//           `Successfully scraped ${facebookListings.length} Facebook listings for ${city}`
-//         );
+      const limitFeedProcessing = simplePLimit(CONCURRENT_FEED_CHECKS);
 
-//         allListings.push(...facebookListings);
+      const feedProcessingPromises = activeFeeds.map((feed) =>
+        limitFeedProcessing(async () => {
+          logger.info(`[CronJob] Checking feed: ${feed.name} (ID: ${feed.id})`);
+          let newItemsProcessedForThisFeed = 0;
+          try {
+            await feedService.updateFeedStatus(
+              feed.id,
+              ScrapeStatus.RUNNING,
+              "Cron check started"
+            );
 
-//         // logger.info(
-//         //   `Successfully scraped ${craigslistListings.length} Craigslist listings and ${facebookListings.length} Facebook listings for ${city}`
-//         // );
+            const latestIdentifiers =
+              await fetchLatestListingIdentifiersFromFeed(feed);
 
-//         // allListings.push(...craigslistListings, ...facebookListings);
-//       }
+            if (latestIdentifiers.length === 0) {
+              logger.info(
+                `[CronJob] No identifiers found on the first page for feed ${feed.id}. Skipping further processing for this feed.`
+              );
+              await feedService.updateFeedStatus(
+                feed.id,
+                ScrapeStatus.IDLE,
+                "No listings on first page during cron check."
+              );
+              // Update lastScrapedAt even if no listings found on the page
+              await prisma.feed.update({
+                where: { id: feed.id },
+                data: { lastScrapedAt: new Date() },
+              });
+              return;
+            }
 
-//       logger.info(`Total listings scraped: ${allListings.length}`);
+            const oldSnapshot = feed.lastScrapedFirstPageSnapshot || [];
+            const newListingUrlsToFetch: string[] = [];
 
-//       // Step 2: Process listings in parallel batches
-//       logger.info(
-//         `Processing ${allListings.length} listings in batches of ${BATCH_SIZE}`
-//       );
-//       const standardizedListings = await processListingsBatchWithOpenAI(
-//         allListings,
-//         BATCH_SIZE
-//       );
-//       logger.info(
-//         `Successfully standardized ${standardizedListings.length} listings`
-//       );
+            for (const identifier of latestIdentifiers) {
+              if (!oldSnapshot.includes(identifier)) {
+                newListingUrlsToFetch.push(identifier);
+              }
+            }
+            totalNewPotentialListingsIdentified += newListingUrlsToFetch.length;
 
-//       // Step 3: Database operations
-//       logger.info("Starting database operations");
+            if (newListingUrlsToFetch.length > 0) {
+              logger.info(
+                `[CronJob] Feed ${feed.id} (${feed.name}) has ${newListingUrlsToFetch.length} new potential listings.`
+              );
 
-//       // Use a transaction to ensure atomicity
-//       await prisma.$transaction(async (tx) => {
-//         // Delete all existing listings
-//         logger.info("Deleting existing listings");
-//         const deletedCount = await tx.listing.deleteMany({});
-//         logger.info(`Deleted ${deletedCount.count} existing listings`);
+              const limitedUrlsToProcess = newListingUrlsToFetch.slice(
+                0,
+                MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN
+              );
+              logger.info(
+                `[CronJob] Will attempt to fetch details for up to ${limitedUrlsToProcess.length} new listings for feed ${feed.id}.`
+              );
 
-//         // Insert new listings in batches
-//         logger.info(`Inserting ${standardizedListings.length} new listings`);
-//         for (let i = 0; i < standardizedListings.length; i += BATCH_SIZE) {
-//           const batch = standardizedListings.slice(i, i + BATCH_SIZE);
-//           logger.info(
-//             `Processing batch ${i / BATCH_SIZE + 1} of ${Math.ceil(
-//               standardizedListings.length / BATCH_SIZE
-//             )}`
-//           );
-//           await Promise.all(
-//             batch.map((listing) =>
-//               tx.listing.create({
-//                 data: {
-//                   title: listing.title,
-//                   description: listing.description,
-//                   address_street: listing.address.street,
-//                   address_city: listing.address.city,
-//                   address_state: listing.address.state,
-//                   address_postalCode: listing.address.postalCode,
-//                   address_country: listing.address.country,
-//                   price: Number(listing.price),
-//                   availableFrom: listing.availableFrom,
-//                   availableTo: listing.availableTo,
-//                   rooms: listing.rooms,
-//                   bathrooms: listing.bathrooms,
-//                   amenities: listing.amenities,
-//                   contactMethod: listing.contactMethod,
-//                   images: listing.images,
-//                   parking: listing.parking,
-//                   gender_preference: listing.gender_preference,
-//                   post_time: listing.post_time,
-//                   post_url: listing.post_url,
-//                   source: listing.post_url.includes("craigslist")
-//                     ? ListingSource.CRAIGSLIST
-//                     : ListingSource.FACEBOOK,
-//                   intent: ListingIntent.OFFERING,
-//                   casava_id: listing.casava_id,
-//                   source_id: listing.source_id,
-//                   created_at: new Date(),
-//                   updated_at: new Date(),
-//                 },
-//               })
-//             )
-//           );
-//           logger.info(`Successfully inserted batch ${i / BATCH_SIZE + 1}`);
-//         }
-//       });
+              // 1. Fetch details for new URLs
+              const limitDetailFetching = simplePLimit(
+                CONCURRENT_DETAIL_FETCHES_CRON
+              );
+              const detailScrapingResults = await Promise.allSettled(
+                limitedUrlsToProcess.map((url) =>
+                  limitDetailFetching(() =>
+                    scrapeDetailPageWithNewSession(
+                      {
+                        post_url: url,
+                        title: "Title to be extracted by detail scrape",
+                      }, // Title is less critical here as LLM will generate one
+                      feed.id
+                    )
+                  )
+                )
+              );
 
-//       const endTime = Date.now();
-//       const duration = (endTime - startTime) / 1000;
-//       logger.info(
-//         `Cron job completed successfully in ${duration} seconds. Processed ${standardizedListings.length} listings.`
-//       );
-//     } catch (error) {
-//       logger.error("Cron job failed:", error);
-//       // You might want to add error reporting/alerting here
-//     }
-//   },
-//   null, // onComplete
-//   true, // start
-//   "America/New_York", // timezone
-//   null, // context
-//   true // runOnInit - This makes it run immediately when started);
-// );
+              const successfullyScrapedRawItems: any[] = [];
+              detailScrapingResults.forEach((result, index) => {
+                const url = limitedUrlsToProcess[index];
+                if (
+                  result.status === "fulfilled" &&
+                  result.value.scrapedSuccessfully
+                ) {
+                  const detailData = result.value;
+                  successfullyScrapedRawItems.push({
+                    id: url, // Use URL as unique identifier for this raw item stage
+                    post_url: url,
+                    title:
+                      detailData.jsonDataFromDetail?.name ||
+                      detailData.jsonDataFromDetail?.headline ||
+                      "Title from Detail Scrape",
+                    description:
+                      detailData.rawHtmlDescription ||
+                      detailData.rawTextDescription ||
+                      "",
+                    priceStr: detailData.jsonDataFromDetail?.offers?.price
+                      ? String(detailData.jsonDataFromDetail.offers.price)
+                      : "",
+                    locationText:
+                      detailData.jsonDataFromDetail?.jobLocation?.address
+                        ?.addressLocality ||
+                      detailData.jsonDataFromDetail?.address?.addressLocality ||
+                      "",
+                    images: detailData.detailPageImages || [],
+                    post_time_iso_scraped: detailData.extractedPostTime,
+                    post_time_text_scraped: detailData.extractedPostTimeText,
+                    updated_time_text_scraped:
+                      detailData.extractedUpdatedTimeText,
+                    available_date_hint_scraped:
+                      detailData.extractedAvailableDateText,
+                    jsonDataFromDetail: detailData.jsonDataFromDetail,
+                    scrapedSuccessfully: true,
+                    feedIdForProcessing: feed.id,
+                    userIdForProcessing: feed.userId,
+                    sourceCityNameForProcessing: feed.source.city,
+                  });
+                } else if (result.status === "rejected") {
+                  logger.error(
+                    `[CronJob] Failed to scrape detail page ${url} for feed ${feed.id}: ${result.reason}`
+                  );
+                } else {
+                  logger.warn(
+                    `[CronJob] Detail page scrape for ${url} (feed ${feed.id}) did not succeed as expected. Status: ${result.status}`
+                  );
+                }
+              });
 
-// // Start the cron job
-// job.start();
-// logger.info("Cron job started.");
+              if (successfullyScrapedRawItems.length > 0) {
+                logger.info(
+                  `[CronJob] Successfully scraped details for ${successfullyScrapedRawItems.length} new listings for feed ${feed.id}. Proceeding to LLM processing.`
+                );
+
+                const processedNewListingsLLM = await batchProcessListings(
+                  successfullyScrapedRawItems,
+                  CONCURRENT_LLM_CALLS_CRON,
+                  feed.userId,
+                  feed.id,
+                  feed.source.city
+                );
+
+                if (processedNewListingsLLM.length > 0) {
+                  const listingsToSaveToDb: Prisma.ListingCreateManyInput[] =
+                    [];
+                  for (const standardizedListing of processedNewListingsLLM) {
+                    if (!standardizedListing || !standardizedListing.postUrl) {
+                      logger.warn(
+                        `[CronJob] Skipping invalid listing from LLM (feed ${
+                          feed.id
+                        }): ${JSON.stringify(standardizedListing)}`
+                      );
+                      continue;
+                    }
+                    const pid =
+                      standardizedListing.postUrl
+                        .split("/")
+                        .pop()
+                        ?.replace(".html", "") ||
+                      crypto
+                        .createHash("md5")
+                        .update(standardizedListing.postUrl)
+                        .digest("hex");
+                    const casava_id =
+                      standardizedListing.casavaId ||
+                      `cl-${feed.source.city}-${pid}`;
+
+                    let finalPostTime = standardizedListing.postTime;
+                    if (
+                      !finalPostTime ||
+                      isNaN(new Date(finalPostTime).getTime())
+                    )
+                      finalPostTime = new Date().toISOString();
+
+                    let finalAvailableFrom = standardizedListing.availableFrom;
+                    if (
+                      !finalAvailableFrom ||
+                      isNaN(new Date(finalAvailableFrom).getTime())
+                    )
+                      finalAvailableFrom = new Date();
+                    else if (typeof finalAvailableFrom === "string")
+                      finalAvailableFrom = new Date(finalAvailableFrom);
+
+                    let finalAvailableTo = standardizedListing.availableTo;
+                    if (
+                      !finalAvailableTo ||
+                      isNaN(new Date(finalAvailableTo).getTime())
+                    )
+                      finalAvailableTo = new Date(
+                        Date.now() + 30 * 24 * 60 * 60 * 1000
+                      );
+                    else if (typeof finalAvailableTo === "string")
+                      finalAvailableTo = new Date(finalAvailableTo);
+
+                    listingsToSaveToDb.push({
+                      casavaId: casava_id,
+                      sourceId: standardizedListing.sourceId || pid,
+                      title: standardizedListing.title || "Untitled Listing",
+                      description:
+                        standardizedListing.description ||
+                        "No description provided.",
+                      price:
+                        typeof standardizedListing.price === "number"
+                          ? standardizedListing.price
+                          : 0,
+                      availableFrom: finalAvailableFrom,
+                      availableTo: finalAvailableTo,
+                      rooms:
+                        typeof standardizedListing.rooms === "number"
+                          ? standardizedListing.rooms
+                          : 1,
+                      bathrooms:
+                        typeof standardizedListing.bathrooms === "number"
+                          ? standardizedListing.bathrooms
+                          : 1, // Prisma schema uses Float
+                      amenities: standardizedListing.amenities || [],
+                      contactMethod:
+                        (standardizedListing.contactMethod as ContactMethod) ||
+                        ContactMethod.OTHER,
+                      addressStreet:
+                        standardizedListing.address?.street || "Not specified",
+                      addressCity:
+                        standardizedListing.address?.city || feed.source.city,
+                      addressState: standardizedListing.address?.state || "N/A",
+                      addressPostalCode:
+                        typeof standardizedListing.address?.postalCode ===
+                        "number"
+                          ? standardizedListing.address.postalCode
+                          : parseInt(
+                              String(standardizedListing.address?.postalCode) ||
+                                "0",
+                              10
+                            ) || 0,
+                      addressCountry:
+                        standardizedListing.address?.country || "USA",
+                      images: standardizedListing.images || [],
+                      parking: standardizedListing.parking || false,
+                      genderPreference:
+                        standardizedListing.genderPreference || "N/A",
+                      postTime: finalPostTime,
+                      postUrl: standardizedListing.postUrl,
+                      source:
+                        (feed.source.type as ListingSource) ||
+                        ListingSource.CRAIGSLIST, // Get source from feed's source
+                      intent:
+                        (standardizedListing.intent as ListingIntent) ||
+                        ListingIntent.OFFERING,
+                      feedId: feed.id,
+                      userId: feed.userId,
+                    });
+                  }
+
+                  if (listingsToSaveToDb.length > 0) {
+                    const creationResult = await prisma.listing.createMany({
+                      data: listingsToSaveToDb,
+                      skipDuplicates: true,
+                    });
+                    newItemsProcessedForThisFeed = creationResult.count;
+                    totalNewListingsSaved += newItemsProcessedForThisFeed;
+                    logger.info(
+                      `[CronJob] Saved ${newItemsProcessedForThisFeed} new listings to DB for feed ${feed.id}.`
+                    );
+
+                    if (feed.user?.email && newItemsProcessedForThisFeed > 0) {
+                      await emailService.sendNewListingsNotification(
+                        feed.user.email,
+                        feed.name,
+                        newItemsProcessedForThisFeed,
+                        feed.id
+                      );
+                    }
+                  }
+                } else {
+                  logger.info(
+                    `[CronJob] LLM processing yielded no valid listings for feed ${feed.id} from new items.`
+                  );
+                }
+              } else {
+                logger.info(
+                  `[CronJob] No new listings could be successfully detail-scraped for feed ${feed.id}.`
+                );
+              }
+              // Update snapshot regardless of processing success to reflect latest check
+              await feedService.updateFeedSnapshot(feed.id, latestIdentifiers);
+              await feedService.updateFeedStatus(
+                feed.id,
+                ScrapeStatus.IDLE,
+                `Cron check completed. ${newItemsProcessedForThisFeed} new listings processed and saved.`
+              );
+            } else {
+              // No new URLs to fetch
+              logger.info(
+                `[CronJob] No new listings detected for feed ${feed.id} (${feed.name}) based on snapshot.`
+              );
+              await feedService.updateFeedStatus(
+                feed.id,
+                ScrapeStatus.IDLE,
+                "Cron check completed. No new listings found."
+              );
+              await prisma.feed.update({
+                where: { id: feed.id },
+                data: { lastScrapedAt: new Date() },
+              });
+            }
+            totalFeedsChecked++;
+          } catch (error) {
+            logger.error(
+              `[CronJob] Error processing feed ${feed.id} (${feed.name}): ${
+                (error as Error).message
+              }`,
+              { stack: (error as Error).stack }
+            );
+            await feedService.updateFeedStatus(
+              feed.id,
+              ScrapeStatus.FAILED,
+              `Cron check failed: ${(error as Error).message.substring(0, 100)}`
+            );
+          }
+        })
+      );
+
+      await Promise.all(feedProcessingPromises);
+
+      const endTime = Date.now();
+      const duration = (endTime - startTime) / 1000;
+      logger.info(
+        `[CronJob] Hourly feed check completed in ${duration} seconds. ${totalFeedsChecked} feeds checked. ${totalNewPotentialListingsIdentified} potential new listings identified. ${totalNewListingsSaved} new listings saved.`
+      );
+    } catch (error) {
+      logger.error(
+        "[CronJob] Unhandled error during hourly feed check execution:",
+        {
+          message: (error as Error).message,
+          stack: (error as Error).stack,
+        }
+      );
+    } finally {
+      releaseLock();
+    }
+  },
+  null, // onComplete
+  true, // start
+  "America/New_York" // timeZone
+);
+
+hourlyFeedCheckJob.start();
+
+logger.info("[CronJob] Hourly feed check job initialized and scheduled.");
+
+export { hourlyFeedCheckJob };
