@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import Image from "next/image";
 import Link from "next/link";
 import logger from "@/utils/logger";
@@ -33,15 +33,11 @@ export default function SignInPage() {
         );
       }
 
-      // Using redirect: true simplifies the client-side logic, NextAuth handles the flow.
-      // The backend communication happens within NextAuth's server-side callbacks.
       const result = (await signIn(provider, {
         callbackUrl: callbackUrl,
         redirect: false,
       })) as SignInResponse;
 
-      // If signIn is called with redirect: false, you need to handle the result here.
-      // If signIn is called with redirect: true (or default), this part might not be reached if successful.
       if (result?.error) {
         logger.error(
           `[SignInPage] NextAuth signIn returned an error for provider ${provider}:`,
@@ -50,22 +46,16 @@ export default function SignInPage() {
         toast.error(result.error || "Sign-in failed. Please try again.");
         setIsLoading(false);
       } else if (result?.ok && result.url) {
-        // This block is relevant if redirect: false
         logger.info(
           `[SignInPage] Sign-in with ${provider} successful (redirect:false), navigating to ${result.url}`
         );
         router.push(result.url);
       } else if (!result?.ok && !result?.error) {
-        // This case implies redirect: true might have happened or flow is ongoing.
-        // If signIn doesn't throw and doesn't error, but isn't "ok", it could be mid-redirect.
-        // Usually, you wouldn't need this if redirect: true.
         logger.info(
           `[SignInPage] signIn call for ${provider} completed without explicit error or ok (likely redirecting). Result:`,
           result
         );
       }
-      // For OAuth, often signIn itself handles the redirect, so setIsLoading(false) might only be hit on error if redirect:true
-      // If redirect:false, then setIsLoading(false) is appropriate after handling result.
     } catch (error: any) {
       logger.error(`[SignInPage] Exception during sign-in with ${provider}:`, {
         message: error.message,
@@ -77,59 +67,56 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-red-50 to-pink-50 p-4">
-      <Toaster richColors />
-      <Card className="w-full max-w-md p-6 sm:p-8 shadow-xl border-orange-200/50 bg-white/80 backdrop-blur-md">
-        <CardContent className="space-y-6">
-          <div className="flex justify-center mb-2">
-            <div className="p-3 rounded-full bg-primary/10">
-              <LogIn className="w-7 h-7 text-primary" />
+    <div className="flex flex-grow flex-col items-center justify-center p-4">
+      <Card className="w-full max-w-md border-2 border-gray-200">
+        <CardContent className="p-8 space-y-6">
+          <div className="flex flex-col items-center space-y-4">
+            <div className="p-3 border-2 border-gray-200 rounded-md">
+              <LogIn className="w-6 h-6 text-primary" />
+            </div>
+            <div className="space-y-2 text-center">
+              <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
+              <p className="text-gray-600 text-sm">
+                Sign in with Google to continue
+              </p>
             </div>
           </div>
-          <div className="space-y-1 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
-              Welcome Back!
-            </h1>
-            <p className="text-gray-500 text-sm sm:text-base">
-              Sign in with Google to access your Casava account.
-            </p>
-          </div>
-          <div className="space-y-3">
-            <Button
-              variant="outline"
-              className="w-full h-11 text-sm sm:text-base bg-white hover:bg-gray-50 border-gray-300 hover:border-gray-400 transition-all"
-              onClick={() => handleSignIn("google")}
-              disabled={isLoading}
-              aria-busy={isLoading}
-            >
-              {isLoading ? (
-                <span className="animate-pulse">Signing in...</span>
-              ) : (
-                <>
-                  <Image
-                    src="/google-logo.svg"
-                    alt="Google"
-                    width={20}
-                    height={20}
-                    className="mr-2.5"
-                  />
-                  Sign in with Google
-                </>
-              )}
-            </Button>
-          </div>
-          <p className="text-center text-xs text-gray-400 pt-2">
-            By signing in, you agree to Casava&apos;s
-            <br />
-            <Link href="/terms" className="underline hover:text-primary">
-              Terms of Service
+
+          <Button
+            variant="outline"
+            className="w-full h-11 text-sm bg-white border-2 border-gray-200 hover:border-gray-300"
+            onClick={() => handleSignIn("google")}
+            disabled={isLoading}
+            aria-busy={isLoading}
+          >
+            {isLoading ? (
+              <div className="flex items-center justify-center space-x-2">
+                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <span>Signing in...</span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center space-x-2">
+                <Image
+                  src="/logos/google.png"
+                  alt="Google"
+                  width={20}
+                  height={20}
+                />
+                <span>Continue with Google</span>
+              </div>
+            )}
+          </Button>
+
+          <div className="text-center text-xs text-gray-500">
+            By signing in, you agree to our{" "}
+            <Link href="/terms" className="text-primary hover:underline">
+              Terms
             </Link>{" "}
-            &{" "}
-            <Link href="/privacy" className="underline hover:text-primary">
+            and{" "}
+            <Link href="/privacy" className="text-primary hover:underline">
               Privacy Policy
             </Link>
-            .
-          </p>
+          </div>
         </CardContent>
       </Card>
     </div>

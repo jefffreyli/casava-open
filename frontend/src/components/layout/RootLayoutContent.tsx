@@ -12,7 +12,7 @@ export function RootLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <>
       {!hideHeader && <Header />}
-      <main className="flex-grow">{children}</main>
+      <main className="flex flex-col flex-grow">{children}</main>
       {!hideFooter && <Footer />}
     </>
   );

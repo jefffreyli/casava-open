@@ -32,6 +32,7 @@ export default function RootLayout({
     <html lang="en" className={ibmPlexSans.className} suppressHydrationWarning>
       <body
         className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
+        suppressHydrationWarning
       >
         <NextAuthSessionProvider>
           <BackendSessionProvider>
