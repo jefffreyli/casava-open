@@ -46,11 +46,11 @@ export function FilterBar({
     <div className="bg-white p-4 rounded-lg shadow border border-gray-200 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-5 w-5 text-gray-700" />
-          {/* <h2 className="text-lg font-semibold text-gray-900">More Filters</h2> */}
+          {/* <SlidersHorizontal className="h-5 w-5 text-gray-700" /> */}
+          <h2 className="text-lg font-semibold text-gray-900">More Filters</h2>
           {activeFilterCount > 0 && (
             <Badge variant="secondary" className="ml-1 px-2 py-0.5 text-xs">
-              {activeFilterCount} active
+              {activeFilterCount}
             </Badge>
           )}
         </div>
