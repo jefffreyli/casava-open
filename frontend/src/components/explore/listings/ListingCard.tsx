@@ -1,5 +1,5 @@
 // src/components/listings/ListingCard.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
@@ -7,6 +7,7 @@ import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
+import { useLikedListings } from "@/hooks/useLikedListings";
 
 // Add JetBrains Mono font import
 import "@fontsource/jetbrains-mono";
@@ -38,7 +39,16 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { toggleLike, checkLikeStatus } = useLikedListings();
   const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    const checkInitialLikeStatus = async () => {
+      const isLiked = await checkLikeStatus(listing.id);
+      setIsFavorite(isLiked);
+    };
+    checkInitialLikeStatus();
+  }, [listing.id, checkLikeStatus]);
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -81,9 +91,10 @@ export function ListingCard({ listing }: ListingCardProps) {
     <FacebookLogo size={14} weight="fill" />
   );
 
-  const handleFavoriteClick = (e: React.MouseEvent) => {
+  const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent opening modal when clicking heart
-    setIsFavorite(!isFavorite);
+    const newLikeStatus = await toggleLike(listing.id);
+    setIsFavorite(newLikeStatus);
   };
 
   // Convert price to number if it's a string

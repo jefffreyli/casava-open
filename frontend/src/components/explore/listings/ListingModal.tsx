@@ -16,6 +16,7 @@ import {
 import { formatDate, formatCurrency } from "@/lib/utils"; // Assuming formatCurrency exists
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
+import { useLikedListings } from "@/hooks/useLikedListings";
 
 interface ListingModalProps {
   listing: Listing;
@@ -33,6 +34,7 @@ export function ListingModal({
   onFavoriteToggle,
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const { toggleLike } = useLikedListings();
 
   const imageUrls = React.useMemo(() => {
     const isImageFile = (url: string) => {
@@ -53,9 +55,10 @@ export function ListingModal({
 
   const isValidPostUrl = listing.postUrl && listing.postUrl.startsWith("http");
 
-  const handleFavoriteClick = (e: React.MouseEvent) => {
+  const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    onFavoriteToggle(!isFavorite);
+    const newLikeStatus = await toggleLike(listing.id);
+    onFavoriteToggle(newLikeStatus);
   };
 
   const formatDisplayAddress = (address: Listing["address"]): string => {

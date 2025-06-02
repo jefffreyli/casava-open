@@ -51,7 +51,7 @@ const LandingPage = () => {
       setIsSubmitting(true);
       setError("");
 
-      const response = await fetch("/api/waitlist", {
+      const response = await fetch(`${process.env.EXPRESS_LOCAL_API_URL}/waitlist`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

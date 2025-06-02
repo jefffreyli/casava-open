@@ -50,6 +50,6 @@ export const authOptions: NextAuthConfig = {
   },
 };
 
-const handler = NextAuth(authOptions);
+export const { auth, signIn, signOut } = NextAuth(authOptions);
 
-export { handler as GET, handler as POST };
+export { authOptions as GET, authOptions as POST };

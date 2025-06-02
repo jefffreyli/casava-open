@@ -22,6 +22,7 @@
   "dependencies": {
     "@google/genai": "^1.0.1",
     "@prisma/client": "^6.6.0",
+    "@toolsycc/json-repair": "^0.1.22",
     "@types/cookie-parser": "^1.4.8",
     "@types/debug": "^4.1.12",
     "@types/node": "^22.14.0",

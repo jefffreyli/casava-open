@@ -11,7 +11,7 @@ import logger from "@/utils/logger";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api";
 const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 const PAGE_SIZE = 12;

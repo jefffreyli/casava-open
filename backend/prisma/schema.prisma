@@ -63,6 +63,7 @@ model User {
   feeds          Feed[]
   listings       Listing[]
   refreshTokens  RefreshToken[]
+  likedListings  Listing[]       @relation("UserLikedListings")
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -121,6 +122,7 @@ model Listing {
   user                User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   feedId              String
   feed                Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  likedByUsers        User[]        @relation("UserLikedListings")
 
   @@index([price])
   @@index([availableFrom])
