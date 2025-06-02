@@ -10,7 +10,7 @@ export async function GET() {
     }
 
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/listings/liked`,
+      `http://localhost:3001/api/listings/liked`,
       {
         headers: {
           Authorization: `Bearer ${session.accessToken}`,

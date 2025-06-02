@@ -99,7 +99,7 @@ export function LikedListingsGrid({
               <SelectItem value="price-high">Price High-Low</SelectItem>
             </SelectContent>
           </Select>
-          <RefreshButton onClick={onRefresh} />
+          {/* <RefreshButton onClick={onRefresh} /> */}
         </div>
       </div>
 

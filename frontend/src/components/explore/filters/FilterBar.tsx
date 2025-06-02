@@ -47,7 +47,7 @@ export function FilterBar({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-5 w-5 text-gray-700" />
-          <h2 className="text-lg font-semibold text-gray-900">More Filters</h2>
+          {/* <h2 className="text-lg font-semibold text-gray-900">More Filters</h2> */}
           {activeFilterCount > 0 && (
             <Badge variant="secondary" className="ml-1 px-2 py-0.5 text-xs">
               {activeFilterCount} active
@@ -62,7 +62,7 @@ export function FilterBar({
             className="text-gray-500 hover:text-gray-800 flex items-center gap-1 text-xs"
           >
             <X className="h-3 w-3" />
-            Clear all
+            Clear
           </Button>
         )}
       </div>

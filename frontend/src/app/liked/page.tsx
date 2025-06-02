@@ -20,7 +20,12 @@ export default function LikedListingsPage() {
 
     const fetchLikedListings = async () => {
       try {
-        const response = await fetch(`${process.env.EXPRESS_LOCAL_API_URL}/api/listings/liked`);
+        const response = await fetch(
+          `http://localhost:3001/api/listings/liked`,
+          {
+            credentials: "include",
+          }
+        );
         if (!response.ok) throw new Error("Failed to fetch liked listings");
         const data = await response.json();
         setListings(data);
@@ -39,7 +44,9 @@ export default function LikedListingsPage() {
   const handleRefresh = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${process.env.EXPRESS_LOCAL_API_URL}/listings/liked`);
+      const response = await fetch(`http://localhost:3001/api/listings/liked`, {
+        credentials: "include",
+      });
       if (!response.ok) throw new Error("Failed to fetch liked listings");
       const data = await response.json();
       setListings(data);

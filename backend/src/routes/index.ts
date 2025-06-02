@@ -20,6 +20,9 @@ logger.info("[Router] /api/auth routes configured.");
 // logger.info('[Router] Global JWT authentication middleware applied.');
 
 // Or apply middleware selectively:
+router.use("/listings/liked", authenticateTokenMiddleware, likedListingsRoutes);
+logger.info("[Router] /api/listings/liked routes configured with JWT auth.");
+
 router.use("/listings", authenticateTokenMiddleware, listingRoutes);
 logger.info("[Router] /api/listings routes configured with JWT auth.");
 
@@ -33,9 +36,6 @@ logger.info("[Router] /api/user routes configured.");
 
 router.use("/feeds", authenticateTokenMiddleware, feedRoutes);
 logger.info("[Router] /api/feeds routes configured with JWT auth.");
-
-router.use("/listings/liked", authenticateTokenMiddleware, likedListingsRoutes);
-logger.info("[Router] /api/listings/liked routes configured with JWT auth.");
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {
