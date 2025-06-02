@@ -67,61 +67,79 @@ export default function SignUpPage() {
   }
 
   return (
-    // Use flex-grow to take available space in the main container and center content
-    <div className="flex flex-grow flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md border-2 border-gray-200">
-        <CardContent className="p-8 space-y-6">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="p-3 border-2 border-gray-200 rounded-md">
-              <UserPlus className="w-6 h-6 text-primary" />
-            </div>
-            <div className="space-y-2 text-center">
-              <h1 className="text-2xl font-bold text-gray-900">
-                Create an Account
-              </h1>
-              <p className="text-gray-600 text-sm">
-                Sign up with Google to continue
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-50 p-4">
+      <div className="w-full max-w-md space-y-8">
+        <div className="text-center">
+          <Link href="/" className="inline-block mb-8">
+            <img src="/casava.svg" alt="Casava Logo" className="h-6 w-auto" />
+          </Link>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+            Create an account
+          </h1>
+          <p className="mt-2 text-sm text-gray-600">
+            Join Casava to start finding your perfect sublet
+          </p>
+        </div>
 
-          <Button
-            variant="outline"
-            className="w-full h-11 text-sm bg-white border-2 border-gray-200 hover:border-gray-300"
-            onClick={() => handleSignIn("google")}
-            disabled={isLoading}
-            aria-busy={isLoading}
-          >
-            {isLoading ? (
-              <div className="flex items-center justify-center space-x-2">
-                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                <span>Signing up...</span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center space-x-2">
-                <Image
-                  src="/logos/google.png"
-                  alt="Google"
-                  width={20}
-                  height={20}
-                />
-                <span>Continue with Google</span>
-              </div>
-            )}
-          </Button>
+        <Card className="border-0">
+          <CardContent className="p-8 space-y-6">
+            <Button
+              variant="outline"
+              className="w-full h-12 text-base bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-colors"
+              onClick={() => handleSignIn("google")}
+              disabled={isLoading}
+              aria-busy={isLoading}
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center space-x-2">
+                  <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span>Signing up...</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center space-x-3">
+                  <Image
+                    src="/logos/google.png"
+                    alt="Google"
+                    width={24}
+                    height={24}
+                  />
+                  <span>Continue with Google</span>
+                </div>
+              )}
+            </Button>
 
-          <div className="text-center text-xs text-gray-500">
-            By signing up, you agree to our{" "}
-            <Link href="/terms" className="text-primary hover:underline">
-              Terms
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="text-primary hover:underline">
-              Privacy Policy
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-200" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-white px-2 text-gray-500">
+                  Already have an account?
+                </span>
+              </div>
+            </div>
+
+            <Button
+              variant="ghost"
+              className="w-full h-12 text-base text-primary hover:text-primary/90 hover:bg-primary/5"
+              asChild
+            >
+              <Link href="/signin">Sign in to your account</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <div className="text-center text-xs text-gray-500">
+          By signing up, you agree to our{" "}
+          <Link href="/terms" className="text-primary hover:underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-primary hover:underline">
+            Privacy Policy
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

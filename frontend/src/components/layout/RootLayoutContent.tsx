@@ -6,8 +6,13 @@ import { Footer } from "@/components/layout/Footer";
 
 export function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const hideHeader = pathname === "/" || pathname === "/comparison";
-  const hideFooter = pathname === "/";
+  const hideHeader =
+    pathname === "/" ||
+    pathname === "/comparison" ||
+    pathname === "/signin" ||
+    pathname === "/signup";
+  const hideFooter =
+    pathname === "/" || pathname === "/signin" || pathname === "/signup";
 
   return (
     <>
