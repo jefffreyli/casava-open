@@ -200,7 +200,7 @@ Output ONLY the JSON array. Example of a single post object:
   "sourceId": "fb_post_12345",
   "title": "Sunny room in shared apartment",
   "description": "Looking for a clean and respectful roommate for a sunny room...",
-  "address": { "street": "123 Main St", "city": "Metropolis", "state": "NY", "postalCode": "10001", "country": "USA" },
+  "address": { "street": "123 Main St", "city": "New York", "state": "NY", "postalCode": "10001", "country": "USA" },
   "price": 950,
   "availableFrom": "${today}",
   "availableTo": "${nextYearStr}",
@@ -707,7 +707,7 @@ Extraction Instructions:
     * If above are missing/unhelpful, extract from "scrapedJsonLD.datePosted" or "scrapedJsonLD.dateModified".
     * LAST RESORT: Use "${requiredFields.currentISODateTime}".
 2.  title: Create a concise, descriptive title (max 100 chars). Base on "scrapedListingTitle" and "scrapedDetailPageFullText".
-3.  description: Summarize "scrapedDetailPageFullText" (max 500 chars). Remove PII (phone, email) and redundant phrases like "QR Code Link to This Post".
+3.  description: Summarize "scrapedDetailPageFullText" into a paragraph of persuasive, descriptive writing (max 1000 chars). Remove PII (phone, email) and redundant phrases like "QR Code Link to This Post".
 4.  price: Convert "scrapedPriceString" to a **number**. Remove currency symbols, commas. If "free" or no price, use 0.
 5.  availableFrom (YYYY-MM-DD string):
     * Parse "prioritizedScrapedAvailabilityHint" ("${
@@ -741,7 +741,7 @@ Extraction Instructions:
 15. intent: "OFFERING" or "LOOKING". Default "OFFERING".
 16. source: This MUST be "craigslist".
 
-REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text):
+REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text). If AvailableFrom and AvailableTo are not specified, use today's date for AvailableFrom and 1 year from today for AvailableTo.
 {
   "id": "${requiredFields.listingId}",
   "sourceId": "${requiredFields.listingId}",
