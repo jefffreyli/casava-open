@@ -49,6 +49,7 @@
     "puppeteer-extra-plugin-stealth": "^2.11.2",
     "reqlib": "^1.0.13",
     "rss": "^1.2.2",
+    "stripe": "^18.2.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.2",
     "winston": "^3.17.0",

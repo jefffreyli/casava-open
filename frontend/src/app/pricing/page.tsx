@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 
 const features: string[] = [
   "Unlimited usage",
@@ -10,6 +12,35 @@ const features: string[] = [
 ];
 
 const PricingPage: React.FC = () => {
+  const [loading, setLoading] = useState(false);
+  const { data: session, status } = useSession();
+  const userEmail = session?.user?.email;
+
+  const handleLifetimeAccess = async () => {
+    if (!userEmail) {
+      toast.error("You must be signed in to purchase lifetime access.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:3001/api/checkout/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userEmail }),
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Failed to create checkout session.");
+      }
+    } catch (err) {
+      alert("Error connecting to payment service.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-white text-gray-900 flex flex-col items-center py-12 px-4">
       <h1 className="text-4xl font-bold mb-2 text-primary">Pricing</h1>
@@ -20,10 +51,10 @@ const PricingPage: React.FC = () => {
         {/* Free Trial Card */}
         <div className="card flex-1 p-8 flex flex-col items-center shadow-md">
           <h2 className="text-2xl font-semibold mb-2 text-primary">
-            24 Hour Free Trial
+            7 Day Free Trial
           </h2>
           <div className="text-5xl font-bold mb-2 text-primary">Free</div>
-          <div className="text-gray-500 mb-6">Try all features for 24 hours</div>
+          <div className="text-gray-500 mb-6">Try all features for 7 days</div>
           <ul className="mb-8 space-y-2 w-full max-w-xs">
             {features.map((feature) => (
               <li
@@ -60,7 +91,7 @@ const PricingPage: React.FC = () => {
           <h2 className="text-2xl font-semibold mb-2 text-primary">
             Lifetime Access
           </h2>
-          <div className="text-5xl font-bold mb-2 text-primary">$25</div>
+          <div className="text-5xl font-bold mb-2 text-primary">$15</div>
           <div className="text-gray-500 mb-6">
             One-time payment, access forever
           </div>
@@ -86,20 +117,23 @@ const PricingPage: React.FC = () => {
             </li>
           </ul>
           <button
-            className="btn btn-primary w-full max-w-xs py-3 rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-white transition"
+            className="btn btn-primary w-full max-w-xs py-3 rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-white transition disabled:opacity-60"
             tabIndex={0}
             aria-label="Get lifetime access"
-            onClick={() => {
-              /* handle lifetime payment logic */
-            }}
+            onClick={handleLifetimeAccess}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                /* handle lifetime payment logic */
+              if (
+                (e.key === "Enter" || e.key === " ") &&
+                !loading &&
+                userEmail
+              ) {
+                handleLifetimeAccess();
               }
             }}
             type="button"
+            disabled={loading || !userEmail}
           >
-            Get lifetime access
+            {loading ? "Redirecting..." : "Get lifetime access"}
           </button>
         </div>
       </section>

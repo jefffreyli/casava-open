@@ -7,6 +7,7 @@ import authApiRoutes from "./auth.routes.js";
 import likedListingsRoutes from "./likedListings.routes.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 import logger from "../utils/logger.js";
+import checkoutRoutes from "./checkout.routes.js";
 
 const router = Router();
 
@@ -36,6 +37,8 @@ logger.info("[Router] /api/user routes configured.");
 
 router.use("/feeds", authenticateTokenMiddleware, feedRoutes);
 logger.info("[Router] /api/feeds routes configured with JWT auth.");
+
+router.use("/checkout", checkoutRoutes);
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {
