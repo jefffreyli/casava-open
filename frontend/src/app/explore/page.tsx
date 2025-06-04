@@ -13,24 +13,23 @@ import useListings, { ServerSideFilterParams } from "@/hooks/useListings";
 import useFeeds from "@/hooks/useFeeds";
 import { useSearchAndFilter } from "@/hooks/useSearchAndFilter";
 import { Feed } from "@/types/feed";
-import { Listing, ListingIntent, ListingSource } from "@/types"; // Import enums
-import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
+import { Listing } from "@/types";
 import { FeedFilter } from "@/components/filters/FeedFilter";
 import { ListingsGrid } from "@/components/explore/listings/ListingGrid";
 import { FilterBar } from "@/components/explore/filters/FilterBar";
 import { Button } from "@/components/ui/button";
 import logger from "@/utils/logger";
 import Link from "next/link";
-import { FilterValues } from "@/types/filters"; // Ensure this is imported
+import { FilterValues } from "@/types/filters";
+import { toast } from "sonner";
 
-// Helper to format date to YYYY-MM-DD for API
+// Helper to format date to yyyy-MM-dd for API
 const formatDateForApi = (
   date: Date | string | undefined
 ): string | undefined => {
   if (!date) return undefined;
   try {
     const d = new Date(date);
-    // Check if date is valid before formatting
     if (isNaN(d.getTime())) return undefined;
     const year = d.getFullYear();
     const month = (d.getMonth() + 1).toString().padStart(2, "0");
@@ -47,14 +46,9 @@ const applyClientFilters = (
   filters: FilterValues
 ): Listing[] => {
   if (!allListings || allListings.length === 0) return [];
-  // Client-side filters are now secondary, applied after server has done primary filtering.
-  // This function can be simplified or used for highly dynamic UI-only filters.
-  // For now, keeping it for potential minor client-side refinements.
 
   return allListings.filter((listing) => {
     if (!listing) return false;
-
-    // Example: Client-side amenity filtering (if not done on server)
     if (filters.amenities && filters.amenities.length > 0) {
       if (
         !listing.amenities ||
@@ -65,8 +59,6 @@ const applyClientFilters = (
       }
     }
 
-    // Date range check (can be a secondary check or if server doesn't do precise overlap)
-    // This logic ensures the listing's availability overlaps with the selected filter range.
     if (filters.startDate || filters.endDate) {
       const listingStart = listing.availableFrom
         ? new Date(listing.availableFrom)
@@ -79,17 +71,11 @@ const applyClientFilters = (
         : null;
       const filterEnd = filters.endDate ? new Date(filters.endDate) : null;
 
-      if (!listingStart || !listingEnd) return false; // Listing must have a valid range
+      if (!listingStart || !listingEnd) return false;
 
-      // Check for overlap:
-      // Listing starts after filter ends OR Listing ends before filter starts
       if (filterEnd && listingStart > filterEnd) return false;
       if (filterStart && listingEnd < filterStart) return false;
     }
-
-    // Other client-side specific filters can be added here if necessary.
-    // However, most heavy filtering (price, rooms, keywords, core dates)
-    // should now be handled by the server.
 
     return true;
   });
@@ -154,25 +140,69 @@ export default function ExplorePage() {
   }, [filterValues, sessionStatus, currentBackendUserId]);
 
   const {
-    listings: allFetchedListings, // This is the raw, paginated list from server
+    listings: allFetchedListings,
     error: listingsError,
-    isLoading: isLoadingListingsOverall, // True initial loading or when filters change
-    isLoadingMore, // True when SWR is fetching subsequent pages
-    hasMore, // True if server indicates more pages are available
-    size, // Current number of pages fetched by SWR
-    setSize, // Function to tell SWR to fetch more pages
-    mutate: refreshAllListingsFromServer, // SWR mutate to revalidate
-    isValidating: isListingsValidating, // True if SWR is validating (fetching)
-    totalCount, // Total listings matching server-side filters
-  } = useListings(serverSideFilters); // Pass the server-side filters here
+    isLoading: isLoadingListingsOverall,
+    isLoadingMore,
+    hasMore,
+    size,
+    setSize,
+    mutate: refreshAllListingsFromServer,
+    isValidating: isListingsValidating,
+    totalCount,
+  } = useListings(serverSideFilters);
 
   const [prevBackendUserId, setPrevBackendUserId] = useState<
     string | undefined | null
   >(currentBackendUserId);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const prevAvailableFeedsRef = useRef<Feed[]>([]);
 
-  // Add intersection observer for infinite scrolling
+  // Effect to detect feed processing completion and refresh listings
+  useEffect(() => {
+    const newlyCompletedFeeds: Feed[] = [];
+
+    if (prevAvailableFeedsRef.current.length > 0) {
+      availableFeeds.forEach((currentFeed) => {
+        const prevFeed = prevAvailableFeedsRef.current.find(
+          (pf) => pf.id === currentFeed.id
+        );
+        if (prevFeed) {
+          const wasProcessing =
+            prevFeed.initialScrapeStatus &&
+            !["COMPLETED", "FAILED", "NONE"].includes(
+              prevFeed.initialScrapeStatus
+            );
+          const isNowCompleted =
+            currentFeed.initialScrapeStatus === "COMPLETED";
+
+          if (wasProcessing && isNowCompleted) {
+            newlyCompletedFeeds.push(currentFeed);
+          }
+        }
+      });
+    }
+
+    if (newlyCompletedFeeds.length > 0) {
+      logger.info(
+        `[ExplorePage] Feeds (${newlyCompletedFeeds
+          .map((f) => f.name)
+          .join(", ")}) completed processing. Triggering listings refresh.`
+      );
+      refreshAllListingsFromServer();
+      toast.success(
+        `${
+          newlyCompletedFeeds.length > 1 ? "Feeds" : "Feed"
+        } "${newlyCompletedFeeds
+          .map((f) => f.name)
+          .join(", ")}" finished processing. Listings updated!`
+      );
+    }
+
+    prevAvailableFeedsRef.current = JSON.parse(JSON.stringify(availableFeeds));
+  }, [availableFeeds, refreshAllListingsFromServer]);
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -197,7 +227,7 @@ export default function ExplorePage() {
       },
       {
         threshold: 0.1,
-        rootMargin: "100px", // Start loading when user is 100px from the bottom
+        rootMargin: "100px",
       }
     );
 
@@ -222,10 +252,10 @@ export default function ExplorePage() {
       logger.info(
         `[ExplorePage] User session changed. Old: ${prevBackendUserId}, New: ${currentBackendUserId}. Refreshing data.`
       );
-      refreshAllListingsFromServer(); // Revalidate listings for new user
-      if (sessionStatus === "authenticated") fetchFeeds(); // Fetch feeds for new user
-      setSelectedFeedObject(null); // Reset selected feed
-      handleFilterResetAndApply(); // Reset all filters
+      refreshAllListingsFromServer();
+      if (sessionStatus === "authenticated") fetchFeeds();
+      setSelectedFeedObject(null);
+      handleFilterResetAndApply();
     }
     setPrevBackendUserId(currentBackendUserId);
   }, [
@@ -252,9 +282,7 @@ export default function ExplorePage() {
   const handleFeedSelectInFilter = useCallback(
     (feed: Feed | null) => {
       setSelectedFeedObject(feed);
-      const newFeedId = feed?.id || ""; // Empty string for "All Feeds"
-      // This will update filterValues, which in turn updates serverSideFilters,
-      // triggering useListings to refetch from page 1.
+      const newFeedId = feed?.id || "";
       handleFilterChange({ feedId: newFeedId });
       logger.info(
         `[ExplorePage] Feed selected: ${
@@ -278,17 +306,14 @@ export default function ExplorePage() {
     [handleFilterChange]
   );
 
-  // Handler for resetting all filters
   const handleLocalFilterReset = useCallback(() => {
-    handleFilterResetAndApply(); // Resets filterValues
-    setSelectedFeedObject(null); // Resets selected feed
-    // serverSideFilters will update to minimal/default, triggering refetch.
+    handleFilterResetAndApply();
+    setSelectedFeedObject(null);
     logger.info(
       "[ExplorePage] All filters reset. This will trigger server refetch with default/minimal filters."
     );
   }, [handleFilterResetAndApply]);
 
-  // Handler for manually refreshing data
   const handleRefreshAction = useCallback(() => {
     logger.info(
       "[ExplorePage] Manual refresh triggered. Re-fetching feeds and listings from server."
@@ -299,21 +324,18 @@ export default function ExplorePage() {
     refreshAllListingsFromServer(); // SWR revalidation for listings
   }, [fetchFeeds, refreshAllListingsFromServer, sessionStatus]);
 
-  // Determine overall loading state for the page
   const effectiveIsLoadingOverall =
-    sessionStatus === "loading" || // NextAuth session is loading
-    isLoadingFeeds; // Feeds are loading
+    sessionStatus === "loading" || isLoadingFeeds;
 
   const displayError = feedsError || listingsError;
 
-  // Conditions for showing the main loading modal - only for initial session/feed loading
   const showLoadingModal =
-    (sessionStatus === "loading" && !currentBackendUserId) || // Session loading, no user yet
-    (sessionStatus === "authenticated" && !currentBackendUserId) || // Authenticated but backend user ID not yet available
-    (effectiveIsLoadingOverall && // General loading
-      !displayError && // No errors
-      allFetchedListings.length === 0 && // No listings fetched yet
-      totalCount === 0); // Server hasn't reported any total count yet
+    (sessionStatus === "loading" && !currentBackendUserId) ||
+    (sessionStatus === "authenticated" && !currentBackendUserId) ||
+    (effectiveIsLoadingOverall &&
+      !displayError &&
+      allFetchedListings.length === 0 &&
+      totalCount === 0);
 
   const loadingModalMessage =
     sessionStatus === "loading" && !currentBackendUserId
@@ -432,12 +454,11 @@ export default function ExplorePage() {
                   </div>
                 )}
 
-              {/* Message when listings exist on server, but client-side filters yield no results */}
-              {!isLoadingListingsOverall && // Not in initial load
+              {!isLoadingListingsOverall &&
                 !displayError &&
-                allFetchedListings.length > 0 && // Listings were fetched from server
-                displayedListings.length === 0 && // But client-side filters hide them all
-                totalCount > 0 && ( // And server did have items
+                allFetchedListings.length > 0 &&
+                displayedListings.length === 0 &&
+                totalCount > 0 && (
                   <div className="text-center py-10 bg-white p-6 rounded-lg border border-dashed border-gray-300">
                     <h3 className="text-xl font-semibold text-gray-700 mb-2">
                       No Listings Match Your Specific Filters
@@ -449,23 +470,21 @@ export default function ExplorePage() {
                   </div>
                 )}
 
-              {/* Render ListingsGrid if there are listings to display or if loading more */}
-              {(!isLoadingListingsOverall || allFetchedListings.length > 0) && // Render if not initial loading OR if some listings already exist
+              {(!isLoadingListingsOverall || allFetchedListings.length > 0) &&
                 !displayError &&
-                totalCount > 0 && ( // And no error, and server reported some items for the broad filters
+                totalCount > 0 && (
                   <>
                     <ListingsGrid
-                      listings={displayedListings} // Pass client-filtered listings
+                      listings={displayedListings}
                       isLoading={
                         isLoadingMore ||
                         (isListingsValidating &&
                           allFetchedListings.length === 0)
-                      } // Grid is loading if fetching more OR initial validation for current filters
+                      }
                       onRefresh={handleRefreshAction}
                       hasMore={hasMore}
                     />
 
-                    {/* Loading indicator and "No more listings" message */}
                     <div
                       ref={loadMoreRef}
                       className="py-8 text-center min-h-[100px] bg-gray-50/50"
