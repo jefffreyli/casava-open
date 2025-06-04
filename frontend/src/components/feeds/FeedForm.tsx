@@ -7,11 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Feed } from "@/types/feed";
 import { validateCraigslistUrl } from "@/utils/urlValidation"; // Keep for CL
 import { AlertCircle } from "lucide-react";
-import logger from "@/utils/logger"; // Import logger
+import logger from "@/utils/logger";
 
 interface FeedFormProps {
   onSubmit: (
-    // Omit source as backend will determine it
     feedData: Omit<
       Feed,
       | "id"

@@ -23,7 +23,7 @@ import Link from "next/link";
 import { FilterValues } from "@/types/filters";
 import { toast } from "sonner";
 
-// Helper to format date to yyyy-MM-dd for API
+// Helper to format date to YYYY-MM-dd for API
 const formatDateForApi = (
   date: Date | string | undefined
 ): string | undefined => {
@@ -90,11 +90,14 @@ export default function ExplorePage() {
   );
 
   const {
-    filterValues,
-    handleFilterChange,
-    handleFilterResetAndApply,
+    filterValues, // UI state of filters
+    handleFilterChange, // Updates UI state, does NOT trigger server fetch directly
+    handleFilterResetAndApply, // Resets UI state and triggers server fetch with defaults
     getActiveFilterCount,
   } = useSearchAndFilter();
+
+  // State for sorting, managed by ExplorePage
+  const [currentSortBy, setCurrentSortBy] = useState<string>("newest"); // 'newest', 'price-low', 'price-high'
 
   const {
     feeds: availableFeeds,
@@ -103,29 +106,42 @@ export default function ExplorePage() {
     fetchFeeds,
   } = useFeeds();
 
-  // Construct serverSideFilters from filterValues
+  // Construct serverSideFilters from filterValues AND currentSortBy
   const serverSideFilters: ServerSideFilterParams | null = useMemo(() => {
     if (sessionStatus !== "authenticated" || !currentBackendUserId) {
       return null; // Don't prepare filters if not authenticated
     }
+
+    let sortByApi: string | null = null;
+    let sortOrderApi: "asc" | "desc" | null = null;
+
+    if (currentSortBy === "newest") {
+      sortByApi = "date"; // Assuming 'date' maps to postTime or createdAt on backend
+      sortOrderApi = "desc";
+    } else if (currentSortBy === "price-low") {
+      sortByApi = "price";
+      sortOrderApi = "asc";
+    } else if (currentSortBy === "price-high") {
+      sortByApi = "price";
+      sortOrderApi = "desc";
+    }
+
     const params: ServerSideFilterParams = {
-      feedId: filterValues.feedId || null, // Use null if empty string for clarity
+      feedId: filterValues.feedId || null,
       price_min: filterValues.priceMin,
       price_max: filterValues.priceMax,
       rooms: filterValues.rooms,
       bathrooms: filterValues.bathrooms,
-      // Combine city and keywords for a general 'keywords' search on backend
-      // The backend can then decide to search title, description, city, etc.
       keywords: filterValues.keywords || filterValues.city || null,
-      location: filterValues.city || null, // Keep explicit location if backend uses it separately
+      location: filterValues.city || null,
       availableFrom: formatDateForApi(filterValues.startDate),
       availableTo: formatDateForApi(filterValues.endDate),
       source: filterValues.source || null,
       intent: filterValues.intent || null,
-      // amenities: filterValues.amenities // Example if sending amenities to server
+      sortBy: sortByApi, // Add sort parameters
+      sortOrder: sortOrderApi,
     };
 
-    // Remove undefined/null keys to keep query clean
     Object.keys(params).forEach((key) => {
       const K = key as keyof ServerSideFilterParams;
       if (
@@ -136,13 +152,14 @@ export default function ExplorePage() {
         delete params[K];
       }
     });
+    logger.debug("[ExplorePage] serverSideFilters updated:", params);
     return params;
-  }, [filterValues, sessionStatus, currentBackendUserId]);
+  }, [filterValues, sessionStatus, currentBackendUserId, currentSortBy]); // Added currentSortBy
 
   const {
     listings: allFetchedListings,
     error: listingsError,
-    isLoading: isLoadingListingsOverall,
+    isLoading: isLoadingListingsOverall, // This is the primary loading indicator from useListings
     isLoadingMore,
     hasMore,
     size,
@@ -150,7 +167,7 @@ export default function ExplorePage() {
     mutate: refreshAllListingsFromServer,
     isValidating: isListingsValidating,
     totalCount,
-  } = useListings(serverSideFilters);
+  } = useListings(serverSideFilters); // serverSideFilters now includes sort config
 
   const [prevBackendUserId, setPrevBackendUserId] = useState<
     string | undefined | null
@@ -190,7 +207,7 @@ export default function ExplorePage() {
           .map((f) => f.name)
           .join(", ")}) completed processing. Triggering listings refresh.`
       );
-      refreshAllListingsFromServer();
+      refreshAllListingsFromServer(); // Revalidates listings
       toast.success(
         `${
           newlyCompletedFeeds.length > 1 ? "Feeds" : "Feed"
@@ -206,45 +223,36 @@ export default function ExplorePage() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        const first = entries[0];
-        logger.info("[ExplorePage] Intersection observer triggered", {
-          isIntersecting: first.isIntersecting,
-          hasMore,
-          isLoadingMore,
-          isListingsValidating,
-          currentSize: size,
-        });
-
+        const firstEntry = entries[0];
         if (
-          first.isIntersecting &&
+          firstEntry.isIntersecting &&
           hasMore &&
-          !isLoadingMore &&
-          !isListingsValidating
+          !isLoadingMore && // Use useListings' isLoadingMore
+          !isListingsValidating // And SWR's isValidating
         ) {
-          logger.info("[ExplorePage] Loading more listings...");
-          setSize(size + 1);
+          logger.info(
+            "[ExplorePage] Intersection observer: Loading more listings..."
+          );
+          setSize((prevSize) => prevSize + 1);
         }
       },
       {
-        threshold: 0.1,
-        rootMargin: "100px",
+        threshold: 0.1, // How much of the element is visible
+        rootMargin: "100px", // Start loading when 100px from viewport edge
       }
     );
 
-    if (loadMoreRef.current) {
-      observer.observe(loadMoreRef.current);
-      logger.info(
-        "[ExplorePage] Intersection observer attached to loadMoreRef"
-      );
+    const currentRef = loadMoreRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
     }
 
     return () => {
-      if (loadMoreRef.current) {
-        observer.unobserve(loadMoreRef.current);
-        logger.info("[ExplorePage] Intersection observer detached");
+      if (currentRef) {
+        observer.unobserve(currentRef);
       }
     };
-  }, [hasMore, isLoadingMore, isListingsValidating, setSize, size]);
+  }, [hasMore, isLoadingMore, isListingsValidating, setSize]);
 
   // Effect to refresh data when user session changes
   useEffect(() => {
@@ -252,18 +260,17 @@ export default function ExplorePage() {
       logger.info(
         `[ExplorePage] User session changed. Old: ${prevBackendUserId}, New: ${currentBackendUserId}. Refreshing data.`
       );
-      refreshAllListingsFromServer();
-      if (sessionStatus === "authenticated") fetchFeeds();
+      setCurrentSortBy("newest"); // Reset sort on user change
+      handleFilterResetAndApply(); // This will reset filters and trigger refetch with new user context
+      if (sessionStatus === "authenticated") fetchFeeds(); // Refetch feeds for new user
       setSelectedFeedObject(null);
-      handleFilterResetAndApply();
     }
     setPrevBackendUserId(currentBackendUserId);
   }, [
     currentBackendUserId,
     prevBackendUserId,
-    refreshAllListingsFromServer,
     fetchFeeds,
-    handleFilterResetAndApply,
+    handleFilterResetAndApply, // Ensure this resets serverSideFilters correctly
     sessionStatus,
   ]);
 
@@ -275,6 +282,7 @@ export default function ExplorePage() {
       "Client Filters:",
       filterValues
     );
+    // Client-side filters (like amenities) are applied here AFTER server-side fetching and sorting
     return applyClientFilters(allFetchedListings, filterValues);
   }, [allFetchedListings, filterValues]);
 
@@ -283,6 +291,7 @@ export default function ExplorePage() {
     (feed: Feed | null) => {
       setSelectedFeedObject(feed);
       const newFeedId = feed?.id || "";
+      // This updates UI filter state, which then updates serverSideFilters, triggering useListings effect
       handleFilterChange({ feedId: newFeedId });
       logger.info(
         `[ExplorePage] Feed selected: ${
@@ -293,24 +302,23 @@ export default function ExplorePage() {
     [handleFilterChange]
   );
 
-  // Handler for changes in the FilterBar component
+  // Handler for changes in the FilterBar component (e.g. price, rooms)
   const handleLocalFilterChange = useCallback(
     (newFilters: Partial<FilterValues>) => {
-      // This updates filterValues, leading to serverSideFilters update and data refetch.
-      // Also, client-side filtering (applyClientFilters) will re-run.
       handleFilterChange(newFilters);
       logger.debug(
-        "[ExplorePage] Local granular filter changed. Server refetch will occur, then client-side filtering."
+        "[ExplorePage] Local granular filter changed. Server refetch will occur via serverSideFilters update."
       );
     },
     [handleFilterChange]
   );
 
   const handleLocalFilterReset = useCallback(() => {
-    handleFilterResetAndApply();
+    handleFilterResetAndApply(); // This resets serverSideFilters to default and triggers refetch
     setSelectedFeedObject(null);
+    setCurrentSortBy("newest"); // Reset sort to default
     logger.info(
-      "[ExplorePage] All filters reset. This will trigger server refetch with default/minimal filters."
+      "[ExplorePage] All filters reset. This will trigger server refetch with default filters and sort."
     );
   }, [handleFilterResetAndApply]);
 
@@ -319,23 +327,35 @@ export default function ExplorePage() {
       "[ExplorePage] Manual refresh triggered. Re-fetching feeds and listings from server."
     );
     if (sessionStatus === "authenticated") {
-      fetchFeeds();
+      fetchFeeds(); // Refetch list of available feeds
     }
-    refreshAllListingsFromServer(); // SWR revalidation for listings
+    refreshAllListingsFromServer(); // SWR revalidation for listings (will use current serverSideFilters)
   }, [fetchFeeds, refreshAllListingsFromServer, sessionStatus]);
 
+  // Handler for sort changes from ListingsGrid
+  const handleSortChange = useCallback(
+    (newSortValue: string) => {
+      logger.info(
+        `[ExplorePage] Sort changed to: ${newSortValue}. This will update serverSideFilters and trigger refetch from page 1.`
+      );
+      setCurrentSortBy(newSortValue);
+      // setSize(1) will effectively be called by useListings's useEffect due to serverSideFilters changing.
+    },
+    [setCurrentSortBy]
+  );
+
   const effectiveIsLoadingOverall =
-    sessionStatus === "loading" || isLoadingFeeds;
+    sessionStatus === "loading" || isLoadingFeeds || isLoadingListingsOverall;
 
   const displayError = feedsError || listingsError;
 
   const showLoadingModal =
-    (sessionStatus === "loading" && !currentBackendUserId) ||
-    (sessionStatus === "authenticated" && !currentBackendUserId) ||
-    (effectiveIsLoadingOverall &&
-      !displayError &&
+    (sessionStatus === "loading" && !currentBackendUserId) || // Initial NextAuth loading
+    (sessionStatus === "authenticated" && !currentBackendUserId) || // Backend user ID not yet in session
+    (isLoadingListingsOverall &&
       allFetchedListings.length === 0 &&
-      totalCount === 0);
+      !displayError &&
+      totalCount === 0); // Initial listings load
 
   const loadingModalMessage =
     sessionStatus === "loading" && !currentBackendUserId
@@ -352,14 +372,18 @@ export default function ExplorePage() {
 
   if (showLoadingModal) {
     return (
-      <div className="fixed inset-0 bg-background/80">
+      <div className="fixed inset-0 bg-background/80 z-[100]">
+        {" "}
+        {/* Ensure high z-index */}
         <div className="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]">
-          <div className="w-[400px] h-[400px] bg-white rounded-lg flex flex-col items-center justify-center space-y-4">
+          <div className="w-[300px] md:w-[400px] bg-white rounded-lg flex flex-col items-center justify-center space-y-4 p-8 border">
             <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
             <h2 className="text-xl font-semibold text-gray-900">
               {loadingModalMessage}
             </h2>
-            <p className="text-gray-500">{loadingModalSubMessage}</p>
+            <p className="text-gray-500 text-center">
+              {loadingModalSubMessage}
+            </p>
           </div>
         </div>
       </div>
@@ -392,9 +416,7 @@ export default function ExplorePage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
             {/* Filters Sidebar */}
-            <div className="md:col-span-1 space-y-6 sticky top-20">
-              {" "}
-              {/* Made sidebar sticky */}
+            <div className="md:col-span-1 space-y-6 sticky top-20 h-[calc(100vh-10rem)] overflow-y-auto">
               <FeedFilter
                 feeds={availableFeeds}
                 selectedFeed={selectedFeedObject}
@@ -402,8 +424,8 @@ export default function ExplorePage() {
                 isLoading={isLoadingFeeds}
               />
               <FilterBar
-                filterValues={filterValues}
-                onFilterChange={handleLocalFilterChange}
+                filterValues={filterValues} // Pass the UI filter values for display
+                onFilterChange={handleLocalFilterChange} // This updates UI and triggers server filter update
                 onFilterReset={handleLocalFilterReset}
                 activeFilterCount={getActiveFilterCount()}
               />
@@ -429,67 +451,73 @@ export default function ExplorePage() {
                 </div>
               )}
 
-              {/* Loading spinner for listings */}
-              {isListingsValidating && allFetchedListings.length === 0 && (
-                <div className="flex items-center justify-center h-[400px] w-full">
-                  <div className="flex flex-col items-center space-y-4">
-                    <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                    <p className="text-gray-500">Loading listings...</p>
+              {/* Loading spinner for initial listings load OR when server filters change and no data yet */}
+              {isLoadingListingsOverall &&
+                allFetchedListings.length === 0 &&
+                !displayError && (
+                  <div className="flex items-center justify-center h-[400px] w-full">
+                    <div className="flex flex-col items-center space-y-4">
+                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                      <p className="text-gray-500">Loading listings...</p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Message when no listings match server-side filters */}
-              {!isLoadingListingsOverall && // Not in initial load for this filter set
+              {/* Message when no listings match server-side filters AT ALL */}
+              {!isLoadingListingsOverall &&
                 !displayError &&
-                totalCount === 0 && // Server confirms no items for these broad filters
-                allFetchedListings.length === 0 && ( // And nothing fetched
+                totalCount === 0 &&
+                allFetchedListings.length === 0 && (
                   <div className="text-center py-10 bg-white p-6 rounded-lg border border-dashed border-gray-300">
                     <h3 className="text-xl font-semibold text-gray-700 mb-2">
                       No Listings Found
                     </h3>
                     <p className="text-gray-500">
-                      Try adjusting your filters or check back later.
+                      Try adjusting your global filters (like feed selection) or
+                      check back later.
                     </p>
                   </div>
                 )}
 
-              {!isLoadingListingsOverall &&
-                !displayError &&
-                allFetchedListings.length > 0 &&
-                displayedListings.length === 0 &&
-                totalCount > 0 && (
-                  <div className="text-center py-10 bg-white p-6 rounded-lg border border-dashed border-gray-300">
-                    <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                      No Listings Match Your Specific Filters
-                    </h3>
-                    <p className="text-gray-500">
-                      Try adjusting the filters in the sidebar (e.g., amenities,
-                      date range).
-                    </p>
-                  </div>
-                )}
-
+              {/* Grid and Load More Section - Render if not in full page error, and either not loading or already has some listings */}
               {(!isLoadingListingsOverall || allFetchedListings.length > 0) &&
-                !displayError &&
-                totalCount > 0 && (
+                !displayError && (
                   <>
-                    <ListingsGrid
-                      listings={displayedListings}
-                      isLoading={
-                        isLoadingMore ||
-                        (isListingsValidating &&
-                          allFetchedListings.length === 0)
-                      }
-                      onRefresh={handleRefreshAction}
-                      hasMore={hasMore}
-                    />
+                    {/* Render grid only if there are listings to display OR (if server has items AND we are not in initial full load) */}
+                    {(displayedListings.length > 0 ||
+                      (totalCount > 0 && !isLoadingListingsOverall)) && (
+                      <ListingsGrid
+                        listings={displayedListings} // Pass client-filtered listings if any, or server-fetched ones
+                        isLoading={isLoadingMore} // Grid shows its own 'loading more items' indicator based on this
+                        hasMore={hasMore}
+                        sortBy={currentSortBy}
+                        onSortByChange={handleSortChange}
+                      />
+                    )}
 
+                    {/* Message when client-side filters result in no displayed listings, but server had items */}
+                    {!isLoadingListingsOverall && // Not loading initial/broad
+                      allFetchedListings.length > 0 && // Server fetched some listings for broader filters
+                      displayedListings.length === 0 && // Client filters resulted in empty display
+                      totalCount > 0 && // Server confirms items exist for broader filters
+                      !displayError && (
+                        <div className="text-center py-10 bg-white p-6 rounded-lg border border-dashed border-gray-300 mt-4">
+                          <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                            No Listings Match Your Specific Filters
+                          </h3>
+                          <p className="text-gray-500">
+                            Try adjusting the filters in the sidebar (e.g.,
+                            amenities, date range).
+                          </p>
+                        </div>
+                      )}
+
+                    {/* Infinite Scroll Trigger and its Loading Indicator */}
                     <div
                       ref={loadMoreRef}
                       className="py-8 text-center min-h-[100px] bg-gray-50/50"
                     >
-                      {isLoadingMore ? (
+                      {isLoadingMore ? ( // Show if actively fetching next page
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <div className="flex space-x-1">
                             <div className="w-3 h-3 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
@@ -500,13 +528,13 @@ export default function ExplorePage() {
                             Loading more listings...
                           </p>
                         </div>
-                      ) : !hasMore && displayedListings.length > 0 ? (
+                      ) : !hasMore && allFetchedListings.length > 0 ? ( // Show if no more AND some items were loaded
                         <p className="text-gray-500 italic">
-                          No more listings to load
+                          All listings loaded.
                         </p>
-                      ) : hasMore ? (
+                      ) : hasMore && allFetchedListings.length > 0 ? ( // Show if more exist AND some items loaded
                         <p className="text-gray-500">
-                          Scroll down to load more
+                          Scroll down to load more.
                         </p>
                       ) : null}
                     </div>
