@@ -730,7 +730,7 @@ Extraction Instructions:
     * state: Infer from "sourceCityNameFromScraper" or "scrapedJsonLD.address.addressRegion".
     * street: Extract from "scrapedDetailPageFullText" or "scrapedJsonLD.address.streetAddress".
     * postalCode: Extract as a **STRING** from "scrapedDetailPageFullText" or "scrapedJsonLD.address.postalCode".
-    * Defaults: street: "Not specified", city: (use derived city or "Unknown City"), state: (use derived state or "N/A"), postalCode: "00000", country: "USA".
+    * Defaults: street: "Not specified", city: (use derived city or "Unknown City"); make sure the city is properly spaced. For example it should be New York and not Newyork, state: (use derived state or "N/A"), postalCode: "00000", country: "USA".
 8.  rooms: Number of bedrooms. Extract from text or "scrapedJsonLD.numberOfRooms". Default 1.
 9.  bathrooms: Number of bathrooms. Extract from text. Default 1.
 10. amenities: Array of strings. Extract from text and "scrapedJsonLD.amenityFeature".
@@ -766,3 +766,9 @@ REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text). If Av
   "feedId": ""
 }`;
 }
+
+const parseLocalDate = (dateStr: string): Date => {
+  // "2024-06-12" → new Date(2024, 5, 12) (months are 0-indexed)
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};

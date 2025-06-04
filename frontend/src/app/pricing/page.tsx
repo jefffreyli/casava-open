@@ -32,10 +32,10 @@ const PricingPage: React.FC = () => {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        alert("Failed to create checkout session.");
+        toast.error("Failed to create checkout session.");
       }
     } catch (err) {
-      alert("Error connecting to payment service.");
+      toast.error("Error connecting to payment service.");
     } finally {
       setLoading(false);
     }
