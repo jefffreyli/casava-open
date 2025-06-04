@@ -36,6 +36,8 @@ export interface ServerSideFilterParams {
   availableTo?: string | null; // YYYY-MM-DD
   source?: ListingSource | null;
   intent?: ListingIntent | null;
+  sortBy?: string | null; // e.g., 'date', 'price'
+  sortOrder?: "asc" | "desc" | null; // Add sortOrder
   // amenities?: string[]; // Example for future server-side amenity filter
 }
 
@@ -206,6 +208,12 @@ export default function useListings(
       }
     }
 
+    // Append sortBy and sortOrder if they exist
+    if (serverSideFilters.sortBy && serverSideFilters.sortOrder) {
+      queryParams.append("sortBy", serverSideFilters.sortBy);
+      queryParams.append("sortOrder", serverSideFilters.sortOrder);
+    }
+
     const queryString = queryParams.toString();
     const baseUrl = `${API_BASE_URL}/listings`; // Ensure API_BASE_URL is correct
     const fullUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
@@ -293,7 +301,7 @@ export default function useListings(
     // if premature refetches become an issue. For now, this is standard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    JSON.stringify(serverSideFilters),
+    JSON.stringify(serverSideFilters), // Key part: stringify to compare content
     activeBackendUserId,
     isBackendSessionReady,
     setSize,
