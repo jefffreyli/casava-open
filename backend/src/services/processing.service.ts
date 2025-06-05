@@ -795,10 +795,10 @@ ${JSON.stringify(rawDataSummary, null, 2)}
    * If seeking, make it clear: "Seeking Studio in Astoria"
    * DO NOT copy or slightly modify the original title.
 
-2. **description (string, max 350 chars):**
+2. **description (string, max 750 chars):**
    * Write a NEW, neutral, factual summary of the housing offer/request.
    * Extract key details like size, features, roommate preferences, lifestyle.
-   * DO NOT copy original description. REPHRASE completely.
+   * DO NOT copy original description. REPHRASE completely. Write in a way that is easy to understand, descriptive, engaging, and concise.
    * Remove marketing fluff and PII.
 
 3. **address (object):**

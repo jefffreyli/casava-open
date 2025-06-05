@@ -185,60 +185,57 @@ export function ListingModal({
       >
         <div className="flex flex-col lg:flex-row flex-grow min-h-0">
           {/* Image Panel (Left) - Adjust width */}
-          <div className="lg:w-[55%] bg-slate-100 flex flex-col items-center justify-center p-1">
-            <div className="relative w-full aspect-[16/9] rounded-md overflow-hidden mb-1">
+          <div className="lg:w-[55%] bg-slate-100 flex flex-col flex-grow min-h-0 p-0">
+            <div className="relative flex-grow min-h-0 flex items-center justify-center rounded-md overflow-hidden bg-slate-200">
               {imageUrls.length > 0 ? (
-                <>
-                  <BaseSixtyFourImage
-                    src={imageUrls[currentImageIndex]}
-                    alt={listing.title || "Listing image"}
-                    fill
-                    className="object-cover"
-                  />
-                  {imageUrls.length > 1 && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/70 hover:bg-white/90 text-gray-700 shadow-md"
-                        onClick={() =>
-                          setCurrentImageIndex(
-                            (prevIndex) =>
-                              (prevIndex - 1 + imageUrls.length) %
-                              imageUrls.length
-                          )
-                        }
-                        aria-label="Previous image"
-                      >
-                        <ChevronLeft className="h-5 w-5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/70 hover:bg-white/90 text-gray-700 shadow-md"
-                        onClick={() =>
-                          setCurrentImageIndex(
-                            (prevIndex) => (prevIndex + 1) % imageUrls.length
-                          )
-                        }
-                        aria-label="Next image"
-                      >
-                        <ChevronRight className="h-5 w-5" />
-                      </Button>
-                    </>
-                  )}
-                </>
+                <BaseSixtyFourImage
+                  src={imageUrls[currentImageIndex]}
+                  alt={listing.title || "Listing image"}
+                  className="object-contain w-full h-full absolute inset-0"
+                  fill
+                />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-200">
                   <span className="text-slate-500">No image available</span>
                 </div>
               )}
+              {imageUrls.length > 1 && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/70 hover:bg-white/90 text-gray-700 shadow-md"
+                    onClick={() =>
+                      setCurrentImageIndex(
+                        (prevIndex) =>
+                          (prevIndex - 1 + imageUrls.length) % imageUrls.length
+                      )
+                    }
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-white/70 hover:bg-white/90 text-gray-700 shadow-md"
+                    onClick={() =>
+                      setCurrentImageIndex(
+                        (prevIndex) => (prevIndex + 1) % imageUrls.length
+                      )
+                    }
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </Button>
+                </>
+              )}
             </div>
 
-            {/* Thumbnails - Horizontal Scroll */}
+            {/* Thumbnails - Horizontal Scroll pinned to bottom */}
             {imageUrls.length > 1 && (
-              <div className="w-full overflow-hidden px-1">
-                <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
+              <div className="w-full overflow-hidden px-1 pb-2">
+                <div className="flex gap-1 overflow-x-auto no-scrollbar">
                   {imageUrls.map((image, index: number) => (
                     <button
                       key={index}
