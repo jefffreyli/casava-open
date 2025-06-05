@@ -58,18 +58,37 @@ const nextConfig: NextConfig = {
     unoptimized: true,
     domains: ["fbcdn.net", "facebook.com", "fna.fbcdn.net", "fbcdn.com"],
   },
-  // Add the rewrites function for proxying in development
+  // Proxying and PostHog rewrites
   async rewrites() {
+    const posthogRewrites = [
+      {
+        source: "/ingest/static/:path*",
+        destination: "https://us-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: "/ingest/:path*",
+        destination: "https://us.i.posthog.com/:path*",
+      },
+      {
+        source: "/ingest/decide",
+        destination: "https://us.i.posthog.com/decide",
+      },
+    ];
+
     if (process.env.NODE_ENV === "development") {
       return [
         {
           source: "/api/backend/:path*",
           destination: "http://localhost:3001/api/:path*",
         },
+        ...posthogRewrites,
       ];
     }
-    return [];
+
+    return posthogRewrites;
   },
+  // This is required to support PostHog trailing slash API requests
+  skipTrailingSlashRedirect: true,
 };
 
 export default nextConfig;

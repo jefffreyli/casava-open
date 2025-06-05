@@ -6,6 +6,7 @@ import { BackendSessionProvider } from "@/contexts/BackendSessionContext";
 import { SessionManager } from "@/components/auth/session-manager";
 import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Toaster } from "@/components/ui/sonner";
+import { PostHogProvider } from "@/components/providers/PostHogProvider";
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
@@ -34,13 +35,15 @@ export default function RootLayout({
         className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
-        <NextAuthSessionProvider>
-          <BackendSessionProvider>
-            <RootLayoutContent>{children}</RootLayoutContent>
-            <SessionManager />
-            <Toaster />
-          </BackendSessionProvider>
-        </NextAuthSessionProvider>
+        <PostHogProvider>
+          <NextAuthSessionProvider>
+            <BackendSessionProvider>
+              <RootLayoutContent>{children}</RootLayoutContent>
+              <SessionManager />
+              <Toaster />
+            </BackendSessionProvider>
+          </NextAuthSessionProvider>
+        </PostHogProvider>
       </body>
     </html>
   );
