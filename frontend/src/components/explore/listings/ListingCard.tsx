@@ -91,6 +91,83 @@ export function ListingCard({ listing }: ListingCardProps) {
     <FacebookLogo size={14} weight="fill" />
   );
 
+  const capitalizeCityName = (city: string): string => {
+    // Special cases for city names
+    const specialCases: { [key: string]: string } = {
+      "long island city": "Long Island City",
+      "new york city": "New York City",
+      "san francisco": "San Francisco",
+      "los angeles": "Los Angeles",
+      "san diego": "San Diego",
+      "san jose": "San Jose",
+      "las vegas": "Las Vegas",
+      "salt lake city": "Salt Lake City",
+      "kansas city": "Kansas City",
+      "oklahoma city": "Oklahoma City",
+      "fort worth": "Fort Worth",
+      "fort lauderdale": "Fort Lauderdale",
+      "fort wayne": "Fort Wayne",
+      "fort collins": "Fort Collins",
+      "fort smith": "Fort Smith",
+      "fort myers": "Fort Myers",
+      "fort pierce": "Fort Pierce",
+      "fort walton beach": "Fort Walton Beach",
+      "fort dodge": "Fort Dodge",
+      "fort morgan": "Fort Morgan",
+      "fort polk": "Fort Polk",
+      "fort riley": "Fort Riley",
+      "fort hood": "Fort Hood",
+      "fort bliss": "Fort Bliss",
+      "fort lewis": "Fort Lewis",
+      "fort bragg": "Fort Bragg",
+      "fort benning": "Fort Benning",
+      "fort campbell": "Fort Campbell",
+      "fort knox": "Fort Knox",
+      "fort leavenworth": "Fort Leavenworth",
+      "fort meade": "Fort Meade",
+      "fort dix": "Fort Dix",
+      "fort drum": "Fort Drum",
+      "fort gordon": "Fort Gordon",
+      "fort jackson": "Fort Jackson",
+      "fort lee": "Fort Lee",
+      "fort leonard wood": "Fort Leonard Wood",
+      "fort sill": "Fort Sill",
+      "fort stewart": "Fort Stewart",
+      "fort wainwright": "Fort Wainwright",
+      "fort carson": "Fort Carson",
+      "fort irwin": "Fort Irwin",
+      "fort huachuca": "Fort Huachuca",
+      "fort hunter liggett": "Fort Hunter Liggett",
+      "fort mccoy": "Fort McCoy",
+      "fort pickett": "Fort Pickett",
+      "fort polk south": "Fort Polk South",
+      "fort riley north": "Fort Riley North",
+      "fort sill north": "Fort Sill North",
+      "fort stewart south": "Fort Stewart South",
+      "fort wainwright north": "Fort Wainwright North",
+      "fort carson north": "Fort Carson North",
+      "fort irwin north": "Fort Irwin North",
+      "fort huachuca north": "Fort Huachuca North",
+      "fort hunter liggett north": "Fort Hunter Liggett North",
+      "fort mccoy north": "Fort McCoy North",
+      "fort pickett north": "Fort Pickett North",
+    };
+
+    // Convert to lowercase for comparison
+    const lowerCity = city.toLowerCase();
+
+    // Check if it's a special case
+    if (specialCases[lowerCity]) {
+      return specialCases[lowerCity];
+    }
+
+    // Handle regular city names
+    return city
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent opening modal when clicking heart
     const newLikeStatus = await toggleLike(listing.id);
@@ -165,6 +242,32 @@ export function ListingCard({ listing }: ListingCardProps) {
       );
     });
   }, [imageUrls.length, currentImageIndex, getVisibleDotIndices]);
+
+  const formatAvailableDates = (
+    from?: string | Date,
+    to?: string | Date
+  ): string => {
+    if (!from) return "No start date mentioned";
+
+    const formatDate = (date: string | Date) => {
+      const d = new Date(date);
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    };
+
+    const startDate = formatDate(from);
+
+    // If no end date or same as start date, just return start date
+    if (!to || new Date(from).getTime() === new Date(to).getTime()) {
+      return `Available from ${startDate}`;
+    }
+
+    const endDate = formatDate(to);
+    return `Available ${startDate} - ${endDate}`;
+  };
 
   return (
     <>
@@ -309,15 +412,19 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
 
             {/* Location and time */}
-            <div className="mb-2 flex justify-between">
+            <div className="mb-2 flex flex-col gap-1">
+              <div className="flex justify-between">
+                <p className="text-gray-600 text-xs">
+                  {address?.city
+                    ? capitalizeCityName(address.city)
+                    : "Unknown Location"}
+                </p>
+                <p className="text-gray-500 text-xs">
+                  Posted {calculateRelativeTime(postTime)}
+                </p>
+              </div>
               <p className="text-gray-600 text-xs">
-                {address?.city
-                  ? address.city.charAt(0).toUpperCase() +
-                    address.city.slice(1).toLowerCase()
-                  : "Unknown Location"}
-              </p>
-              <p className="text-gray-500 text-xs">
-                Posted {calculateRelativeTime(postTime)}
+                {formatAvailableDates(availableFrom, availableTo)}
               </p>
             </div>
 

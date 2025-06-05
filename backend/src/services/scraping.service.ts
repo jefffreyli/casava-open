@@ -505,6 +505,12 @@ export async function scrapeDetailPageWithNewSession(
             .substring(0, 7000);
         }
 
+        const allFoundImageSources: {
+          url: string;
+          sourceContext: "imgList" | "thumbLink" | "genericImg";
+        }[] = [];
+
+        // 1. Extract from 'var imgList' (High Priority)
         $d("script").each((_i, el) => {
           const scriptContent = $d(el).html();
           if (scriptContent && scriptContent.includes("var imgList =")) {
@@ -516,6 +522,7 @@ export async function scrapeDetailPageWithNewSession(
                   parsedImgList.forEach((imgEntry: any) => {
                     if (imgEntry && typeof imgEntry.url === "string") {
                       let resolvedUrl = imgEntry.url;
+                      // Resolve relative URLs (if any, though imgList usually has full URLs)
                       if (
                         !resolvedUrl.startsWith("http") &&
                         !resolvedUrl.startsWith("data:")
@@ -525,76 +532,143 @@ export async function scrapeDetailPageWithNewSession(
                             resolvedUrl,
                             itemData.post_url
                           ).toString();
-                        } catch (urlError) {
-                          return;
+                        } catch (e) {
+                          resolvedUrl = undefined;
                         }
                       }
                       if (
+                        resolvedUrl &&
                         (resolvedUrl.startsWith("http") ||
-                          resolvedUrl.startsWith("data:image")) &&
-                        !detailPageImages.includes(resolvedUrl)
+                          resolvedUrl.startsWith("data:image"))
                       ) {
-                        detailPageImages.push(resolvedUrl);
+                        allFoundImageSources.push({
+                          url: resolvedUrl,
+                          sourceContext: "imgList",
+                        });
                       }
                     }
                   });
                 }
               }
             } catch (scriptParseError) {
-              /* ignore */
+              logger.warn(
+                `[ScrapingService][Feed:${feedIdForLogging}][CraigslistDetail] Error parsing imgList: ${
+                  (scriptParseError as Error).message
+                }`
+              );
             }
           }
         });
+
+        // 2. Extract from common image selectors, prioritizing linked full images from thumbs
         $d(
           ".gallery img, .swipe img, .carousel img, .slider-image img, #imagecol img, .userbody img, figure.iw img, .slide img, .swipe-wrap .slide img, #thumbs a.thumb, .gallerynav a, #postingbody img, [data-imgsrc], [data-src], [data-thumb]"
         ).each((_idx, imgEl) => {
-          const $img = $d(imgEl);
-          let imgSrc =
-            $img.attr("src") ||
-            $img.attr("data-src") ||
-            $img.attr("data-imgsrc") ||
-            $img.attr("data-thumb");
-          if (
-            $img.is("a") &&
-            ($img.attr("href")?.match(/\.(jpeg|jpg|gif|png)$/i) ||
-              $img.find("img").length > 0)
-          ) {
-            imgSrc =
-              $img.attr("href") ||
-              imgSrc ||
-              $img.find("img").attr("src") ||
-              $img.find("img").attr("data-src");
-          }
-          if (imgSrc && imgSrc.startsWith("url("))
-            imgSrc = imgSrc.replace(/^url\(['"]?/, "").replace(/['"]?\)$/, "");
+          const $imgElement = $d(imgEl);
+          let imageUrl: string | undefined;
+          let context: "thumbLink" | "genericImg" = "genericImg";
 
-          if (
-            imgSrc &&
-            !imgSrc.startsWith("//") &&
-            !imgSrc.startsWith("http") &&
-            !imgSrc.startsWith("data:")
-          ) {
-            try {
-              imgSrc = new URL(imgSrc, itemData.post_url).toString();
-            } catch (e) {
-              imgSrc = undefined;
+          if ($imgElement.is("a")) {
+            // If it's an anchor tag, it might link to a larger image
+            const href = $imgElement.attr("href");
+            if (href && href.match(/\.(jpeg|jpg|gif|png)$/i)) {
+              imageUrl = href;
+              context = "thumbLink"; // Higher quality if linked from a thumbnail structure
+            } else if ($imgElement.find("img").length > 0) {
+              // Fallback to img src if href is not an image
+              imageUrl =
+                $imgElement.find("img").attr("src") ||
+                $imgElement.find("img").attr("data-src");
             }
-          } else if (imgSrc && imgSrc.startsWith("//")) {
-            try {
-              const base = new URL(itemData.post_url);
-              imgSrc = `${base.protocol}${imgSrc}`;
-            } catch (e) {
-              imgSrc = undefined;
-            }
+          } else {
+            // If it's a direct image tag
+            imageUrl =
+              $imgElement.attr("src") ||
+              $imgElement.attr("data-src") ||
+              $imgElement.attr("data-imgsrc") ||
+              $imgElement.attr("data-thumb");
           }
-          if (
-            imgSrc &&
-            (imgSrc.startsWith("data:image") || imgSrc.startsWith("http")) &&
-            !detailPageImages.includes(imgSrc)
-          ) {
-            detailPageImages.push(imgSrc);
+
+          if (imageUrl && imageUrl.startsWith("url(")) {
+            // Handle CSS background images
+            imageUrl = imageUrl
+              .replace(/^url\(['"]?/, "")
+              .replace(/['"]?\)$/, "");
+          }
+
+          // Resolve relative URLs
+          if (imageUrl) {
+            if (!imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
+              try {
+                imageUrl = new URL(imageUrl, itemData.post_url).toString();
+              } catch (e) {
+                imageUrl = undefined;
+              }
+            } else if (imageUrl.startsWith("//")) {
+              // Handle protocol-relative URLs
+              try {
+                const base = new URL(itemData.post_url);
+                imageUrl = `${base.protocol}${imageUrl}`;
+              } catch (e) {
+                imageUrl = undefined;
+              }
+            }
+
+            if (
+              imageUrl &&
+              (imageUrl.startsWith("http") || imageUrl.startsWith("data:image"))
+            ) {
+              allFoundImageSources.push({
+                url: imageUrl,
+                sourceContext: context,
+              });
+            }
           }
         });
+
+        // 3. Deduplicate and prioritize based on URL patterns and source context
+        const imageQualityMap = new Map<
+          string,
+          { url: string; qualityScore: number }
+        >();
+
+        const getResolutionScore = (url: string): number => {
+          if (url.includes("1200x900")) return 5;
+          if (url.includes("600x450")) return 4;
+          if (url.includes("300x300")) return 3;
+          if (url.includes("50x50c")) return 1;
+          return 2; // Generic or unknown resolution
+        };
+
+        allFoundImageSources.forEach((srcInfo) => {
+          // Extract a base ID from the URL, e.g., "01616_2Z5PKHUUg9F_0jm0pO"
+          // from "https://images.craigslist.org/01616_2Z5PKHUUg9F_0jm0pO_600x450.jpg"
+          const nameMatch = srcInfo.url.match(
+            /([a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)+)(?:_\d+x\d+c?)?\.\w+$/
+          );
+          const baseImageId = nameMatch ? nameMatch[1] : srcInfo.url; // Fallback to full URL if pattern fails
+
+          let currentQualityScore = getResolutionScore(srcInfo.url);
+          if (srcInfo.sourceContext === "imgList") currentQualityScore += 10; // Prioritize imgList
+          if (srcInfo.sourceContext === "thumbLink") currentQualityScore += 5; // Prioritize links from thumbs over generic images
+
+          const existingEntry = imageQualityMap.get(baseImageId);
+          if (
+            !existingEntry ||
+            currentQualityScore > existingEntry.qualityScore
+          ) {
+            imageQualityMap.set(baseImageId, {
+              url: srcInfo.url,
+              qualityScore: currentQualityScore,
+            });
+          }
+        });
+
+        // Populate the final detailPageImages with the best URL for each baseImageId
+        detailPageImages = Array.from(imageQualityMap.values())
+          .sort((a, b) => b.qualityScore - a.qualityScore) // Optional: sort by quality
+          .map((entry) => entry.url);
+
         success = true;
         break;
       } else {
@@ -1316,11 +1390,49 @@ export async function scrapeAndProcessUrl(
         });
       }
 
+      // Filter out listings without images
+      const listingsWithImages = allProcessedListings.filter(
+        (listing) =>
+          listing.images &&
+          Array.isArray(listing.images) &&
+          listing.images.length > 0
+      );
+
+      logger.info(
+        `[ScrapingService][Feed:${feedId}] Filtered for images: ${listingsWithImages.length} of ${allProcessedListings.length} listings have images.`
+      );
+
+      if (listingsWithImages.length === 0) {
+        logger.info(
+          `[ScrapingService][Feed:${feedId}] No listings with images found after processing.`
+        );
+        if (isInitialScrape) {
+          await prisma.feed.update({
+            where: { id: feedId },
+            data: {
+              initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+              initialScrapeProgress: 100,
+              initialScrapeMessage: "No listings with images found.",
+              initialScrapeEndedAt: new Date(),
+              scrapeStatus: ScrapeStatus.IDLE,
+              lastScrapedAt: new Date(),
+            },
+          });
+        } else {
+          await prisma.feed.update({
+            where: { id: feedId },
+            data: {
+              scrapeStatus: ScrapeStatus.IDLE,
+              lastScrapedAt: new Date(),
+              lastScrapeError: "No listings with images found.",
+            },
+          });
+        }
+        return [];
+      }
+
       const savedToListingsDb: Prisma.ListingCreateManyInput[] = [];
-      for (const [
-        index,
-        standardizedListing,
-      ] of allProcessedListings.entries()) {
+      for (const [index, standardizedListing] of listingsWithImages.entries()) {
         let sId =
           standardizedListing.sourceId ||
           standardizedListing.postUrl?.split("/").pop()?.replace(".html", "") ||

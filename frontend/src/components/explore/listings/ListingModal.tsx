@@ -12,6 +12,9 @@ import {
   Bath,
   CalendarDays,
   XIcon, // Changed from X to XIcon for consistency if using lucide-react
+  FileText,
+  Info,
+  CheckCircle,
 } from "lucide-react";
 import { formatDate, formatCurrency } from "@/lib/utils"; // Assuming formatCurrency exists
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -61,13 +64,87 @@ export function ListingModal({
     onFavoriteToggle(newLikeStatus);
   };
 
+  const capitalizeCityName = (city: string): string => {
+    // Special cases for city names
+    const specialCases: { [key: string]: string } = {
+      "long island city": "Long Island City",
+      "new york city": "New York City",
+      "san francisco": "San Francisco",
+      "los angeles": "Los Angeles",
+      "san diego": "San Diego",
+      "san jose": "San Jose",
+      "las vegas": "Las Vegas",
+      "salt lake city": "Salt Lake City",
+      "kansas city": "Kansas City",
+      "oklahoma city": "Oklahoma City",
+      "fort worth": "Fort Worth",
+      "fort lauderdale": "Fort Lauderdale",
+      "fort wayne": "Fort Wayne",
+      "fort collins": "Fort Collins",
+      "fort smith": "Fort Smith",
+      "fort myers": "Fort Myers",
+      "fort pierce": "Fort Pierce",
+      "fort walton beach": "Fort Walton Beach",
+      "fort dodge": "Fort Dodge",
+      "fort morgan": "Fort Morgan",
+      "fort polk": "Fort Polk",
+      "fort riley": "Fort Riley",
+      "fort hood": "Fort Hood",
+      "fort bliss": "Fort Bliss",
+      "fort lewis": "Fort Lewis",
+      "fort bragg": "Fort Bragg",
+      "fort benning": "Fort Benning",
+      "fort campbell": "Fort Campbell",
+      "fort knox": "Fort Knox",
+      "fort leavenworth": "Fort Leavenworth",
+      "fort meade": "Fort Meade",
+      "fort dix": "Fort Dix",
+      "fort drum": "Fort Drum",
+      "fort gordon": "Fort Gordon",
+      "fort jackson": "Fort Jackson",
+      "fort lee": "Fort Lee",
+      "fort leonard wood": "Fort Leonard Wood",
+      "fort sill": "Fort Sill",
+      "fort stewart": "Fort Stewart",
+      "fort wainwright": "Fort Wainwright",
+      "fort carson": "Fort Carson",
+      "fort irwin": "Fort Irwin",
+      "fort huachuca": "Fort Huachuca",
+      "fort hunter liggett": "Fort Hunter Liggett",
+      "fort mccoy": "Fort McCoy",
+      "fort pickett": "Fort Pickett",
+      "fort polk south": "Fort Polk South",
+      "fort riley north": "Fort Riley North",
+      "fort sill north": "Fort Sill North",
+      "fort stewart south": "Fort Stewart South",
+      "fort wainwright north": "Fort Wainwright North",
+      "fort carson north": "Fort Carson North",
+      "fort irwin north": "Fort Irwin North",
+      "fort huachuca north": "Fort Huachuca North",
+      "fort hunter liggett north": "Fort Hunter Liggett North",
+      "fort mccoy north": "Fort McCoy North",
+      "fort pickett north": "Fort Pickett North",
+    };
+
+    // Convert to lowercase for comparison
+    const lowerCity = city.toLowerCase();
+
+    // Check if it's a special case
+    if (specialCases[lowerCity]) {
+      return specialCases[lowerCity];
+    }
+
+    // Handle regular city names
+    return city
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
   const formatDisplayAddress = (address: Listing["address"]): string => {
     if (!address) return "Location not specified";
     const parts = [
-      address.city
-        ? address.city.charAt(0).toUpperCase() +
-          address.city.slice(1).toLowerCase()
-        : "",
+      address.city ? capitalizeCityName(address.city) : "",
       address.state,
     ]; // Simpler for modal: City, State
     return parts
@@ -258,63 +335,56 @@ export function ListingModal({
               </div>
             </div>
 
-            <div className="overflow-y-auto flex-grow space-y-4 text-sm no-scrollbar pr-1">
+            <div className="overflow-y-auto flex-grow space-y-6 text-sm no-scrollbar pr-1">
               {listing.description && (
-                <div>
-                  <h3 className="text-base font-semibold text-gray-700 mb-2">
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="text-base font-semibold text-gray-900 mb-3">
                     Description
                   </h3>
-                  <p className="text-gray-600 whitespace-pre-wrap leading-relaxed max-h-32 overflow-y-auto">
+                  <p className="text-gray-600 whitespace-pre-wrap leading-relaxed">
                     {listing.description}
                   </p>
                 </div>
               )}
 
-              <div>
-                <h3 className="text-base font-semibold text-gray-700 mb-2">
+              <div className="border border-gray-200 rounded-lg p-4">
+                <h3 className="text-base font-semibold text-gray-900 mb-4">
                   Additional Details
                 </h3>
-                <ul className="space-y-2 pl-1">
-                  {renderDetailItem(
-                    "Gender Preference",
-                    listing.genderPreference === "N/A"
-                      ? null
-                      : listing.genderPreference
-                  )}
-                  {renderDetailItem("Parking", listing.parking)}
-                  {renderDetailItem("Utilities", listing.utilitiesIncluded)}
-                  {listing.securityDeposit &&
-                    listing.securityDeposit !== "Not specified" &&
-                    renderDetailItem(
-                      "Security Deposit",
-                      listing.securityDeposit
+                <div className="space-y-4">
+                  <div className="space-y-3">
+                    {renderDetailItem(
+                      "Gender Preference",
+                      listing.genderPreference === "N/A"
+                        ? null
+                        : listing.genderPreference
                     )}
-                  {listing.amenities && listing.amenities.length > 0 && (
-                    <>
-                      <li className="text-sm text-gray-600">
-                        <span className="font-medium text-gray-800">
-                          Amenities:
-                        </span>
-                      </li>
-                      {listing.amenities.map((amenity, index) => (
-                        <li key={index} className="text-sm text-gray-600 pl-4">
-                          • {amenity}
-                        </li>
-                      ))}
-                    </>
-                  )}
-                </ul>
-              </div>
-
-              {listing.contactInfo &&
-                listing.contactInfo !== "Not specified" && (
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-700 mb-2">
-                      Contact
-                    </h3>
-                    <p className="text-gray-600">{listing.contactInfo}</p>
+                    {renderDetailItem("Parking", listing.parking)}
+                    {renderDetailItem("Utilities", listing.utilitiesIncluded)}
+                    {listing.securityDeposit &&
+                      listing.securityDeposit !== "Not specified" &&
+                      renderDetailItem(
+                        "Security Deposit",
+                        listing.securityDeposit
+                      )}
                   </div>
-                )}
+
+                  {listing.amenities && listing.amenities.length > 0 && (
+                    <div className="border-t border-gray-200 pt-4">
+                      <h4 className="font-medium text-gray-800 mb-3">
+                        Amenities
+                      </h4>
+                      <ul className="space-y-2">
+                        {listing.amenities.map((amenity, index) => (
+                          <li key={index} className="text-sm text-gray-600">
+                            • {amenity}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="mt-auto pt-4">

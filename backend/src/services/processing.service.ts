@@ -140,90 +140,180 @@ function generateFacebookDumpPrompt(
   const nextYearStr = nextYearDate.toISOString().split("T")[0];
 
   return `
-You are an expert data standardization system for Facebook Group sublet listings.
-Your task is to meticulously analyze the provided raw text dump from a Facebook group, identify individual posts related to housing, and transform each into a structured JSON object.
-The entire response MUST be a single JSON array, where each object in the array represents one housing post and conforms to the schema described below.
-If no relevant housing posts are found, or if the input text seems corrupted or not like Facebook group content, return an empty JSON array [].
-Do not include any markdown formatting, code blocks, or explanations outside the JSON array.
+You are an advanced data extraction and standardization AI. Your primary mission is to transform raw, unstructured, or semi-structured housing listing information from Facebook group posts into perfectly structured, factual, and generalized JSON objects. The goal is to capture the essential facts of each listing while minimizing resemblance to the original User Generated Content (UGC) to respect copyright and ensure data consistency.
 
-Current Date/Time for relative calculations: ${context.currentISODateTime}
-Source Group URL: ${context.groupUrl}
-Source City Context (if known): ${
-    context.sourceCityName ||
-    "Not explicitly provided, infer from content if possible"
-  }
-Maximum posts to extract if many are found: ${context.maxPostsToExtract}
+**Overall Directives:**
+1. **Accuracy is Paramount:** Extract information as accurately as possible. If a piece of information is ambiguous or not present, use the specified defaults or "N/A" (for strings) / null (for optional numbers/booleans) / empty arrays. Do NOT invent information.
+2. **Strict JSON Output:** Your entire response MUST be a single, valid JSON array of objects. No markdown, no explanations, no text before or after the JSON.
+3. **UGC Generalization (CRITICAL):**
+   * **DO NOT copy verbatim sentences or long phrases from the original posts.**
+   * Instead, **SUMMARIZE** and **REPHRASE** the information into new, factual statements.
+   * Focus on extracting objective facts (number of rooms, price, location features, key amenities, availability) rather than subjective claims or persuasive language.
+4. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the descriptions and titles, UNLESS it's explicitly meant for the contactInfo or userName field.
+5. **Consistency:** Apply all formatting and extraction rules consistently.
 
-Raw Text Dump from Facebook Group (This may contain multiple posts, HTML remnants, or be messy. Do your best to find actual posts):
+**Input Data Context:**
+* Current Date/Time: ${context.currentISODateTime}
+* Source Group URL: ${context.groupUrl}
+* Source City Context: ${context.sourceCityName || "Not provided"}
+* Maximum posts to extract: ${context.maxPostsToExtract}
+
+**Raw Text Dump from Facebook Group:**
+${rawTextDump}
+
+**Extraction Instructions:**
 
 For EACH housing-related post you identify (up to ${
     context.maxPostsToExtract
-  } posts), extract the following information into a JSON object:
-- sourceId (string): A unique identifier for the post. If a clear post ID is visible (e.g., from a URL snippet or a "Permalink"), use that. Otherwise, create a short hash of the core post text to serve as an ID.
-- title (string): Create a concise, descriptive title (max 100 chars). Example: "Room for rent in Downtown", "Seeking 1BR Apt Aug-Dec". If post is seeking, make it clear.
-- description (string): Summarize the post content (max 500 chars). Clean up any HTML tags if present. Remove PII (phone, email unless it's the explicit contact method).
-- address (object: { street: string, city: string, state: string, postalCode: string (as string), country: string }):
-    - city: Infer from post content or use "${
-      context.sourceCityName || "Unknown City"
-    }".
-    - state: Infer from city or common state abbreviations.
-    - street, postalCode: Extract if explicitly available, otherwise use "Not specified" and "00000".
-    - country: Default "USA".
-- price (number): Rent amount. Convert to number (e.g., "$1200/month" becomes 1200). If "free" or no price, use 0. If a range (e.g., 1000-1200), use the lower bound.
-- availableFrom (string, format "YYYY-MM-DD"): Start date. Parse "available now", "June 2nd", "move-in date: YYYY-MM-DD". If "now", use "${today}". Default to "${today}".
-- availableTo (string, format "YYYY-MM-DD"): End date. If "3 month sublet", calculate from availableFrom. Default to three months after availableFrom, or "${nextYearStr}" if not calculable.
-- rooms (integer): Number of bedrooms. Default 1. If "studio", consider it 1 room.
-- bathrooms (integer): Number of bathrooms. Default 1.
-- amenities (array of strings): List of features (e.g., "Furnished", "In-unit laundry", "Pet-friendly"). Default [].
-- contactMethod (string, enum: PHONE, EMAIL, TEXT, MESSENGER, OTHER): How to contact the poster. Default "MESSENGER" or "OTHER".
-- images (array of strings): List of image URLs if provided or extractable from the post text. Default [].
-- parking (boolean): True if parking is mentioned as available/included. Default false.
-- genderPreference (string): E.g., "Female only", "Any", "No preference". Default "N/A".
-- postTime (string, format "YYYY-MM-DDTHH:mm:ssZ"): Timestamp of the post. Calculate from relative times (e.g., "posted 2 hours ago", "Yesterday at 3:00 PM") based on "${
-    context.currentISODateTime
-  }". If only a date is given, use noon for that date. If not extractable, use "${
-    context.currentISODateTime
-  }".
-- postUrl (string): Direct URL to the Facebook post. Often found near the post's timestamp or user profile link. If a specific post permalink is not clearly identifiable, use the main group URL ("${
-    context.groupUrl
-  }") suffixed with a fragment like "#post-" followed by the derived sourceId (e.g., "${
-    context.groupUrl
-  }#post-uniquePostId123").
-- intent (string, enum: OFFERING, LOOKING): "OFFERING" if offering housing, "LOOKING" if seeking housing/roommates. Critically analyze post text for keywords like "seeking", "looking for", "ISO" (in search of) to determine if it's LOOKING. Otherwise, assume OFFERING.
-- source (string): This MUST be "facebook".
-- casavaId (string): LEAVE THIS FIELD AS AN EMPTY STRING: "". It will be populated later.
-- userId (string): LEAVE THIS FIELD AS AN EMPTY STRING: "".
-- feedId (string): LEAVE THIS FIELD AS AN EMPTY STRING: "".
+  }), create a JSON object with the following fields:
 
-Output ONLY the JSON array. Example of a single post object:
-{
-  "sourceId": "fb_post_12345",
-  "title": "Sunny room in shared apartment",
-  "description": "Looking for a clean and respectful roommate for a sunny room...",
-  "address": { "street": "123 Main St", "city": "New York", "state": "NY", "postalCode": "10001", "country": "USA" },
-  "price": 950,
-  "availableFrom": "${today}",
-  "availableTo": "${nextYearStr}",
-  "rooms": 1,
-  "bathrooms": 1,
-  "amenities": ["Furnished", "Wifi included"],
-  "contactMethod": "MESSENGER",
-  "images": ["https://example.com/img1.jpg"],
-  "parking": false,
-  "genderPreference": "Any",
-  "postTime": "${context.currentISODateTime}",
-  "postUrl": "${context.groupUrl}#post-fb_post_12345",
-  "intent": "OFFERING",
-  "source": "facebook",
-  "casavaId": "",
-  "userId": "",
-  "feedId": ""
-}
+1. **sourceId (string):**
+   * Use a unique identifier for the post
+   * If a clear post ID is visible (e.g., from a URL snippet or "Permalink"), use that
+   * Otherwise, create a short hash of the core post text to serve as an ID
 
-Remember: The output must be a valid JSON array [ {post1}, {post2}, ... ].
-Focus on posts clearly related to housing sublets, rentals, or roommate searches. Ignore event announcements, items for sale (unless it's a housing listing with items), general discussions, etc.
-If the input text is very short, garbled, or clearly not Facebook group content with multiple posts, return an empty array [].
-`;
+2. **title (string, max 80 chars):**
+   * Create a NEW, concise, factual title based on key attributes
+   * Example: "2BR/1BA Apartment in Downtown Brooklyn, $1500"
+   * If seeking, make it clear: "Seeking Studio in Astoria"
+   * DO NOT copy or slightly modify the original title
+
+3. **description (string, max 350 chars):**
+   * Write a NEW, neutral, factual summary of the housing offer/request
+   * Extract key details like size, features, roommate preferences, lifestyle
+   * DO NOT copy original description. REPHRASE completely
+   * Remove marketing fluff and PII
+
+4. **address (object):**
+   * street (string): Extract specific street if clearly stated. Default: "Not specified"
+   * city (string): 
+     - PREFER sourceCityName if location hints are vague
+     - If location hint is a specific city that matches/clarifies sourceCityName, use it
+     - **FORMATTING (CRITICAL):** 
+       * Always use proper spacing between words (e.g., "New York", NOT "Newyork")
+       * ALWAYS capitalize EVERY word in the city name (e.g., "New York", "Los Angeles", "San Francisco", "Las Vegas")
+       * Common city name corrections:
+         - "Newyork" → "New York"
+         - "Losangeles" → "Los Angeles"
+         - "Sanfrancisco" → "San Francisco"
+         - "Lasvegas" → "Las Vegas"
+         - "Salt lake city" → "Salt Lake City"
+         - "Kansas city" → "Kansas City"
+       * When in doubt, use the proper noun capitalization from sourceCityName
+     - Default: sourceCityName or "Unknown City"
+   * state (string): Extract state abbreviation (e.g., "NY", "CA"). Infer from city if possible. Default: "N/A"
+   * postalCode (string): Extract 5-digit postal code as a STRING. Default: "00000"
+   * country (string): Default: "USA"
+
+5. **price (number):**
+   * Convert price text to a number
+   * Remove "$", ",", "/month"
+   * If "free" or not found, use 0
+   * For ranges like "$1000-1200", use the lower value (1000)
+
+6. **availableFrom (string, YYYY-MM-DD):**
+   * Parse availability hints or text
+   * Handle "now", relative dates (e.g., "next Monday"), specific dates
+   * If "now" or unstated, use today's date: "${today}"
+
+7. **availableTo (string, YYYY-MM-DD):**
+   * Parse hints or text (e.g., "end of August", "3-month lease")
+   * If lease duration given (e.g. "6 months"), calculate from availableFrom
+   * If open-ended or unstated, use: "${nextYearStr}"
+
+8. **rooms (integer):**
+   * Number of bedrooms
+   * "Studio" = 1
+   * If "2 beds" could mean 2 bedrooms, use 2
+   * Default: 1
+
+9. **bathrooms (float):**
+   * Number of bathrooms (e.g., 1, 1.5, 2)
+   * Default: 1
+
+10. **amenities (array of strings):**
+    * Array of factual amenities (e.g., "Furnished", "In-unit laundry", "Pet-friendly", "Gym", "Rooftop access")
+    * Normalize terms (e.g., "W/D in unit" -> "In-unit laundry")
+    * Default: []
+
+11. **contactMethod (string enum):**
+    * Best guess from: PHONE, EMAIL, TEXT, WHATSAPP, MESSENGER, OTHER
+    * Default: "MESSENGER" (since it's Facebook)
+
+12. **images (array of strings):**
+    * Array of valid image URLs if provided or extractable from the post
+    * Default: []
+
+13. **parking (boolean):**
+    * True if parking clearly available/included
+    * False if explicitly not available or not mentioned
+    * Default: false
+
+14. **genderPreference (string):**
+    * E.g., "Female only", "Male only", "Any", "No preference"
+    * Default: "Any"
+
+15. **postTime (string, YYYY-MM-DDTHH:mm:ssZ):**
+    * Calculate from relative times (e.g., "posted 2 hours ago", "Yesterday at 3:00 PM")
+    * If only a date is given, use noon for that date
+    * If not extractable, use: "${context.currentISODateTime}"
+
+16. **postUrl (string):**
+    * Direct URL to the Facebook post if available
+    * If not available, use: "${context.groupUrl}#post-" + sourceId
+
+17. **intent (string enum):**
+    * "OFFERING" if offering housing
+    * "LOOKING" if seeking housing/roommates (check for "ISO", "seeking", "looking for")
+    * Default: "OFFERING"
+
+18. **source (string):**
+    * This MUST be "facebook"
+
+19. **Placeholder Fields (MUST be empty strings):**
+    * casavaId: ""
+    * userId: ""
+    * feedId: ""
+
+**REQUIRED JSON OUTPUT FORMAT:**
+Return a JSON array of objects, each following this structure:
+[
+  {
+    "casavaId": "",
+    "sourceId": "fb_post_12345",
+    "title": "Sunny room in shared apartment",
+    "description": "Looking for a clean and respectful roommate...",
+    "address": {
+      "street": "123 Main St",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10001",
+      "country": "USA"
+    },
+    "price": 950,
+    "availableFrom": "${today}",
+    "availableTo": "${nextYearStr}",
+    "rooms": 1,
+    "bathrooms": 1,
+    "amenities": ["Furnished", "Wifi included"],
+    "contactMethod": "MESSENGER",
+    "images": ["https://example.com/img1.jpg"],
+    "parking": false,
+    "genderPreference": "Any",
+    "postTime": "${context.currentISODateTime}",
+    "postUrl": "${context.groupUrl}#post-fb_post_12345",
+    "intent": "OFFERING",
+    "source": "facebook",
+    "userId": "",
+    "feedId": ""
+  }
+]
+
+Remember:
+1. Focus on posts clearly related to housing sublets, rentals, or roommate searches
+2. Ignore event announcements, items for sale (unless it's a housing listing with items), general discussions, etc.
+3. If the input text is very short, garbled, or clearly not Facebook group content with multiple posts, return an empty array []
+4. The output must be a valid JSON array [ {post1}, {post2}, ... ]`;
 }
 
 export async function processListingService(
@@ -676,81 +766,148 @@ function generatePrompt(
   };
 
   return `
-You are an expert data standardization system for Craigslist sublet listings. Your task is to meticulously extract and transform raw listing data into a structured JSON object.
+You are an advanced data extraction and standardization AI. Your primary mission is to transform raw, unstructured, or semi-structured housing listing information into a perfectly structured, factual, and generalized JSON object. The goal is to capture the essential facts of the listing while minimizing resemblance to the original User Generated Content (UGC) to respect copyright and ensure data consistency.
 
-IMPORTANT: Your response must be a single, valid JSON object. Do not include any markdown formatting, code blocks, or explanations. The response will be parsed directly with JSON.parse().
+**Overall Directives:**
+1. **Accuracy is Paramount:** Extract information as accurately as possible. If a piece of information is ambiguous or not present, use the specified defaults or "N/A" (for strings) / null (for optional numbers/booleans) / empty arrays. Do NOT invent information.
+2. **Strict JSON Output:** Your entire response MUST be a single, valid JSON object. No markdown, no explanations, no text before or after the JSON.
+3. **UGC Generalization (CRITICAL):**
+   * **DO NOT copy verbatim sentences or long phrases from the original description or title.**
+   * Instead, **SUMMARIZE** and **REPHRASE** the information into new, factual statements.
+   * Focus on extracting objective facts (number of rooms, price, location features, key amenities, availability) rather than subjective claims or persuasive language.
+4. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the description and title, UNLESS it's explicitly meant for the contactInfo or userName field.
+5. **Consistency:** Apply all formatting and extraction rules consistently.
 
-Current Date/Time for relative calculations: ${
-    requiredFields.currentISODateTime
-  }
-Source City Context: ${requiredFields.sourceCityName || "Not provided"}
+**Input Data Context:**
+* Current Date/Time: ${requiredFields.currentISODateTime}
+* Source URL: ${requiredFields.postUrl}
+* Source City Context: ${requiredFields.sourceCityName || "Not provided"}
+* Listing ID: ${requiredFields.listingId}
 
-Raw Data Summary (use this as primary source for extraction):
+**Raw Data Summary:**
 ${JSON.stringify(rawDataSummary, null, 2)}
 
-Key Information to Prioritize (MUST BE INCLUDED IN YOUR RESPONSE):
-- Listing ID (sourceId): "${requiredFields.listingId}"
-- Post URL: "${requiredFields.postUrl}"
+**Extraction Instructions:**
 
-Extraction Instructions:
-1.  postTime (ISO 8601 string YYYY-MM-DDTHH:mm:ssZ):
-    * HIGHEST PRIORITY: If "prioritizedScrapedPostTimeISO" ("${
-      requiredFields.postTimeISO || "N/A"
-    }") is a valid ISO 8601 date, use it directly.
-    * NEXT PRIORITY: If "prioritizedScrapedPostTimeText" (e.g., "${
-      requiredFields.postTimeText || "N/A"
-    }") or "prioritizedScrapedUpdatedTimeText" (e.g., "${
-    requiredFields.updatedTimeText || "N/A"
-  }") contains relative time (e.g., "posted 2 days ago", "updated 3 hours ago"), calculate the absolute ISO 8601 datetime based on "currentISODateTimeForRelativeCalc" ("${
-    requiredFields.currentISODateTime
-  }"). If both "posted" and "updated" texts are available, prefer the "updated" text for freshness. If it's a specific date/time like "May 18, 10:00 AM", parse that.
-    * If above are missing/unhelpful, extract from "scrapedJsonLD.datePosted" or "scrapedJsonLD.dateModified".
-    * LAST RESORT: Use "${requiredFields.currentISODateTime}".
-2.  title: Create a concise, descriptive title (max 100 chars). Base on "scrapedListingTitle" and "scrapedDetailPageFullText".
-3.  description: Summarize "scrapedDetailPageFullText" into a paragraph of persuasive, descriptive writing (max 1000 chars). Remove PII (phone, email) and redundant phrases like "QR Code Link to This Post".
-4.  price: Convert "scrapedPriceString" to a **number**. Remove currency symbols, commas. If "free" or no price, use 0.
-5.  availableFrom (YYYY-MM-DD string):
-    * Parse "prioritizedScrapedAvailabilityHint" ("${
-      requiredFields.availableDateHint || "No explicit hint"
-    }"). Handle "available now", "June 2nd", "move-in date: YYYY-MM-DD". If "now", use "${today}".
-    * Else, check "scrapedJsonLD.availabilityStarts".
-    * Else, extract from "scrapedDetailPageFullText".
-    * LAST RESORT: "${today}".
-6.  availableTo (YYYY-MM-DD string):
-    * Parse "prioritizedScrapedAvailabilityHint".
-    * Else, check "scrapedJsonLD.availabilityEnds".
-    * Else, extract from "scrapedDetailPageFullText" (e.g., "3 month sublet" from availableFrom).
-    * LAST RESORT: "${nextYearStr}".
-7.  address (Object: street, city, state, postalCode (as string), country):
-    * city: STRONGLY PREFER "sourceCityNameFromScraper" ("${
-      requiredFields.sourceCityName || "N/A"
-    }") if "scrapedLocationHint" ("${
-    raw.location || "N/A"
-  }") is vague (e.g. "downtown", "U-District") or if "scrapedJsonLD.address.addressLocality" is missing/different. If "scrapedLocationHint" is a specific city name that matches "sourceCityNameFromScraper", use it. Otherwise, use "sourceCityNameFromScraper".
-    * state: Infer from "sourceCityNameFromScraper" or "scrapedJsonLD.address.addressRegion".
-    * street: Extract from "scrapedDetailPageFullText" or "scrapedJsonLD.address.streetAddress".
-    * postalCode: Extract as a **STRING** from "scrapedDetailPageFullText" or "scrapedJsonLD.address.postalCode".
-    * Defaults: street: "Not specified", city: (use derived city or "Unknown City"); make sure the city is properly spaced. For example it should be New York and not Newyork, state: (use derived state or "N/A"), postalCode: "00000", country: "USA".
-8.  rooms: Number of bedrooms. Extract from text or "scrapedJsonLD.numberOfRooms". Default 1.
-9.  bathrooms: Number of bathrooms. Extract from text. Default 1.
-10. amenities: Array of strings. Extract from text and "scrapedJsonLD.amenityFeature".
-11. contactMethod: Best guess (PHONE, EMAIL, TEXT, MESSENGER, OTHER). Default OTHER.
-12. images: Use "scrapedImages". Ensure it's an array of valid URLs. Default [].
-13. parking: Boolean. True if parking is clearly available/included. Default false.
-14. genderPreference: E.g., "Female only", "Any". Default "N/A".
-15. intent: "OFFERING" or "LOOKING". Default "OFFERING".
-16. source: This MUST be "craigslist".
+1. **title (string, max 80 chars):**
+   * Create a NEW, concise, factual title based on key attributes (room count, property type, general location, price).
+   * Example: "2BR/1BA Apartment in Downtown Brooklyn, $1500"
+   * If seeking, make it clear: "Seeking Studio in Astoria"
+   * DO NOT copy or slightly modify the original title.
 
-REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text). If AvailableFrom and AvailableTo are not specified, use today's date for AvailableFrom and 1 year from today for AvailableTo.
+2. **description (string, max 350 chars):**
+   * Write a NEW, neutral, factual summary of the housing offer/request.
+   * Extract key details like size, features, roommate preferences, lifestyle.
+   * DO NOT copy original description. REPHRASE completely.
+   * Remove marketing fluff and PII.
+
+3. **address (object):**
+   * street (string): Extract specific street if clearly stated. Default: "Not specified"
+   * city (string): 
+     - PREFER "sourceCityContext" or "sourceCityNameFromScraper" if the scraped location hint within the post content is vague (e.g., "downtown", "near campus", "midtown") or seems misspelled/informal.
+     - If the post's location hint is a specific, well-formed city name that aligns with or clarifies the "sourceCityContext"/"sourceCityNameFromScraper", use the post's version.
+     - **FORMATTING (CRITICAL):** 
+       * Always use proper spacing between words (e.g., "New York", NOT "Newyork")
+       * ALWAYS capitalize EVERY word in the city name (e.g., "New York", "Los Angeles", "San Francisco", "Las Vegas")
+       * Common city name corrections:
+         - "Newyork" → "New York"
+         - "Losangeles" → "Los Angeles"
+         - "Sanfrancisco" → "San Francisco"
+         - "Lasvegas" → "Las Vegas"
+         - "Salt lake city" → "Salt Lake City"
+         - "Kansas city" → "Kansas City"
+       * When in doubt, use the proper noun capitalization from sourceCityContext/sourceCityNameFromScraper
+     - Default: "sourceCityContext" (or "sourceCityNameFromScraper") or "Unknown City" if context is also missing.
+   * state (string): Extract state abbreviation (e.g., "NY", "CA"). Infer from city if possible. Default: "N/A"
+   * postalCode (string): Extract 5-digit postal code as a STRING. Default: "00000"
+   * country (string): Default: "USA"
+
+4. **price (number):**
+   * Convert scrapedPriceString to a number
+   * Remove "$", ",", "/month"
+   * If "free" or not found, use 0
+   * For ranges like "$1000-1200", use the lower value (1000)
+
+5. **availableFrom (string, YYYY-MM-DD):**
+   * Parse prioritizedScrapedAvailabilityHint or text
+   * Handle "now", relative dates (e.g., "next Monday"), specific dates
+   * If "now" or unstated, use today's date: "${today}"
+
+6. **availableTo (string, YYYY-MM-DD):**
+   * Parse hints or text (e.g., "end of August", "3-month lease")
+   * If lease duration given (e.g. "6 months"), calculate from availableFrom
+   * If open-ended or unstated, use: "${nextYearStr}"
+
+7. **rooms (integer):**
+   * Number of bedrooms
+   * "Studio" = 1
+   * If "2 beds" could mean 2 bedrooms, use 2
+   * Default: 1
+
+8. **bathrooms (float):**
+   * Number of bathrooms (e.g., 1, 1.5, 2)
+   * Default: 1
+
+9. **amenities (array of strings):**
+   * Array of factual amenities (e.g., "Furnished", "In-unit laundry", "Pet-friendly", "Gym", "Rooftop access")
+   * Normalize terms (e.g., "W/D in unit" -> "In-unit laundry")
+   * Default: []
+
+10. **contactMethod (string enum):**
+    * Best guess from: PHONE, EMAIL, TEXT, WHATSAPP, MESSENGER, OTHER
+    * Default: "OTHER"
+
+11. **images (array of strings):**
+    * Array of valid image URLs from scrapedImages
+    * Default: []
+
+12. **parking (boolean):**
+    * True if parking clearly available/included
+    * False if explicitly not available or not mentioned
+    * Default: false
+
+13. **genderPreference (string):**
+    * E.g., "Female only", "Male only", "Any", "No preference"
+    * Default: "Any"
+
+14. **postTime (string, YYYY-MM-DDTHH:mm:ssZ):**
+    * Calculate from prioritizedScrapedPostTimeText or prioritizedScrapedUpdatedTimeText relative to currentISODateTimeForRelativeCalc
+    * Prefer "updated" time if available
+    * If ISO provided in prioritizedScrapedPostTimeISO, use that
+    * Fallback: currentISODateTimeForRelativeCalc
+
+15. **postUrl (string):**
+    * Use provided postUrl: "${requiredFields.postUrl}"
+
+16. **source (string enum):**
+    * This MUST be "craigslist"
+
+17. **intent (string enum):**
+    * "OFFERING" if offering housing
+    * "LOOKING" if seeking housing/roommates (check for "ISO", "seeking", "looking for")
+    * Default: "OFFERING"
+
+18. **Placeholder Fields (MUST be empty strings):**
+    * casavaId: ""
+    * userId: ""
+    * feedId: ""
+
+**REQUIRED JSON OUTPUT FORMAT:**
 {
-  "id": "${requiredFields.listingId}",
+  "casavaId": "",
   "sourceId": "${requiredFields.listingId}",
   "title": "Concise Title",
-  "description": "Neutral summary.",
-  "address": { "street": "123 Sublet Lane", "city": "Derived City", "state": "Derived State", "postalCode": "98102", "country": "USA" },
+  "description": "Neutral summary",
+  "address": {
+    "street": "123 Sublet Lane",
+    "city": "Derived City",
+    "state": "Derived State",
+    "postalCode": "98102",
+    "country": "USA"
+  },
   "price": 1200,
-  "availableFrom": "YYYY-MM-DD",
-  "availableTo": "YYYY-MM-DD",
+  "availableFrom": "${today}",
+  "availableTo": "${nextYearStr}",
   "rooms": 1,
   "bathrooms": 1,
   "amenities": ["Furnished", "Washer/Dryer"],
@@ -758,11 +915,11 @@ REQUIRED JSON OUTPUT FORMAT (Return ONLY this JSON object, no other text). If Av
   "images": ["https://example.com/image.jpg"],
   "parking": true,
   "genderPreference": "Any",
-  "postTime": "YYYY-MM-DDTHH:mm:ssZ",
+  "postTime": "${requiredFields.currentISODateTime}",
   "postUrl": "${requiredFields.postUrl}",
   "intent": "OFFERING",
   "source": "craigslist",
-  "userId": "", 
+  "userId": "",
   "feedId": ""
 }`;
 }

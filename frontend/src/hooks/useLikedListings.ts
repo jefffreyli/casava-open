@@ -56,6 +56,11 @@ export const useLikedListings = () => {
             credentials: "include",
           }
         );
+
+        if (response.status === 404) {
+          return false;
+        }
+
         if (!response.ok) {
           throw new Error("Failed to check like status");
         }

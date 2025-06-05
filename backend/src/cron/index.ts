@@ -6,6 +6,7 @@ import {
   ListingSource as AppListingSourceType,
   ContactMethod,
   ListingIntent,
+  StandardizedListing,
 } from "../types/listing.types.js";
 
 import {
@@ -323,127 +324,145 @@ const hourlyFeedCheckJob = new CronJob(
                 if (llmProcessedListings.length > 0) {
                   const listingsToSaveToDb: Prisma.ListingCreateManyInput[] =
                     [];
-                  // ... (mapping logic from scrapeAndProcessUrl's saving part - keep it DRY if possible)
-                  for (const standardizedListing of llmProcessedListings) {
-                    if (!standardizedListing || !standardizedListing.postUrl)
-                      continue;
-                    let sId =
-                      standardizedListing.sourceId ||
-                      standardizedListing.postUrl
-                        .split("/")
-                        .pop()
-                        ?.replace(".html", "");
-                    if (!sId)
-                      sId = crypto
-                        .createHash("md5")
-                        .update(standardizedListing.postUrl)
-                        .digest("hex");
-                    const casava_id =
-                      standardizedListing.casavaId ||
-                      `${
-                        currentFeed.source.type ===
-                        PrismaListingSourceEnum.facebook
-                          ? "fb"
-                          : "cl"
-                      }-${currentFeed.source.city}-${sId}`;
 
-                    let finalPostTime = standardizedListing.postTime;
-                    if (
-                      !finalPostTime ||
-                      isNaN(new Date(finalPostTime).getTime())
-                    )
-                      finalPostTime = new Date().toISOString();
-                    let finalAvailableFrom = standardizedListing.availableFrom;
-                    if (
-                      !finalAvailableFrom ||
-                      isNaN(new Date(finalAvailableFrom).getTime())
-                    )
-                      finalAvailableFrom = new Date();
-                    else if (typeof finalAvailableFrom === "string")
-                      finalAvailableFrom = new Date(finalAvailableFrom);
-                    let finalAvailableTo = standardizedListing.availableTo;
-                    if (
-                      !finalAvailableTo ||
-                      isNaN(new Date(finalAvailableTo).getTime())
-                    )
-                      finalAvailableTo = new Date(
-                        Date.now() + 30 * 24 * 60 * 60 * 1000
-                      );
-                    else if (typeof finalAvailableTo === "string")
-                      finalAvailableTo = new Date(finalAvailableTo);
+                  // Filter out listings without images
+                  const listingsWithImages = llmProcessedListings.filter(
+                    (listing: StandardizedListing) =>
+                      listing.images &&
+                      Array.isArray(listing.images) &&
+                      listing.images.length > 0
+                  );
 
-                    listingsToSaveToDb.push({
-                      casavaId: casava_id,
-                      sourceId: sId,
-                      title: standardizedListing.title || "Untitled Listing",
-                      description:
-                        standardizedListing.description ||
-                        "No description provided.",
-                      price:
-                        typeof standardizedListing.price === "number"
-                          ? standardizedListing.price
-                          : 0,
-                      availableFrom: finalAvailableFrom,
-                      availableTo: finalAvailableTo,
-                      rooms:
-                        typeof standardizedListing.rooms === "number"
-                          ? standardizedListing.rooms
-                          : 1,
-                      bathrooms:
-                        typeof standardizedListing.bathrooms === "number"
-                          ? standardizedListing.bathrooms
-                          : 1,
-                      amenities: standardizedListing.amenities || [],
-                      contactMethod:
-                        (standardizedListing.contactMethod as ContactMethod) ||
-                        ContactMethod.OTHER, // Use ContactMethod enum
-                      addressStreet:
-                        standardizedListing.address?.street || "Not specified",
-                      addressCity:
-                        standardizedListing.address?.city ||
-                        currentFeed.source.city,
-                      addressState: standardizedListing.address?.state || "N/A",
-                      addressPostalCode:
-                        standardizedListing.address?.postalCode || 0,
-                      addressCountry:
-                        standardizedListing.address?.country || "USA",
-                      images: standardizedListing.images || [],
-                      parking: standardizedListing.parking || false,
-                      genderPreference:
-                        standardizedListing.genderPreference || "N/A",
-                      postTime: finalPostTime,
-                      postUrl: standardizedListing.postUrl,
-                      source: currentFeed.source.type, // Use Prisma enum value
-                      intent:
-                        (standardizedListing.intent as ListingIntent) ||
-                        ListingIntent.OFFERING, // Use app's enum
-                      feedId: currentFeed.id,
-                      userId: currentFeed.userId,
-                    });
-                  }
-                  if (listingsToSaveToDb.length > 0) {
-                    const creationResult = await prisma.listing.createMany({
-                      data: listingsToSaveToDb,
-                      skipDuplicates: true,
-                    });
-                    newItemsFoundAndProcessedForThisFeed = creationResult.count;
-                    totalNewListingsSavedThisRun +=
-                      newItemsFoundAndProcessedForThisFeed;
-                    logger.info(
-                      `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${currentFeed.id}.`
-                    );
+                  logger.info(
+                    `[CronJob] Filtered for images: ${listingsWithImages.length} of ${llmProcessedListings.length} listings have images for feed ${currentFeed.id}.`
+                  );
 
-                    if (
-                      currentFeed.user?.email &&
-                      newItemsFoundAndProcessedForThisFeed > 0
-                    ) {
-                      await emailService.sendNewListingsNotification(
-                        currentFeed.user.email,
-                        currentFeed.name,
-                        newItemsFoundAndProcessedForThisFeed,
-                        currentFeed.id
-                      );
+                  if (listingsWithImages.length > 0) {
+                    for (const standardizedListing of listingsWithImages) {
+                      if (
+                        !standardizedListing ||
+                        !standardizedListing.postUrl
+                      ) {
+                        continue;
+                      }
+                      let sId =
+                        standardizedListing.sourceId ||
+                        standardizedListing.postUrl
+                          .split("/")
+                          .pop()
+                          ?.replace(".html", "") ||
+                        crypto
+                          .createHash("md5")
+                          .update(standardizedListing.postUrl)
+                          .digest("hex");
+
+                      const casava_id =
+                        standardizedListing.casavaId ||
+                        `${
+                          currentFeed.source.type ===
+                          PrismaListingSourceEnum.facebook
+                            ? "fb"
+                            : "cl"
+                        }-${currentFeed.source.city}-${sId}`;
+
+                      let finalPostTime =
+                        standardizedListing.postTime ||
+                        new Date().toISOString();
+                      let finalAvailableFrom =
+                        standardizedListing.availableFrom || new Date();
+                      let finalAvailableTo =
+                        standardizedListing.availableTo ||
+                        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+                      listingsToSaveToDb.push({
+                        casavaId: casava_id,
+                        sourceId: sId,
+                        title: standardizedListing.title || "Untitled Listing",
+                        description:
+                          standardizedListing.description ||
+                          "No description provided.",
+                        price:
+                          typeof standardizedListing.price === "number"
+                            ? standardizedListing.price
+                            : 0,
+                        availableFrom: finalAvailableFrom,
+                        availableTo: finalAvailableTo,
+                        rooms:
+                          typeof standardizedListing.rooms === "number"
+                            ? standardizedListing.rooms
+                            : 1,
+                        bathrooms:
+                          typeof standardizedListing.bathrooms === "number"
+                            ? standardizedListing.bathrooms
+                            : 1,
+                        amenities: standardizedListing.amenities || [],
+                        contactMethod:
+                          (standardizedListing.contactMethod as ContactMethod) ||
+                          ContactMethod.OTHER,
+                        addressStreet:
+                          standardizedListing.address?.street ||
+                          "Not specified",
+                        addressCity:
+                          standardizedListing.address?.city ||
+                          currentFeed.source.city,
+                        addressState:
+                          standardizedListing.address?.state || "N/A",
+                        addressPostalCode:
+                          standardizedListing.address?.postalCode || 0,
+                        addressCountry:
+                          standardizedListing.address?.country || "USA",
+                        images: standardizedListing.images || [],
+                        parking: standardizedListing.parking || false,
+                        genderPreference:
+                          standardizedListing.genderPreference || "N/A",
+                        postTime: finalPostTime,
+                        postUrl: standardizedListing.postUrl,
+                        source: currentFeed.source.type,
+                        intent:
+                          (standardizedListing.intent as ListingIntent) ||
+                          ListingIntent.OFFERING,
+                        feedId: currentFeed.id,
+                        userId: currentFeed.userId,
+                      });
                     }
+
+                    if (listingsToSaveToDb.length > 0) {
+                      const creationResult = await prisma.listing.createMany({
+                        data: listingsToSaveToDb,
+                        skipDuplicates: true,
+                      });
+                      newItemsFoundAndProcessedForThisFeed =
+                        creationResult.count;
+                      totalNewListingsSavedThisRun +=
+                        newItemsFoundAndProcessedForThisFeed;
+                      logger.info(
+                        `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${currentFeed.id}.`
+                      );
+
+                      if (
+                        currentFeed.user?.email &&
+                        newItemsFoundAndProcessedForThisFeed > 0
+                      ) {
+                        const userEmail = currentFeed.user.email;
+                        if (userEmail) {
+                          await emailService.sendNewListingsNotification(
+                            userEmail,
+                            currentFeed.name,
+                            newItemsFoundAndProcessedForThisFeed,
+                            currentFeed.id
+                          );
+                        }
+                      }
+                    }
+                  } else {
+                    logger.info(
+                      `[CronJob] No listings with images found after processing for feed ${currentFeed.id}.`
+                    );
+                    await feedService.updateFeedStatus(
+                      currentFeed.id,
+                      ScrapeStatus.IDLE,
+                      "No listings with images found."
+                    );
                   }
                 }
               }
