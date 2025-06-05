@@ -170,12 +170,21 @@ export const listingService = {
       const [listings, totalCount] = await prisma.$transaction([
         prisma.listing.findMany({
           where: whereClause,
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           skip: skip,
           take: limit,
-          include: { user: true, feed: { include: { user: true } } },
+          include: {
+            user: true,
+            feed: {
+              include: {
+                user: true,
+              },
+            },
+          },
         }),
-        prisma.listing.count({ where: whereClause }),
+        prisma.listing.count({
+          where: whereClause,
+        }),
       ]);
 
       logger.info(

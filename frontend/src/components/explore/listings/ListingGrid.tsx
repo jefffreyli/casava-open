@@ -93,7 +93,7 @@ export function ListingsGrid({
           }
           return (
             <ListingCard
-              key={listing.id || `listing-placeholder-${index}`} // Fallback key, though listing.id should be reliable
+              key={`${listing.id}-${index}`} // Compound key to ensure uniqueness
               listing={listing}
               position={position}
             />
