@@ -1,7 +1,7 @@
 // frontend/src/hooks/useFeeds.ts
 "use client";
-import { useState, useCallback, useEffect } from "react";
-import { Feed, FeedSource, InitialScrapeStatusType } from "@/types/feed"; // Added InitialScrapeStatusType
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { Feed, FeedSource, InitialScrapeStatusType } from "@/types/feed";
 import { useSession, signOut } from "next-auth/react";
 import { useBackendSession } from "@/contexts/BackendSessionContext";
 import logger from "@/utils/logger";
@@ -59,6 +59,7 @@ interface CreateFeedApiResponse {
 
 interface UseFeedsReturn {
   feeds: Feed[];
+  feedsCacheKey: string | null;
   isLoading: boolean;
   isMutating: boolean;
   error: string | null;
@@ -86,6 +87,23 @@ export default function useFeeds(): UseFeedsReturn {
   const activeBackendUserId = isBackendSessionReady
     ? currentReadyBackendUserId
     : null;
+
+  // Create a stable cache key based on the current state of the feeds
+  const feedsCacheKey = useMemo(() => {
+    if (
+      sessionStatus !== "authenticated" ||
+      !activeBackendUserId ||
+      feeds.length === 0
+    ) {
+      return null;
+    }
+    // A sorted list of IDs creates a consistent key representing the feed list
+    const feedIds = feeds
+      .map((f) => f.id)
+      .sort()
+      .join(",");
+    return `feedsState-user-${activeBackendUserId}-ids-${feedIds}`;
+  }, [feeds, activeBackendUserId, sessionStatus]);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -421,10 +439,11 @@ export default function useFeeds(): UseFeedsReturn {
 
   return {
     feeds,
+    feedsCacheKey,
     isLoading,
     isMutating,
     error,
-    fetchFeeds: () => fetchFeeds(false), // Expose fetchFeeds without isPollingCall argument
+    fetchFeeds: () => fetchFeeds(false),
     createFeed,
     updateFeed,
     deleteFeed,

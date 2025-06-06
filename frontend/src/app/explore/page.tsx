@@ -101,6 +101,7 @@ export default function ExplorePage() {
 
   const {
     feeds: availableFeeds,
+    feedsCacheKey,
     isLoading: isLoadingFeeds,
     error: feedsError,
     fetchFeeds,
@@ -167,7 +168,7 @@ export default function ExplorePage() {
     mutate: refreshAllListingsFromServer,
     isValidating: isListingsValidating,
     totalCount,
-  } = useListings(serverSideFilters); // serverSideFilters now includes sort config
+  } = useListings(serverSideFilters, feedsCacheKey);
 
   const [prevBackendUserId, setPrevBackendUserId] = useState<
     string | undefined | null

@@ -134,7 +134,8 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
 
 // Pass the more specific ServerSideFilterParams type to useListings
 export default function useListings(
-  serverSideFilters: ServerSideFilterParams | null
+  serverSideFilters: ServerSideFilterParams | null,
+  feedsCacheKey: string | null
 ) {
   const { data: session, status: sessionStatus } = useSession();
   const { isBackendSessionReady, currentReadyBackendUserId } =
@@ -153,10 +154,11 @@ export default function useListings(
     if (
       sessionStatus !== "authenticated" ||
       !activeBackendUserId ||
-      !isBackendSessionReady
+      !isBackendSessionReady ||
+      !feedsCacheKey
     ) {
       logger.debug(
-        `[useListings getKey] Null key: Session/backend not ready. Status: ${sessionStatus}, UserID: ${activeBackendUserId}, BackendReady: ${isBackendSessionReady}`
+        `[useListings getKey] Null key: Session/backend not ready or no feeds. FeedsKey: ${feedsCacheKey}`
       );
       return null;
     }
@@ -291,19 +293,16 @@ export default function useListings(
   useEffect(() => {
     if (activeBackendUserId && isBackendSessionReady && serverSideFilters) {
       logger.debug(
-        "[useListings] serverSideFilters or activeBackendUserId changed for ready user, resetting SWRInfinite size to 1.",
-        serverSideFilters
+        "[useListings] Key dependencies changed, resetting SWRInfinite size to 1.",
+        { filters: serverSideFilters, feedsCacheKey }
       );
-      setSize(1); // Reset to fetch the first page with new filters
+      setSize(1);
     }
-    // serverSideFilters is an object, so its reference might change even if content is same.
-    // For more stability, consider JSON.stringify(serverSideFilters) or a deep comparison
-    // if premature refetches become an issue. For now, this is standard.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    JSON.stringify(serverSideFilters), // Key part: stringify to compare content
+    JSON.stringify(serverSideFilters),
     activeBackendUserId,
     isBackendSessionReady,
+    feedsCacheKey,
     setSize,
   ]);
 
