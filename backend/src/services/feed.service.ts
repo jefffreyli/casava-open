@@ -24,17 +24,25 @@ const destinationUrlMap: { [key: string]: string } = {
   // ... add other cities and sources
 };
 
+// Function to generate a Craigslist search URL from a city name
+const getCraigslistUrlForCity = (city: string): string | null => {
+  if (!city) return null;
+  // Simple normalization: lowercase and remove spaces. E.g., "San Francisco" -> "sanfrancisco"
+  const normalizedCity = city.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!normalizedCity) return null;
+  return `https://${normalizedCity}.craigslist.org/search/sub`;
+};
+
 export async function createFeed(
   name: string,
-  destination: string,
+  destination: string, // 'destination' is now the city name from the frontend
   userId: string
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
-  // Look up the URL from the map
-  const normalizedDestination = destination.toLowerCase().replace(/\s+/g, "");
-  const sourceUrl = destinationUrlMap[normalizedDestination];
+  // Generate the source URL from the destination city name
+  const sourceUrl = getCraigslistUrlForCity(destination);
 
   if (!sourceUrl) {
-    throw new Error(`Unsupported destination: ${destination}`);
+    throw new Error(`Unsupported or invalid destination city: ${destination}`);
   }
 
   logger.info(

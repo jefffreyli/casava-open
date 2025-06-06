@@ -30,7 +30,7 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
   };
 
   const formatDisplayDate = (date: Date) => {
-    return format(date, "MM/dd/yy"); // Shorter date format to prevent overflow
+    return format(date, "MM/dd/yy");
   };
 
   const handleStartDateSelect = (selected: Date | undefined) => {
@@ -48,12 +48,12 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
   };
 
   return (
-    <div className="space-y-2 bg-muted/5 p-3 rounded-md border">
-      <Label className="text-sm font-medium text-primary">Availability</Label>
+    <div className="space-y-2 bg-gray-50/50 p-4 rounded-lg border border-gray-200">
+      <Label className="text-sm font-medium text-gray-900">Availability</Label>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="start-date" className="text-xs text-primary">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="start-date" className="text-xs text-gray-600">
             From
           </Label>
           <Popover>
@@ -61,29 +61,59 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
               <Button
                 id="start-date"
                 variant="outline"
-                className="w-full justify-start text-left font-normal h-8 text-xs truncate"
+                className="w-full justify-start text-left font-normal h-11 rounded-full bg-white border-gray-200 hover:bg-gray-50 transition-colors duration-200 relative"
               >
-                <CalendarIcon className="min-w-3 h-3 w-3 mr-1" />
-                <span className="truncate">
+                <span className="text-sm text-gray-700">
                   {startDateObj
                     ? formatDisplayDate(startDateObj)
                     : "Start date"}
                 </span>
+                <CalendarIcon className="h-4 w-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent
+              className="w-auto p-0 border border-gray-200 rounded-2xl bg-white shadow-none"
+              align="start"
+            >
               <Calendar
                 mode="single"
                 selected={startDateObj}
                 onSelect={handleStartDateSelect}
                 initialFocus
+                className="rounded-2xl"
+                classNames={{
+                  day_selected:
+                    "bg-orange-500 text-white hover:bg-orange-600 hover:text-white focus:bg-orange-500 focus:text-white rounded-full",
+                  day_today: "bg-gray-100 text-gray-900 rounded-full",
+                  day_outside:
+                    "day-outside text-gray-400 opacity-50 aria-selected:bg-gray-100/50 aria-selected:text-gray-400 aria-selected:opacity-30",
+                  day_disabled: "text-gray-400 opacity-50",
+                  day_range_middle:
+                    "aria-selected:bg-gray-100 aria-selected:text-gray-900",
+                  day_hidden: "invisible",
+                  caption: "flex justify-center pt-1 relative items-center",
+                  caption_label: "text-sm font-medium",
+                  nav: "space-x-1 flex items-center",
+                  nav_button:
+                    "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100 rounded-full",
+                  nav_button_previous: "absolute left-1",
+                  nav_button_next: "absolute right-1",
+                  table: "w-full border-collapse space-y-1",
+                  head_row: "flex",
+                  head_cell:
+                    "text-gray-500 rounded-md w-9 font-normal text-[0.8rem]",
+                  row: "flex w-full mt-2",
+                  cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-gray-100/50 [&:has([aria-selected])]:bg-gray-100 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+                  day: "h-9 w-9 p-0 font-normal aria-selected:opacity-100 rounded-full",
+                  day_range_end: "day-range-end",
+                }}
               />
             </PopoverContent>
           </Popover>
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="end-date" className="text-xs text-primary">
+        <div className="space-y-1.5">
+          <Label htmlFor="end-date" className="text-xs text-gray-600">
             To
           </Label>
           <Popover>
@@ -91,21 +121,51 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
               <Button
                 id="end-date"
                 variant="outline"
-                className="w-full justify-start text-left font-normal h-8 text-xs truncate"
+                className="w-full justify-start text-left font-normal h-11 rounded-full bg-white border-gray-200 hover:bg-gray-50 transition-colors duration-200 relative"
               >
-                <CalendarIcon className="min-w-3 h-3 w-3 mr-1" />
-                <span className="truncate">
+                <span className="text-sm text-gray-700">
                   {endDateObj ? formatDisplayDate(endDateObj) : "End date"}
                 </span>
+                <CalendarIcon className="h-4 w-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent
+              className="w-auto p-0 border border-gray-200 rounded-2xl bg-white shadow-none"
+              align="start"
+            >
               <Calendar
                 mode="single"
                 selected={endDateObj}
                 onSelect={handleEndDateSelect}
                 initialFocus
-                fromDate={startDateObj} // Can't select dates before start date
+                fromDate={startDateObj}
+                className="rounded-2xl"
+                classNames={{
+                  day_selected:
+                    "bg-orange-500 text-white hover:bg-orange-600 hover:text-white focus:bg-orange-500 focus:text-white rounded-full",
+                  day_today: "bg-gray-100 text-gray-900 rounded-full",
+                  day_outside:
+                    "day-outside text-gray-400 opacity-50 aria-selected:bg-gray-100/50 aria-selected:text-gray-400 aria-selected:opacity-30",
+                  day_disabled: "text-gray-400 opacity-50",
+                  day_range_middle:
+                    "aria-selected:bg-gray-100 aria-selected:text-gray-900",
+                  day_hidden: "invisible",
+                  caption: "flex justify-center pt-1 relative items-center",
+                  caption_label: "text-sm font-medium",
+                  nav: "space-x-1 flex items-center",
+                  nav_button:
+                    "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100 rounded-full",
+                  nav_button_previous: "absolute left-1",
+                  nav_button_next: "absolute right-1",
+                  table: "w-full border-collapse space-y-1",
+                  head_row: "flex",
+                  head_cell:
+                    "text-gray-500 rounded-md w-9 font-normal text-[0.8rem]",
+                  row: "flex w-full mt-2",
+                  cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-gray-100/50 [&:has([aria-selected])]:bg-gray-100 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+                  day: "h-9 w-9 p-0 font-normal aria-selected:opacity-100 rounded-full",
+                  day_range_end: "day-range-end",
+                }}
               />
             </PopoverContent>
           </Popover>

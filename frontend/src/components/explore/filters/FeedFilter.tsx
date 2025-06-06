@@ -3,11 +3,14 @@ import { Feed } from "@/types/feed";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface FeedFilterProps {
   feeds: Feed[];
   selectedFeed: Feed | null;
   onFeedSelect: (feed: Feed | null) => void;
+  onDelete?: (feedId: string) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -15,6 +18,7 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
   feeds,
   selectedFeed,
   onFeedSelect,
+  onDelete,
   isLoading = false,
 }) => {
   const handleFeedClick = (feed: Feed) => {
@@ -25,10 +29,17 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
     }
   };
 
+  const handleDelete = (e: React.MouseEvent, feedId: string) => {
+    e.stopPropagation(); // Prevent feed selection when clicking delete
+    onDelete?.(feedId);
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-3">
-        <Label className="text-sm font-medium text-gray-900">Feeds</Label>
+        <Label className="text-sm font-medium text-gray-900">
+          Your Locations
+        </Label>
         {selectedFeed && (
           <button
             onClick={() => onFeedSelect(null)}
@@ -47,7 +58,7 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
             </div>
           ) : feeds.length === 0 ? (
             <div className="text-center py-4 text-sm text-gray-500">
-              No feeds available
+              No locations added yet
             </div>
           ) : (
             feeds.map((feed) => (
@@ -55,7 +66,7 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
                 key={feed.id}
                 onClick={() => handleFeedClick(feed)}
                 className={cn(
-                  "w-full text-left px-3 py-2 rounded-md transition-colors",
+                  "w-full text-left px-3 py-2 rounded-md transition-colors group",
                   "hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2",
                   selectedFeed?.id === feed.id
                     ? "bg-orange-50 text-orange-700"
@@ -63,12 +74,24 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium truncate">
-                    {feed.name}
-                  </span>
-                  <span className="text-xs text-gray-400 ml-2">
-                    {feed.source}
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm font-medium truncate block">
+                      {feed.name}
+                    </span>
+                    <span className="text-xs text-gray-400 truncate block">
+                      {feed.craigslistUrl}
+                    </span>
+                  </div>
+                  {onDelete && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => handleDelete(e, feed.id)}
+                    >
+                      <Trash2 className="h-4 w-4 text-gray-400 hover:text-red-500" />
+                    </Button>
+                  )}
                 </div>
               </button>
             ))

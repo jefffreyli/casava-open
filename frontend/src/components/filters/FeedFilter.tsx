@@ -16,6 +16,7 @@ interface FeedFilterProps {
   feeds: Feed[];
   selectedFeed: Feed | null;
   onFeedSelect: (feed: Feed | null) => void;
+  onDelete?: (feedId: string) => Promise<void>;
   isLoading?: boolean;
 }
 

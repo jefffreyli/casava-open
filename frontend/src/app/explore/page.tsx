@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { OnboardingWizard } from "@/components/explore/OnboardingWizard";
 import { LoadingTips } from "@/components/explore/LoadingTips";
 import { Loader2 } from "lucide-react";
+import { PlaceAutocomplete } from "@/components/explore/places-autocomplete";
 
 // Helper to format date to YYYY-MM-dd for API
 const formatDateForApi = (
@@ -110,6 +111,7 @@ export default function ExplorePage() {
     fetchFeeds,
     createFeed,
     isMutating: isCreatingFeed,
+    deleteFeed,
   } = useFeeds();
 
   // Construct serverSideFilters from filterValues AND currentSortBy
@@ -350,6 +352,23 @@ export default function ExplorePage() {
     [setCurrentSortBy]
   );
 
+  const handleFeedDelete = useCallback(
+    async (feedId: string) => {
+      const success = await deleteFeed(feedId);
+      if (success) {
+        toast.success("Location deleted successfully");
+        // If the deleted feed was selected, clear the selection
+        if (selectedFeedObject?.id === feedId) {
+          setSelectedFeedObject(null);
+          handleFilterChange({ feedId: "" });
+        }
+      } else {
+        toast.error("Failed to delete location");
+      }
+    },
+    [deleteFeed, selectedFeedObject, handleFilterChange]
+  );
+
   const effectiveIsLoadingOverall =
     sessionStatus === "loading" || isLoadingFeeds || isLoadingListingsOverall;
 
@@ -484,11 +503,12 @@ export default function ExplorePage() {
                 feeds={availableFeeds}
                 selectedFeed={selectedFeedObject}
                 onFeedSelect={handleFeedSelectInFilter}
+                onDelete={handleFeedDelete}
                 isLoading={isLoadingFeeds}
               />
               <FilterBar
-                filterValues={filterValues} // Pass the UI filter values for display
-                onFilterChange={handleLocalFilterChange} // This updates UI and triggers server filter update
+                filterValues={filterValues}
+                onFilterChange={handleLocalFilterChange}
                 onFilterReset={handleLocalFilterReset}
                 activeFilterCount={getActiveFilterCount()}
               />

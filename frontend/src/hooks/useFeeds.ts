@@ -18,15 +18,11 @@ const FEED_URLS = [
 export interface FeedCreateData {
   name: string;
   destination: string;
-  craigslistUrl?: string;
-  sourceType?: "Craigslist" | "Facebook";
 }
 
 export interface FeedUpdateData {
   name?: string;
   destination?: string;
-  craigslistUrl?: string;
-  sourceType?: "Craigslist" | "Facebook";
   cronEnabled?: boolean;
   cronSchedule?: string;
 }
@@ -60,7 +56,7 @@ interface BackendFeedResponseData {
 interface CreateFeedApiResponse {
   message: string;
   feed: BackendFeedResponseData;
-  listings?: any[]; // Listings might not be returned immediately now
+  listings?: any[];
 }
 
 interface UseFeedsReturn {
@@ -79,7 +75,7 @@ interface UseFeedsReturn {
   clearError: () => void;
 }
 
-const POLLING_INTERVAL_MS = 7000; // Poll every 7 seconds for active jobs
+const POLLING_INTERVAL_MS = 7000;
 
 export default function useFeeds(): UseFeedsReturn {
   const [feeds, setFeeds] = useState<Feed[]>([]);
@@ -94,7 +90,6 @@ export default function useFeeds(): UseFeedsReturn {
     ? currentReadyBackendUserId
     : null;
 
-  // Create a stable cache key based on the current state of the feeds
   const feedsCacheKey = useMemo(() => {
     if (
       sessionStatus !== "authenticated" ||
@@ -103,7 +98,6 @@ export default function useFeeds(): UseFeedsReturn {
     ) {
       return null;
     }
-    // A sorted list of IDs creates a consistent key representing the feed list
     const feedIds = feeds
       .map((f) => f.id)
       .sort()
@@ -169,7 +163,6 @@ export default function useFeeds(): UseFeedsReturn {
         !isBackendSessionReady
       ) {
         if (!isPollingCall) {
-          // Only log/set loading if it's not a silent poll
           logger.debug(
             `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}, activeBackendUserId: ${activeBackendUserId}, isBackendSessionReady: ${isBackendSessionReady}`
           );
@@ -184,7 +177,6 @@ export default function useFeeds(): UseFeedsReturn {
       }
 
       if (!isPollingCall) {
-        // Don't show global loading for polling calls
         logger.info(
           `[useFeeds] Fetching feeds for user ID: ${activeBackendUserId}. Backend session ready: ${isBackendSessionReady}`
         );
@@ -276,7 +268,7 @@ export default function useFeeds(): UseFeedsReturn {
         logger.debug(
           "[useFeeds] Polling for feed status updates due to active initial scrapes."
         );
-        fetchFeeds(true); // Pass true to indicate it's a polling call
+        fetchFeeds(true);
       }, POLLING_INTERVAL_MS);
     } else {
       logger.debug(
@@ -311,8 +303,6 @@ export default function useFeeds(): UseFeedsReturn {
       const payload = {
         name: feedData.name,
         destination: feedData.destination,
-        craigslistUrl: FEED_URLS[0],
-        sourceType: "Craigslist",
       };
       const response = await fetch(`${API_BASE_URL}/feeds`, {
         method: "POST",
@@ -333,7 +323,7 @@ export default function useFeeds(): UseFeedsReturn {
         (err as any).status = response.status;
         throw err;
       }
-      const apiResponse: CreateFeedApiResponse = await response.json(); // Expecting 202 with initial feed
+      const apiResponse: CreateFeedApiResponse = await response.json();
       logger.info(
         `[useFeeds] Feed creation for "${apiResponse.feed.name}" (ID: ${apiResponse.feed.id}) initiated. Status: ${apiResponse.feed.initialScrapeStatus}`
       );

@@ -7,6 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PlaceAutocomplete } from "./places-autocomplete";
+import { APIProvider } from "@vis.gl/react-google-maps";
+import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { Calendar as CalendarIcon } from "lucide-react";
+import { DateRange } from "react-day-picker";
 
 // Define the structure for the search data
 interface SearchData {
@@ -40,6 +52,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 }) => {
   const [step, setStep] = useState(1);
   const [searchData, setSearchData] = useState<SearchData>({ destination: "" });
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   const handleNext = () => setStep((s) => s + 1);
   const handleBack = () => setStep((s) => s - 1);
@@ -47,6 +60,48 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(searchData);
+  };
+
+  const handlePlaceSelect = (place: google.maps.places.PlaceResult | null) => {
+    if (place?.formatted_address) {
+      setSearchData({ ...searchData, destination: place.formatted_address });
+    }
+  };
+
+  const handleDateRangeSelect = (range: DateRange | undefined) => {
+    setDateRange(range);
+
+    if (range?.from) {
+      const startDate = new Date(
+        Date.UTC(
+          range.from.getFullYear(),
+          range.from.getMonth(),
+          range.from.getDate()
+        )
+      );
+
+      const endDate = range.to
+        ? new Date(
+            Date.UTC(
+              range.to.getFullYear(),
+              range.to.getMonth(),
+              range.to.getDate()
+            )
+          )
+        : undefined;
+
+      setSearchData({
+        ...searchData,
+        startDate: startDate.toISOString().split("T")[0],
+        endDate: endDate ? endDate.toISOString().split("T")[0] : undefined,
+      });
+    } else {
+      setSearchData({
+        ...searchData,
+        startDate: undefined,
+        endDate: undefined,
+      });
+    }
   };
 
   return (
@@ -80,18 +135,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 </motion.div>
                 <div className="space-y-3">
                   <div className="relative">
-                    <Input
-                      value={searchData.destination}
-                      onChange={(e) =>
-                        setSearchData({
-                          ...searchData,
-                          destination: e.target.value,
-                        })
-                      }
-                      placeholder="e.g., Seattle, NYC, Austin"
-                      className="h-11 pr-12 rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200"
-                      autoFocus
-                    />
+                    <APIProvider apiKey={process.env.NEXT_PUBLIC_Maps_API_KEY!}>
+                      <PlaceAutocomplete onPlaceSelect={handlePlaceSelect} />
+                    </APIProvider>
                     <Button
                       onClick={handleNext}
                       disabled={!searchData.destination}
@@ -121,31 +167,87 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   </h1>
                 </motion.div>
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Input
-                        type="date"
-                        onChange={(e) =>
-                          setSearchData({
-                            ...searchData,
-                            startDate: e.target.value,
-                          })
-                        }
-                        className="h-11 rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200"
-                      />
-                    </div>
-                    <div>
-                      <Input
-                        type="date"
-                        onChange={(e) =>
-                          setSearchData({
-                            ...searchData,
-                            endDate: e.target.value,
-                          })
-                        }
-                        className="h-11 rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200"
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="date-range"
+                      className="text-xs text-gray-600"
+                    >
+                      Select your stay dates
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          id="date-range"
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal h-11 rounded-full bg-white border-gray-200 hover:bg-gray-50 transition-colors duration-200 relative"
+                        >
+                          <span className="text-sm text-gray-700">
+                            {dateRange?.from ? (
+                              dateRange.to ? (
+                                <>
+                                  {format(dateRange.from, "MM/dd/yy")} -{" "}
+                                  {format(dateRange.to, "MM/dd/yy")}
+                                </>
+                              ) : (
+                                format(dateRange.from, "MM/dd/yy")
+                              )
+                            ) : (
+                              "Select dates"
+                            )}
+                          </span>
+                          <CalendarIcon className="h-4 w-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-auto p-0 border border-gray-200 rounded-2xl bg-white shadow-none"
+                        align="start"
+                      >
+                        <Calendar
+                          mode="range"
+                          selected={dateRange}
+                          onSelect={handleDateRangeSelect}
+                          numberOfMonths={2}
+                          initialFocus
+                          className="rounded-2xl"
+                          classNames={{
+                            months:
+                              "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+                            month: "space-y-4",
+                            caption:
+                              "flex justify-center pt-1 relative items-center",
+                            caption_label: "text-sm font-medium",
+                            nav: "space-x-1 flex items-center",
+                            nav_button: cn(
+                              "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100 rounded-full"
+                            ),
+                            nav_button_previous: "absolute left-1",
+                            nav_button_next: "absolute right-1",
+                            table: "w-full border-collapse space-y-1",
+                            head_row: "flex",
+                            head_cell:
+                              "text-gray-500 rounded-md w-9 font-normal text-[0.8rem]",
+                            row: "flex w-full mt-2",
+                            cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-gray-100/50 [&:has([aria-selected])]:bg-gray-100 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+                            day: cn(
+                              "h-9 w-9 p-0 font-normal",
+                              "hover:bg-gray-100 hover:rounded-full",
+                              "aria-selected:opacity-100"
+                            ),
+                            day_range_start: "day-range-start",
+                            day_range_end: "day-range-end",
+                            day_selected:
+                              "bg-orange-500 text-white hover:bg-orange-600 hover:text-white focus:bg-orange-500 focus:text-white rounded-full",
+                            day_today: "bg-gray-100 text-gray-900",
+                            day_outside:
+                              "day-outside text-gray-400 opacity-50 aria-selected:bg-gray-100/50 aria-selected:text-gray-400 aria-selected:opacity-30",
+                            day_disabled: "text-gray-400 opacity-50",
+                            day_range_middle:
+                              "aria-selected:bg-orange-100 aria-selected:text-orange-900 aria-selected:rounded-none",
+                            day_hidden: "invisible",
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="flex gap-3">
                     <Button
@@ -158,6 +260,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     </Button>
                     <Button
                       onClick={handleNext}
+                      disabled={!dateRange?.from || !dateRange?.to}
                       className="flex-1 h-11 rounded-full transition-colors duration-200"
                     >
                       Continue

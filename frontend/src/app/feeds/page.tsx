@@ -1,7 +1,7 @@
 // frontend/src/app/feeds/page.tsx
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Rss as RssIcon, Loader2 } from "lucide-react"; // Added Loader2
 import { FeedList } from "@/components/feeds/FeedList";
@@ -12,7 +12,7 @@ import useFeeds, { FeedCreateData, FeedUpdateData } from "@/hooks/useFeeds";
 import { useSession } from "next-auth/react";
 import logger from "@/utils/logger";
 import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
-import { ActiveProcessingFeeds } from "@/components/ActiveProcessingFeeds";
+import { LoadingTips } from "@/components/explore/LoadingTips";
 import { toast } from "sonner";
 
 export default function FeedsPage() {
@@ -149,6 +149,17 @@ export default function FeedsPage() {
     sessionStatus === "loading" ||
     (isLoadingFeedsHook && feeds.length === 0 && !feedHookError);
 
+  // Find any feeds that are currently processing
+  const processingFeeds = useMemo(
+    () =>
+      feeds.filter(
+        (feed) =>
+          feed.initialScrapeStatus &&
+          !["COMPLETED", "FAILED", "NONE"].includes(feed.initialScrapeStatus)
+      ),
+    [feeds]
+  );
+
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <main className="flex-1 container mx-auto px-4 py-8">
@@ -171,7 +182,7 @@ export default function FeedsPage() {
                 <Plus className="h-4 w-4 mr-2" />
                 {isApiCallLoading && !editingFeed
                   ? "Submitting..."
-                  : "Create New Feed"}
+                  : "Add New Location"}
               </Button>
             )}
           </div>
@@ -196,8 +207,10 @@ export default function FeedsPage() {
             </div>
           )}
 
-          {sessionStatus === "authenticated" && (
-            <ActiveProcessingFeeds feeds={feeds} />
+          {processingFeeds.length > 0 && (
+            <div className="mb-6">
+              <LoadingTips />
+            </div>
           )}
 
           {showFeedForm ? (
@@ -214,11 +227,11 @@ export default function FeedsPage() {
                   <RssIcon className="h-8 w-8 text-orange-500 mr-3" />
                   <div>
                     <h1 className="text-2xl font-bold text-gray-800">
-                      Your Monitored Feeds
+                      Your Locations
                     </h1>
                     <p className="text-sm text-gray-500">
-                      Manage your Craigslist search feeds here. New listings are
-                      fetched when you create a feed.
+                      Manage your locations here. New listings are fetched when
+                      you add a location.
                     </p>
                   </div>
                 </div>
@@ -232,7 +245,7 @@ export default function FeedsPage() {
                       >
                         sign in
                       </Link>{" "}
-                      to view and manage your feeds.
+                      to view and manage your locations.
                     </p>
                   </div>
                 )}
@@ -255,7 +268,7 @@ export default function FeedsPage() {
                     feeds={feeds}
                     onEdit={handleEditFeed}
                     onDelete={handleDeleteFeed}
-                    isLoading={isMutatingFeedHook || isApiCallLoading} // isLoading for individual operations after list is loaded
+                    isLoading={isMutatingFeedHook || isApiCallLoading}
                   />
                 )}
             </>
@@ -266,7 +279,7 @@ export default function FeedsPage() {
         isOpen={isApiCallLoading}
         onOpenChange={setIsApiCallLoading}
         statusMessage={
-          editingFeed ? "Saving Changes..." : "Initiating Feed Creation..."
+          editingFeed ? "Saving Changes..." : "Adding New Location..."
         }
         subMessage="Please wait while we process your request."
       />

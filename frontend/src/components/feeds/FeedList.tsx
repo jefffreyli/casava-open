@@ -99,17 +99,16 @@ export function FeedList({
   };
 
   // The main loading spinner for empty initial state is now handled by FeedsPage.
-  // This component now only shows the list or "No feeds created" if not loading and list is empty.
+  // This component now only shows the list or "No locations added yet" if not loading and list is empty.
   if (feeds.length === 0 && !isLoading) {
     return (
       <div className="px-6 py-10 text-center">
         <Rss className="h-12 w-12 mx-auto text-gray-300 mb-4" />
         <p className="text-gray-500 font-medium text-lg">
-          No feeds created yet.
+          No locations added yet.
         </p>
         <p className="text-gray-400 text-sm">
-          Click &ldquo;Create New Feed&rdquo; to start monitoring Craigslist
-          searches.
+          Click &ldquo;Add New Location&rdquo; to start monitoring listings.
         </p>
       </div>
     );
@@ -183,30 +182,32 @@ export function FeedList({
                         />
                       )}
 
-                    <p className="text-sm text-gray-600 break-all">
-                      URL:{" "}
-                      <a
-                        href={feed.craigslistUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`hover:underline ${
-                          isProcessing || feed.initialScrapeStatus === "FAILED"
-                            ? "text-gray-500 pointer-events-none"
-                            : "text-orange-600"
-                        }`}
-                        onClick={(e) =>
-                          (isProcessing ||
-                            feed.initialScrapeStatus === "FAILED") &&
-                          e.preventDefault()
-                        }
-                      >
-                        {feed.craigslistUrl}
-                      </a>
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Source: {feed.source} | Last Updated:{" "}
-                      {formatDate(feed.updatedAt)}
-                    </p>
+                    <div className="space-y-1">
+                      <p className="text-sm text-gray-600 break-all">
+                        Craigslist:{" "}
+                        <a
+                          href={feed.craigslistUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`hover:underline ${
+                            isProcessing ||
+                            feed.initialScrapeStatus === "FAILED"
+                              ? "text-gray-500 pointer-events-none"
+                              : "text-orange-600"
+                          }`}
+                          onClick={(e) =>
+                            (isProcessing ||
+                              feed.initialScrapeStatus === "FAILED") &&
+                            e.preventDefault()
+                          }
+                        >
+                          {feed.craigslistUrl}
+                        </a>
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Last Updated: {formatDate(feed.updatedAt)}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center space-x-2 flex-shrink-0">
                     <Tooltip>
@@ -231,69 +232,45 @@ export function FeedList({
                       </TooltipTrigger>
                       {actionsDisabled && (
                         <TooltipContent>
-                          <p>Feed is currently processing.</p>
+                          <p>Location is currently processing.</p>
                         </TooltipContent>
                       )}
                     </Tooltip>
-
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div>
                           <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => !actionsDisabled && onEdit(feed)}
-                            aria-label={`Edit ${feed.name}`}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(feed)}
                             disabled={actionsDisabled}
-                            className={
-                              actionsDisabled ? "cursor-not-allowed" : ""
-                            }
                           >
-                            <Edit3
-                              className={`h-4 w-4 ${
-                                actionsDisabled
-                                  ? "text-gray-400"
-                                  : "text-gray-500 hover:text-orange-600"
-                              }`}
-                            />
+                            Edit
                           </Button>
                         </div>
                       </TooltipTrigger>
                       {actionsDisabled && (
                         <TooltipContent>
-                          <p>Cannot edit while processing.</p>
+                          <p>Location is currently processing.</p>
                         </TooltipContent>
                       )}
                     </Tooltip>
-
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div>
                           <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() =>
-                              !actionsDisabled && onDelete(feed.id)
-                            }
-                            aria-label={`Delete ${feed.name}`}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onDelete(feed.id)}
                             disabled={actionsDisabled}
-                            className={
-                              actionsDisabled ? "cursor-not-allowed" : ""
-                            }
                           >
-                            <Trash2
-                              className={`h-4 w-4 ${
-                                actionsDisabled
-                                  ? "text-gray-400"
-                                  : "text-gray-500 hover:text-red-600"
-                              }`}
-                            />
+                            Delete
                           </Button>
                         </div>
                       </TooltipTrigger>
                       {actionsDisabled && (
                         <TooltipContent>
-                          <p>Cannot delete while processing.</p>
+                          <p>Location is currently processing.</p>
                         </TooltipContent>
                       )}
                     </Tooltip>

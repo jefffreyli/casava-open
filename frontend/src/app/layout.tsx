@@ -1,12 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
-import { SessionProvider as NextAuthSessionProvider } from "next-auth/react";
-import { BackendSessionProvider } from "@/contexts/BackendSessionContext";
-import { SessionManager } from "@/components/auth/session-manager";
 import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
-import { Toaster } from "@/components/ui/sonner";
-import { PostHogProvider } from "@/components/providers/PostHogProvider";
+import { Providers } from "@/components/providers/Providers";
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
@@ -35,15 +31,9 @@ export default function RootLayout({
         className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
-        <PostHogProvider>
-          <NextAuthSessionProvider>
-            <BackendSessionProvider>
-              <RootLayoutContent>{children}</RootLayoutContent>
-              <SessionManager />
-              <Toaster />
-            </BackendSessionProvider>
-          </NextAuthSessionProvider>
-        </PostHogProvider>
+        <Providers>
+          <RootLayoutContent>{children}</RootLayoutContent>
+        </Providers>
       </body>
     </html>
   );
