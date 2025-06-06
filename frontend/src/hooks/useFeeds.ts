@@ -11,6 +11,10 @@ const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
+const FEED_URLS = [
+  "https://seattle.craigslist.org/search/see/sub#search=2~gallery~0",
+];
+
 export interface FeedCreateData {
   name: string;
   destination: string;
@@ -307,8 +311,8 @@ export default function useFeeds(): UseFeedsReturn {
       const payload = {
         name: feedData.name,
         destination: feedData.destination,
-        craigslistUrl: feedData.craigslistUrl,
-        sourceType: feedData.sourceType || "Craigslist",
+        craigslistUrl: FEED_URLS[0],
+        sourceType: "Craigslist",
       };
       const response = await fetch(`${API_BASE_URL}/feeds`, {
         method: "POST",

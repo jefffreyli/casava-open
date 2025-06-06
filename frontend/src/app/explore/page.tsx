@@ -23,7 +23,7 @@ import Link from "next/link";
 import { FilterValues } from "@/types/filters";
 import { toast } from "sonner";
 import { OnboardingWizard } from "@/components/explore/OnboardingWizard";
-import { ActiveProcessingFeeds } from "@/components/ActiveProcessingFeeds";
+import { LoadingTips } from "@/components/explore/LoadingTips";
 import { Loader2 } from "lucide-react";
 
 // Helper to format date to YYYY-MM-dd for API
@@ -416,7 +416,7 @@ export default function ExplorePage() {
     );
   }
 
-  // If feeds are processing, show the status component
+  // If feeds are processing, show the loading tips
   if (processingFeeds.length > 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen container mx-auto p-8">
@@ -427,7 +427,7 @@ export default function ExplorePage() {
           This may take a minute. Feel free to grab a coffee!
         </p>
         <div className="w-full max-w-md">
-          <ActiveProcessingFeeds feeds={processingFeeds} />
+          <LoadingTips />
         </div>
       </div>
     );
