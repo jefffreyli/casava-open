@@ -13,14 +13,16 @@ const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 export interface FeedCreateData {
   name: string;
-  craigslistUrl: string;
-  sourceType?: string;
+  destination: string;
+  craigslistUrl?: string;
+  sourceType?: "Craigslist" | "Facebook";
 }
 
 export interface FeedUpdateData {
   name?: string;
+  destination?: string;
   craigslistUrl?: string;
-  sourceType?: string;
+  sourceType?: "Craigslist" | "Facebook";
   cronEnabled?: boolean;
   cronSchedule?: string;
 }
@@ -304,7 +306,9 @@ export default function useFeeds(): UseFeedsReturn {
     try {
       const payload = {
         name: feedData.name,
+        destination: feedData.destination,
         craigslistUrl: feedData.craigslistUrl,
+        sourceType: feedData.sourceType || "Craigslist",
       };
       const response = await fetch(`${API_BASE_URL}/feeds`, {
         method: "POST",

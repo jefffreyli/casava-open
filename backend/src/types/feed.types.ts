@@ -3,7 +3,7 @@
 // DTO for creating a new Feed (used by the frontend and controller)
 export interface FeedCreateDTO {
   name: string; // User-defined alias for the feed
-  craigslistUrl: string; // The specific Craigslist URL to monitor
+  destination: string; // The destination city/area to monitor
   // sourceType is not strictly needed here if we assume feeds created via this flow are 'craigslist'
   // but can be kept if you plan to support other types directly via this DTO in the future.
   sourceType?: string; // Optional: defaults to 'craigslist' or derived
@@ -12,7 +12,7 @@ export interface FeedCreateDTO {
 // DTO for updating an existing Feed
 export interface FeedUpdateDTO {
   name?: string;
-  craigslistUrl?: string;
+  destination?: string; // Updated to match create DTO
   sourceType?: string;
 }
 

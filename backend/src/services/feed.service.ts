@@ -16,13 +16,29 @@ import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 
+// Map of city identifiers to their Craigslist sublet search URLs
+const destinationUrlMap: { [key: string]: string } = {
+  seattle: "https://seattle.craigslist.org/search/seattle-wa/sub",
+  nyc: "https://newyork.craigslist.org/search/new-york-city/sub",
+  austin: "https://austin.craigslist.org/search/austin-tx/sub",
+  // ... add other cities and sources
+};
+
 export async function createFeed(
   name: string,
-  sourceUrl: string,
+  destination: string,
   userId: string
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
+  // Look up the URL from the map
+  const normalizedDestination = destination.toLowerCase().replace(/\s+/g, "");
+  const sourceUrl = destinationUrlMap[normalizedDestination];
+
+  if (!sourceUrl) {
+    throw new Error(`Unsupported destination: ${destination}`);
+  }
+
   logger.info(
-    `Attempting to create feed with name "${name}" for URL: ${sourceUrl}, User ID: ${userId}`
+    `Attempting to create feed with name "${name}" for destination: ${destination} (URL: ${sourceUrl}), User ID: ${userId}`
   );
   let newFeedRecord: PrismaFeed | null = null;
 

@@ -20,7 +20,7 @@ export async function createNewFeed(
         .json({ error: "Unauthorized: User not authenticated." });
     }
 
-    const { name, craigslistUrl } = req.body as FeedCreateDTO;
+    const { name, destination } = req.body as FeedCreateDTO;
 
     if (!name || typeof name !== "string" || name.trim() === "") {
       logger.warn(
@@ -30,28 +30,23 @@ export async function createNewFeed(
         error: "Missing or invalid 'name' field for the feed alias.",
       });
     }
-    if (
-      !craigslistUrl ||
-      typeof craigslistUrl !== "string" ||
-      !craigslistUrl.startsWith("http")
-    ) {
+    if (!destination || typeof destination !== "string") {
       logger.warn(
-        `[FeedController] Bad request to create feed for user ${userId}: 'craigslistUrl' is missing or invalid.`
+        `[FeedController] Bad request to create feed for user ${userId}: 'destination' is missing or invalid.`
       );
       return res.status(400).json({
-        error: "Missing or invalid 'craigslistUrl' field.",
+        error: "Missing or invalid 'destination' field.",
       });
     }
 
     logger.info(
-      `[FeedController] User ${userId} is creating new feed. Name: "${name}", URL: ${craigslistUrl}`
+      `[FeedController] User ${userId} is creating new feed. Name: "${name}", Destination: ${destination}`
     );
 
     // feedService.createFeed now starts the process and returns the feed with PENDING status
     const { feed } = await feedService.createFeed(
-      // listings array is now empty initially
       name.trim(),
-      craigslistUrl,
+      destination,
       userId
     );
 

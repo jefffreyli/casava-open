@@ -19,7 +19,7 @@ export function Header() {
   const user = session?.user;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
+    <header className="sticky top-0 z-50 w-full border-b bg-white">
       <div className="max-w-7xl mx-auto flex h-16 items-center justify-between">
         {/* Left section with logo */}
         <div className="flex items-center">

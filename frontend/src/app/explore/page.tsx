@@ -22,6 +22,9 @@ import logger from "@/utils/logger";
 import Link from "next/link";
 import { FilterValues } from "@/types/filters";
 import { toast } from "sonner";
+import { OnboardingWizard } from "@/components/explore/OnboardingWizard";
+import { ActiveProcessingFeeds } from "@/components/ActiveProcessingFeeds";
+import { Loader2 } from "lucide-react";
 
 // Helper to format date to YYYY-MM-dd for API
 const formatDateForApi = (
@@ -105,6 +108,8 @@ export default function ExplorePage() {
     isLoading: isLoadingFeeds,
     error: feedsError,
     fetchFeeds,
+    createFeed,
+    isMutating: isCreatingFeed,
   } = useFeeds();
 
   // Construct serverSideFilters from filterValues AND currentSortBy
@@ -370,6 +375,63 @@ export default function ExplorePage() {
       : sessionStatus === "authenticated" && !currentBackendUserId
       ? "Almost there!"
       : "Finding best spots...";
+
+  // The wizard submission handler
+  const handleWizardSubmit = async (data: { destination: string }) => {
+    const feedName = `Sublets in ${data.destination}`;
+    await createFeed({ name: feedName, destination: data.destination });
+    // The useFeeds hook will automatically update the `feeds` state,
+    // which will trigger a re-render to hide the wizard and show the loading state.
+  };
+
+  // Find any feeds that are currently processing
+  const processingFeeds = useMemo(
+    () =>
+      availableFeeds.filter(
+        (feed) =>
+          feed.initialScrapeStatus &&
+          !["COMPLETED", "FAILED", "NONE"].includes(feed.initialScrapeStatus)
+      ),
+    [availableFeeds]
+  );
+
+  if (isLoadingFeeds) {
+    // Show a full-page loader while checking for existing feeds
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  // If there are no feeds and none are being created, show the wizard
+  if (availableFeeds.length === 0 && !isCreatingFeed) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <OnboardingWizard
+          onSubmit={handleWizardSubmit}
+          isSubmitting={isCreatingFeed}
+        />
+      </div>
+    );
+  }
+
+  // If feeds are processing, show the status component
+  if (processingFeeds.length > 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen container mx-auto p-8">
+        <h1 className="text-2xl font-bold text-center mb-2">
+          Finding you the best places...
+        </h1>
+        <p className="text-gray-600 text-center mb-8">
+          This may take a minute. Feel free to grab a coffee!
+        </p>
+        <div className="w-full max-w-md">
+          <ActiveProcessingFeeds feeds={processingFeeds} />
+        </div>
+      </div>
+    );
+  }
 
   if (showLoadingModal) {
     return (
