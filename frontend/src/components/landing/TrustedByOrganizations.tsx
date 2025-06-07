@@ -1,20 +1,26 @@
 import React from "react";
-import Image from "next/image";
 import { motion } from "framer-motion";
+import { Icon } from "@iconify/react";
+import Image from "next/image";
 
 // Updated trusted organizations with different categories
 const trustedOrganizations = {
   companies: [
-    { name: "Meta", logoPath: "/logos/companies/meta.svg" },
-    { name: "Amazon", logoPath: "/logos/companies/amazon.svg" },
-    { name: "Palantir", logoPath: "/logos/companies/palantir.svg" },
-    { name: "Roblox", logoPath: "/logos/companies/roblox.svg" },
+    { name: "Meta", icon: "bi:meta", type: "icon" },
+    { name: "Amazon", icon: "bi:amazon", type: "icon" },
+    { name: "Palantir", icon: "simple-icons:palantir", type: "icon" },
+    { name: "Roblox", icon: "simple-icons:roblox", type: "icon" },
+    { name: "Goldman Sachs", icon: "simple-icons:goldmansachs", type: "icon" },
   ],
   schools: [
-    { name: "UC Berkeley", logoPath: "/logos/colleges/berkeley.svg" },
-    { name: "Carnegie Mellon", logoPath: "/logos/colleges/cmu.svg" },
-    { name: "MIT", logoPath: "/logos/colleges/mit.svg" },
-    { name: "Rutgers", logoPath: "/logos/colleges/rutgers.svg" },
+    {
+      name: "UC Berkeley",
+      icon: "/logos/colleges/berkeley.svg",
+      type: "image",
+    },
+    { name: "Carnegie Mellon", icon: "/logos/colleges/cmu.svg", type: "image" },
+    { name: "MIT", icon: "/logos/colleges/mit.svg", type: "image" },
+    { name: "Rutgers", icon: "/logos/colleges/rutgers.svg", type: "image" },
   ],
 };
 
@@ -31,18 +37,15 @@ const TrustedByOrganizations = () => {
         <div className="flex flex-col">
           <p className="text-xs text-gray-500 mb-1">Trusted by interns at</p>
           <div className="flex items-center">
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap mt-2">
               {trustedOrganizations.companies.map((company, index) => (
                 <div
                   key={index}
                   className="h-6 w-12 flex items-center justify-center"
                 >
-                  <Image
-                    src={company.logoPath}
-                    alt={company.name}
-                    width={48}
-                    height={24}
-                    className="h-full object-contain grayscale opacity-70"
+                  <Icon
+                    icon={company.icon}
+                    className="h-full w-full text-gray-600"
                   />
                 </div>
               ))}
@@ -51,8 +54,7 @@ const TrustedByOrganizations = () => {
           </div>
         </div>
 
-        {/* Schools */}
-        <div className="flex flex-col">
+        {/* <div className="flex flex-col">
           <p className="text-xs text-gray-500 mb-1">and students from</p>
           <div className="flex items-center">
             <div className="flex flex-wrap gap-3">
@@ -62,7 +64,7 @@ const TrustedByOrganizations = () => {
                   className="h-6 w-12 flex items-center justify-center"
                 >
                   <Image
-                    src={school.logoPath}
+                    src={school.icon}
                     alt={school.name}
                     width={48}
                     height={24}
@@ -75,7 +77,7 @@ const TrustedByOrganizations = () => {
               </span>
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
     </motion.div>
   );

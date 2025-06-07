@@ -16,14 +16,6 @@ import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 
-// Map of city identifiers to their Craigslist sublet search URLs
-const destinationUrlMap: { [key: string]: string } = {
-  seattle: "https://seattle.craigslist.org/search/seattle-wa/sub",
-  nyc: "https://newyork.craigslist.org/search/new-york-city/sub",
-  austin: "https://austin.craigslist.org/search/austin-tx/sub",
-  // ... add other cities and sources
-};
-
 // Function to generate a Craigslist search URL from a city name
 const getCraigslistUrlForCity = (city: string): string | null => {
   if (!city) return null;
