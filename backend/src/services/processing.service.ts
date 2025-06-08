@@ -151,6 +151,11 @@ You are an advanced data extraction and standardization AI. Your primary mission
    * Focus on extracting objective facts (number of rooms, price, location features, key amenities, availability) rather than subjective claims or persuasive language.
 4. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the descriptions and titles, UNLESS it's explicitly meant for the contactInfo or userName field.
 5. **Consistency:** Apply all formatting and extraction rules consistently.
+6. **Image Processing (CRITICAL):**
+   * **STRICTLY IGNORE ALL 50x50c IMAGES**
+   * Only include full-size, valid image URLs
+   * Filter out any images that are 50x50c or have similar dimensions
+   * Default to empty array if no valid images found
 
 **Input Data Context:**
 * Current Date/Time: ${context.currentISODateTime}
@@ -777,6 +782,11 @@ You are an advanced data extraction and standardization AI. Your primary mission
    * Focus on extracting objective facts (number of rooms, price, location features, key amenities, availability) rather than subjective claims or persuasive language.
 4. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the description and title, UNLESS it's explicitly meant for the contactInfo or userName field.
 5. **Consistency:** Apply all formatting and extraction rules consistently.
+6. **Image Processing (CRITICAL):**
+   * **STRICTLY IGNORE ALL 50x50c IMAGES**
+   * Only include full-size, valid image URLs
+   * Filter out any images that are 50x50c or have similar dimensions
+   * Default to empty array if no valid images found
 
 **Input Data Context:**
 * Current Date/Time: ${requiredFields.currentISODateTime}

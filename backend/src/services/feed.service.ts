@@ -15,25 +15,20 @@ import {
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
-
-// Function to generate a Craigslist search URL from a city name
-const getCraigslistUrlForCity = (city: string): string | null => {
-  if (!city) return null;
-  // Simple normalization: lowercase and remove spaces. E.g., "San Francisco" -> "sanfrancisco"
-  const normalizedCity = city.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!normalizedCity) return null;
-  return `https://${normalizedCity}.craigslist.org/search/sub`;
-};
+import { craigslistMapper } from "../utils/craigslistMapper.js";
 
 export async function createFeed(
   name: string,
   destination: string, // 'destination' is now the city name from the frontend
   userId: string
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
-  // Generate the source URL from the destination city name
-  const sourceUrl = getCraigslistUrlForCity(destination);
+  // Generate the source URL from the destination city name using the mapper
+  const sourceUrl = craigslistMapper.generateSubletUrl(destination);
 
   if (!sourceUrl) {
+    logger.error(
+      `[FeedService] Could not generate a valid Craigslist URL for destination: "${destination}"`
+    );
     throw new Error(`Unsupported or invalid destination city: ${destination}`);
   }
 
