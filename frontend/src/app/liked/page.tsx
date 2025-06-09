@@ -6,7 +6,7 @@ import { LikedListingsGrid } from "@/components/liked/LikedListingsGrid";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Heart } from "lucide-react";
+import { ArrowLeft, Bookmark } from "lucide-react";
 
 export default function LikedListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
@@ -84,7 +84,9 @@ export default function LikedListingsPage() {
 
           <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
             <div className="flex items-center">
-              <Heart className="h-8 w-8 text-orange-500 mr-3" />
+              <div className="bg-orange-500 p-2 rounded-lg mr-3">
+                <Bookmark className="h-8 w-8 text-white" />
+              </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">
                   Saved Listings

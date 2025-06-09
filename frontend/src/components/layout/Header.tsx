@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, Rss, Plus, Compass, Heart } from "lucide-react";
+import { User, LogOut, Pin, Plus, Compass, Bookmark } from "lucide-react";
 
 export function Header() {
   const { data: session } = useSession();
@@ -41,18 +41,18 @@ export function Header() {
             <Link
               href="/feeds"
               className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-blue-200 transition-colors"
-              aria-label="View RSS Feeds"
+              aria-label="Your Locations"
             >
-              <Rss className="h-5 w-5" />
+              <Pin className="h-5 w-5" />
             </Link>
 
-            {/* Liked Listings */}
+            {/* Saved Listings */}
             <Link
               href="/liked"
-              className="h-10 w-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center hover:bg-red-200 transition-colors"
-              aria-label="Liked Listings"
+              className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
+              aria-label="Saved Listings"
             >
-              <Heart className="h-5 w-5" />
+              <Bookmark className="h-5 w-5" />
             </Link>
           </div>
 
