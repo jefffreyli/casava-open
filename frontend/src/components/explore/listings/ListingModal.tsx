@@ -1,4 +1,3 @@
-// frontend/src/components/explore/listings/ListingModal.tsx
 import React, { useState } from "react";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -11,15 +10,16 @@ import {
   BedDouble,
   Bath,
   CalendarDays,
-  XIcon, // Changed from X to XIcon for consistency if using lucide-react
+  XIcon,
   FileText,
   Info,
   CheckCircle,
 } from "lucide-react";
-import { formatDate, formatCurrency } from "@/lib/utils"; // Assuming formatCurrency exists
+import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 import { useLikedListings } from "@/hooks/useLikedListings";
+import { Envelope, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
 
 interface ListingModalProps {
   listing: Listing;
@@ -405,8 +405,8 @@ export function ListingModal({
                   }
                 }}
               >
-                {isValidPostUrl ? "View Original Post" : "Link Unavailable"}{" "}
-                <ExternalLink className="h-4 w-4" />
+                {isValidPostUrl ? "Send a Message" : "Link Unavailable"}{" "}
+                <EnvelopeSimple className="h-4 w-4" />
               </a>
             </div>
           </div>
