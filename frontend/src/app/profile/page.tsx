@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link"; // Import Link for the sign-in prompt
 import { Button } from "@/components/ui/button"; // Assuming you want to use your Button component
+import { ArrowLeft, User, Bell } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 // Helper function to get the appropriate API base URL
 // For server-to-server calls, use internal URLs in production if available
@@ -97,60 +99,107 @@ export default async function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-8">
-            <h1 className="text-4xl font-bold tracking-tight">Profile</h1>
-            <p className="text-muted-foreground mt-2">
-              Manage your account settings and preferences
-            </p>
+    <div className="flex flex-col min-h-screen bg-gray-50">
+      <main className="flex-1 container mx-auto px-4 py-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-6 flex justify-between items-center">
+            <Link
+              href="/explore"
+              className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
+              aria-label="Back to Explore"
+            >
+              <ArrowLeft className="h-4 w-4 mr-1" />
+              Back to Explore
+            </Link>
+          </div>
+
+          <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
+            <div className="flex items-center">
+              <div className="bg-orange-500 p-2 rounded-lg mr-3">
+                <User className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-800">Profile</h1>
+                <p className="text-sm text-gray-500">
+                  Manage your account settings and preferences
+                </p>
+              </div>
+            </div>
           </div>
 
           {user ? (
-            <div className="space-y-8">
-              <div className="rounded-lg border bg-card">
-                <div className="p-6">
-                  <h2 className="text-2xl font-semibold mb-6">
-                    Personal Information
-                  </h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">
-                        Name
-                      </label>
-                      <p className="mt-1 text-lg">
-                        {user.name || "Not provided"}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">
-                        Email
-                      </label>
-                      <p className="mt-1 text-lg">
-                        {user.email || "Not provided"}
-                      </p>
-                    </div>
+            <div className="space-y-6">
+              <div className="bg-white p-6 rounded-lg border border-gray-200">
+                <h2 className="text-xl font-semibold mb-6">
+                  Personal Information
+                </h2>
+                <div className="space-y-6">
+                  <div>
+                    <label className="text-sm font-medium text-gray-500">
+                      Name
+                    </label>
+                    <p className="mt-1 text-lg text-gray-800">
+                      {user.name || "Not provided"}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-500">
+                      Email
+                    </label>
+                    <p className="mt-1 text-lg text-gray-800">
+                      {user.email || "Not provided"}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-lg border bg-card">
-                <div className="p-6">
-                  <h2 className="text-2xl font-semibold mb-6">
-                    Account Settings
+              <div className="bg-white p-6 rounded-lg border border-gray-200">
+                <div className="flex items-center mb-6">
+                  <Bell className="h-5 w-5 text-gray-500 mr-2" />
+                  <h2 className="text-xl font-semibold">
+                    Manage Notifications
                   </h2>
-                  <div className="space-y-4">
-                    <Button variant="outline" asChild>
-                      <Link href="/settings">Manage Settings</Link>
-                    </Button>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">
+                        Email Notifications
+                      </label>
+                      <p className="text-sm text-gray-500">
+                        Receive updates about your saved listings
+                      </p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">
+                        Price Alerts
+                      </label>
+                      <p className="text-sm text-gray-500">
+                        Get notified when prices change
+                      </p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">
+                        New Listings
+                      </label>
+                      <p className="text-sm text-gray-500">
+                        Be the first to know about new listings
+                      </p>
+                    </div>
+                    <Switch defaultChecked />
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border bg-card p-6 text-center">
-              <p className="text-lg text-muted-foreground mb-4">
+            <div className="bg-white p-6 rounded-lg border border-gray-200 text-center">
+              <p className="text-lg text-gray-600 mb-4">
                 {fetchError ||
                   "Could not load your profile information. Please ensure you are signed in."}
               </p>
@@ -160,7 +209,7 @@ export default async function ProfilePage() {
             </div>
           )}
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
