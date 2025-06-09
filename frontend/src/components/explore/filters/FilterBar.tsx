@@ -43,7 +43,7 @@ export function FilterBar({
   };
 
   return (
-    <div className="bg-white p-4 rounded-lg shadow border border-gray-200 space-y-4">
+    <div className="bg-white p-4 rounded-lg border border-gray-200 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           {/* <SlidersHorizontal className="h-5 w-5 text-gray-700" /> */}

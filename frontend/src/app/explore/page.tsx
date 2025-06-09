@@ -499,6 +499,7 @@ export default function ExplorePage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
             {/* Filters Sidebar */}
             <div className="md:col-span-1 space-y-6 sticky top-20 h-[calc(100vh-10rem)] overflow-y-auto">
+              {/* FeedFilter temporarily disabled
               <FeedFilter
                 feeds={availableFeeds}
                 selectedFeed={selectedFeedObject}
@@ -506,6 +507,7 @@ export default function ExplorePage() {
                 onDelete={handleFeedDelete}
                 isLoading={isLoadingFeeds}
               />
+              */}
               <FilterBar
                 filterValues={filterValues}
                 onFilterChange={handleLocalFilterChange}
