@@ -108,7 +108,8 @@ export function FeedList({
           No locations added yet.
         </p>
         <p className="text-gray-400 text-sm">
-          Click &ldquo;Add New Location&rdquo; to start monitoring listings.
+          We currently only support one location. Please delete your existing
+          location to start a new search.
         </p>
       </div>
     );

@@ -173,18 +173,6 @@ export default function FeedsPage() {
               <ArrowLeft className="h-4 w-4 mr-1" />
               Back to Explore
             </Link>
-            {sessionStatus === "authenticated" && (
-              <Button
-                onClick={handleAddNewFeed}
-                className="bg-orange-500 hover:bg-orange-600"
-                disabled={isMutatingFeedHook || isApiCallLoading}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {isApiCallLoading && !editingFeed
-                  ? "Submitting..."
-                  : "Add New Location"}
-              </Button>
-            )}
           </div>
 
           {displayError && (
@@ -246,6 +234,14 @@ export default function FeedsPage() {
                         sign in
                       </Link>{" "}
                       to view and manage your locations.
+                    </p>
+                  </div>
+                )}
+                {sessionStatus === "authenticated" && !isLoadingPageData && (
+                  <div className="text-center py-6 bg-blue-50 border border-blue-200 rounded-md mt-4">
+                    <p className="text-blue-700">
+                      We currently only support one location. Please delete your
+                      existing location to start a new search.
                     </p>
                   </div>
                 )}

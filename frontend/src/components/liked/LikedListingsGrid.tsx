@@ -26,10 +26,10 @@ const LoadingDots = () => (
 const EmptyState = () => (
   <div className="text-center py-12">
     <h3 className="text-lg font-semibold text-gray-900 mb-2">
-      No Liked Listings
+      No Saved Listings
     </h3>
     <p className="text-gray-600">
-      You haven&apos;t liked any listings yet. Browse the explore page to find
+      You haven&apos;t saved any listings yet. Browse the explore page to find
       your perfect match!
     </p>
   </div>
@@ -80,7 +80,7 @@ export function LikedListingsGrid({
         <div className="bg-primary/5 rounded-md px-3 py-1.5">
           <p className="text-primary font-medium">
             {listings.length} {listings.length === 1 ? "listing" : "listings"}{" "}
-            liked
+            saved
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -99,7 +99,6 @@ export function LikedListingsGrid({
               <SelectItem value="price-high">Price High-Low</SelectItem>
             </SelectContent>
           </Select>
-          {/* <RefreshButton onClick={onRefresh} /> */}
         </div>
       </div>
 
@@ -113,6 +112,7 @@ export function LikedListingsGrid({
               key={listing.id}
               listing={listing}
               position={position}
+              onUnsave={onRefresh}
             />
           );
         })}

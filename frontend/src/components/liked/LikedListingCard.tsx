@@ -8,11 +8,16 @@ import { Button } from "@/components/ui/button";
 interface LikedListingCardProps {
   listing: Listing;
   position: "left" | "middle" | "right";
+  onUnsave?: () => void;
 }
 
-export function LikedListingCard({ listing, position }: LikedListingCardProps) {
+export function LikedListingCard({
+  listing,
+  position,
+  onUnsave,
+}: LikedListingCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(true); // Always true for liked listings
+  const [isFavorite, setIsFavorite] = useState(true);
 
   const handleUnfavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -22,14 +27,13 @@ export function LikedListingCard({ listing, position }: LikedListingCardProps) {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to unlike listing");
+        throw new Error("Failed to unsave listing");
       }
 
       setIsFavorite(false);
-      // You might want to trigger a refresh of the parent component here
-      // This could be done through a callback prop
+      onUnsave?.();
     } catch (error) {
-      console.error("Error unliking listing:", error);
+      console.error("Error unsaving listing:", error);
     }
   };
 
@@ -42,7 +46,7 @@ export function LikedListingCard({ listing, position }: LikedListingCardProps) {
           size="icon"
           className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
           onClick={handleUnfavorite}
-          aria-label="Remove from favorites"
+          aria-label="Remove from saved"
         >
           <Heart className="h-3 w-3 fill-red-500 text-red-500" />
         </Button>
