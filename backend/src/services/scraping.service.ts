@@ -3,6 +3,7 @@ import puppeteer, { Browser, Page } from "puppeteer";
 import * as cheerio from "cheerio";
 import { StandardizedListing } from "../types/listing.types.js";
 import { batchProcessListings } from "./processing.service.js";
+import { deduplicateImages } from "../utils/image-utils.js";
 import { simplePLimit } from "../utils/simplePLimit.js";
 import logger from "../utils/logger.js";
 import { prisma } from "../utils/prisma.js";
@@ -292,7 +293,8 @@ async function fetchAndParseHtmlSearchResults(
         searchPageImages,
       });
     });
-
+    
+    console.log(items);
     logger.info(
       `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Successfully parsed ${items.length} items from HTML search results.`
     );
@@ -511,7 +513,7 @@ export async function scrapeDetailPageWithNewSession(
         }[] = [];
 
         // 1. Extract from 'var imgList' (High Priority)
-        $d("script").each((_i, el) => {
+        $d("script").each((_idx, el) => {
           const scriptContent = $d(el).html();
           if (scriptContent && scriptContent.includes("var imgList =")) {
             try {
@@ -519,33 +521,18 @@ export async function scrapeDetailPageWithNewSession(
               if (match && match[1]) {
                 const parsedImgList = JSON.parse(match[1]);
                 if (Array.isArray(parsedImgList)) {
-                  parsedImgList.forEach((imgEntry: any) => {
-                    if (imgEntry && typeof imgEntry.url === "string") {
-                      let resolvedUrl = imgEntry.url;
-                      // Resolve relative URLs (if any, though imgList usually has full URLs)
-                      if (
-                        !resolvedUrl.startsWith("http") &&
-                        !resolvedUrl.startsWith("data:")
-                      ) {
-                        try {
-                          resolvedUrl = new URL(
-                            resolvedUrl,
-                            itemData.post_url
-                          ).toString();
-                        } catch (e) {
-                          resolvedUrl = undefined;
-                        }
-                      }
-                      if (
-                        resolvedUrl &&
-                        (resolvedUrl.startsWith("http") ||
-                          resolvedUrl.startsWith("data:image"))
-                      ) {
-                        allFoundImageSources.push({
-                          url: resolvedUrl,
-                          sourceContext: "imgList",
-                        });
-                      }
+                  const imageUrls = parsedImgList.map((imgEntry: any) => imgEntry.url);
+                  // Apply deduplication to eliminate duplicate resolution variants
+                  const deduplicatedImageUrls = deduplicateImages(imageUrls);
+                  deduplicatedImageUrls.forEach((url) => {
+                    if (
+                      url &&
+                      (url.startsWith("http") || url.startsWith("data:image"))
+                    ) {
+                      allFoundImageSources.push({
+                        url,
+                        sourceContext: "imgList",
+                      });
                     }
                   });
                 }
@@ -1265,16 +1252,35 @@ export async function scrapeAndProcessUrl(
         `[ScrapingService][Feed:${feedId}][Craigslist] Finished scraping ${scrapedDetails.length} detail pages.`
       );
 
+      // Create a mapping of original images by post_url to reattach after processing
+      const originalImagesByUrl = new Map<string, string[]>();
+      
       const successfullyScrapedCLItems = initialHtmlItems.map((htmlItem) => {
         const detail = scrapedDetails.find(
           (d) => d.post_url === htmlItem.post_url
         );
+        // Combine images from search page and detail page
         const combinedImages = new Set<string>([
           ...(htmlItem.searchPageImages || []),
         ]);
         if (detail?.scrapedSuccessfully && detail.detailPageImages) {
           detail.detailPageImages.forEach((img) => combinedImages.add(img));
         }
+        
+        // Convert to array and deduplicate to keep only highest resolution versions
+        const allImages = deduplicateImages(Array.from(combinedImages));
+        logger.debug(
+          `[ScrapingService][Feed:${feedId}] Deduplicated images for ${htmlItem.post_url}: ${allImages.length} unique images (from ${Array.from(combinedImages).length} total)`
+        );
+        
+        // Store original images for reattachment later
+        if (allImages.length > 0) {
+          originalImagesByUrl.set(htmlItem.post_url, allImages);
+          logger.debug(
+            `[ScrapingService][Feed:${feedId}] Saved ${allImages.length} images for post-processing reattachment: ${htmlItem.post_url}`
+          );
+        }
+        
         return {
           id: htmlItem.id,
           url: htmlItem.post_url,
@@ -1288,7 +1294,8 @@ export async function scrapeAndProcessUrl(
             : htmlItem.initialDescription || "",
           price: htmlItem.priceStr || "",
           location: htmlItem.locationText || "",
-          images: Array.from(combinedImages),
+          // Don't send images to LLM processing to save tokens and avoid data loss
+          images: [], 
           post_time_iso_scraped:
             detail?.extractedPostTime || htmlItem.postDateISO,
           post_time_text_scraped:
@@ -1312,14 +1319,50 @@ export async function scrapeAndProcessUrl(
           feedId,
           sourceCityName
         );
+        
+        // Reattach original images to processed listings
+        const finalProcessedListings = allProcessedListings.map((listing) => {
+          const originalImages = originalImagesByUrl.get(listing.postUrl);
+          if (originalImages && originalImages.length > 0) {
+            // Apply deduplication to ensure only highest resolution images are kept
+            const dedupedImages = deduplicateImages(originalImages);
+            logger.debug(
+              `[ScrapingService][Feed:${feedId}] Reattaching ${dedupedImages.length} deduplicated images to listing: ${listing.postUrl} (from ${originalImages.length} original)`
+            );
+            return {
+              ...listing,
+              images: dedupedImages,
+            };
+          }
+          return listing;
+        });
+        allProcessedListings = finalProcessedListings;
       }
     } else if (feedSourceType === ListingSource.facebook) {
-      const standardizedListingsFromFacebook: StandardizedListing[] =
+      let standardizedListingsFromFacebook: StandardizedListing[] =
         await scrapeFacebookGroupViaBrightData(
           sourceUrl,
           feedId,
           maxListingsToFetch
         );
+        
+        // Apply image deduplication to Facebook listings too
+        if (standardizedListingsFromFacebook.length > 0) {
+          standardizedListingsFromFacebook = standardizedListingsFromFacebook.map(listing => {
+            if (listing.images && listing.images.length > 1) {
+              const dedupedImages = deduplicateImages(listing.images);
+              logger.debug(
+                `[ScrapingService][Feed:${feedId}][Facebook] Deduplicated images for ${listing.postUrl}: ${dedupedImages.length} unique images (from ${listing.images.length} total)`
+              );
+              return {
+                ...listing,
+                images: dedupedImages
+              };
+            }
+            return listing;
+          });
+          logger.info(`[ScrapingService][Feed:${feedId}][Facebook] Applied image deduplication to ${standardizedListingsFromFacebook.length} Facebook listings`);
+        }
 
       if (standardizedListingsFromFacebook.length === 0) {
         logger.info(
@@ -1388,6 +1431,25 @@ export async function scrapeAndProcessUrl(
             initialScrapeMessage: `Saving ${allProcessedListings.length} listings to database...`,
           },
         });
+      }
+
+      // Debug logs to inspect the image data before filtering
+      logger.debug(
+        `[ScrapingService][Feed:${feedId}] Inspecting images in processed listings before filtering`
+      );
+      
+      for (let i = 0; i < Math.min(3, allProcessedListings.length); i++) {
+        const listing = allProcessedListings[i];
+        logger.debug(
+          `[ScrapingService][Feed:${feedId}] Listing ${i+1} images: ${JSON.stringify({
+            hasImagesProperty: listing.hasOwnProperty('images'),
+            imagesValue: listing.images,
+            isArray: Array.isArray(listing.images),
+            length: listing.images ? listing.images.length : 0,
+            title: listing.title,
+            postUrl: listing.postUrl
+          })}`
+        );
       }
 
       // Filter out listings without images
