@@ -1,19 +1,13 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import { ttHovesPro } from "@/font";
 import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Providers } from "@/components/providers/Providers";
 
-const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-sans",
-  weight: ["100", "200", "300", "400", "500", "600", "700"],
-});
-
 export const metadata: Metadata = {
-  title: "Casava - Find Your Perfect Sublet",
-  description: "Browse and filter sublet listings in top cities across the US",
+  title: "Casava - Build. Commit. Translate.",
+  description:
+    "AI localization for teams who ship fast. Translate apps, websites, and entire databases using the best LLM models.",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/apple-touch-icon.png" }],
@@ -26,9 +20,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={ibmPlexSans.className} suppressHydrationWarning>
+    <html lang="en" className={ttHovesPro.className} suppressHydrationWarning>
       <body
-        className={`${ibmPlexSans.variable} font-sans flex flex-col min-h-screen`}
+        className={`${ttHovesPro.variable} font-sans flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
         <Providers>

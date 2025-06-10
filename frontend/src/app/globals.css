@@ -23,7 +23,7 @@
   --color-gray-900: #111827;
 
   /* Fonts */
-  --font-primary: "Poppins", sans-serif;
+  --font-primary: var(--font-tt-hoves-pro), sans-serif;
   --font-mono: monospace;
 
   /* Border radius */
@@ -38,7 +38,7 @@
 @layer base {
   body {
     @apply bg-white text-gray-900 antialiased;
-    font-family: "Poppins", sans-serif;
+    font-family: var(--font-tt-hoves-pro), sans-serif;
   }
 }
 
@@ -82,7 +82,7 @@
 
 :root {
   --radius: 0.5rem;
-  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-sans: var(--font-tt-hoves-pro), sans-serif;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -182,7 +182,7 @@
 
 body {
   @apply bg-white text-gray-900 antialiased;
-  font-family: var(--font-sans);
+  font-family: var(--font-tt-hoves-pro), sans-serif;
 }
 
 @keyframes float-slow {
