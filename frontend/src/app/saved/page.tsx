@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Listing } from "@/types";
-import { LikedListingsGrid } from "@/components/liked/LikedListingsGrid";
+import { SavedListingsGrid } from "@/components/saved/SavedListingsGrid";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Bookmark } from "lucide-react";
 
-export default function LikedListingsPage() {
+export default function SavedListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { data: session, status } = useSession();
@@ -20,40 +20,40 @@ export default function LikedListingsPage() {
       return;
     }
 
-    const fetchLikedListings = async () => {
+    const fetchSavedListings = async () => {
       try {
         const response = await fetch(
-          `http://localhost:3001/api/listings/liked`,
+          `http://localhost:3001/api/listings/saved`,
           {
             credentials: "include",
           }
         );
-        if (!response.ok) throw new Error("Failed to fetch liked listings");
+        if (!response.ok) throw new Error("Failed to fetch saved listings");
         const data = await response.json();
         setListings(data);
       } catch (error) {
-        console.error("Error fetching liked listings:", error);
+        console.error("Error fetching saved listings:", error);
       } finally {
         setIsLoading(false);
       }
     };
 
     if (status === "authenticated") {
-      fetchLikedListings();
+      fetchSavedListings();
     }
   }, [status, router]);
 
   const handleRefresh = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/listings/liked`, {
+      const response = await fetch(`http://localhost:3001/api/listings/saved`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to fetch liked listings");
+      if (!response.ok) throw new Error("Failed to fetch saved listings");
       const data = await response.json();
       setListings(data);
     } catch (error) {
-      console.error("Error refreshing liked listings:", error);
+      console.error("Error refreshing saved listings:", error);
     } finally {
       setIsLoading(false);
     }
@@ -101,7 +101,7 @@ export default function LikedListingsPage() {
                 <p className="text-yellow-700">
                   Please{" "}
                   <Link
-                    href="/signin?callbackUrl=/liked"
+                    href="/signin?callbackUrl=/saved"
                     className="font-bold underline hover:text-yellow-800"
                   >
                     sign in
@@ -112,7 +112,7 @@ export default function LikedListingsPage() {
             )}
           </div>
 
-          <LikedListingsGrid
+          <SavedListingsGrid
             listings={listings}
             isLoading={isLoading}
             onRefresh={handleRefresh}

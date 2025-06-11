@@ -5,17 +5,17 @@ import { ListingModal } from "@/components/explore/listings/ListingModal";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-interface LikedListingCardProps {
+interface SavedListingCardProps {
   listing: Listing;
   position: "left" | "middle" | "right";
   onUnsave?: () => void;
 }
 
-export function LikedListingCard({
+export function SavedListingCard({
   listing,
   position,
   onUnsave,
-}: LikedListingCardProps) {
+}: SavedListingCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(true);
 

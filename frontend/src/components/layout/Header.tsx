@@ -48,7 +48,7 @@ export function Header() {
 
             {/* Saved Listings */}
             <Link
-              href="/liked"
+              href="/saved"
               className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
               aria-label="Saved Listings"
             >

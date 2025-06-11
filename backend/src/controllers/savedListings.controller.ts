@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
-import { LikedListingsService } from "../services/likedListings.service.js";
+import { SavedListingsService } from "../services/savedListings.service.js";
 
-const likedListingsService = new LikedListingsService();
+const savedListingsService = new SavedListingsService();
 
-export class LikedListingsController {
-  async toggleLike(req: Request, res: Response) {
+export class SavedListingsController {
+  async toggleSave(req: Request, res: Response) {
     try {
       const userId = req.user?.id;
       const { listingId } = req.params;
@@ -13,10 +13,10 @@ export class LikedListingsController {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
-      const isLiked = await likedListingsService.toggleLike(userId, listingId);
-      res.json({ isLiked });
+      const isSaved = await savedListingsService.toggleSave(userId, listingId);
+      res.json({ isSaved });
     } catch (error) {
-      console.error("Error in toggleLike controller:", error);
+      console.error("Error in toggleSave controller:", error);
       if (error instanceof Error && error.message === "Listing not found") {
         return res.status(404).json({ message: error.message });
       }
@@ -24,7 +24,7 @@ export class LikedListingsController {
     }
   }
 
-  async getLikedListings(req: Request, res: Response) {
+  async getSavedListings(req: Request, res: Response) {
     try {
       const userId = req.user?.id;
 
@@ -32,10 +32,10 @@ export class LikedListingsController {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
-      const listings = await likedListingsService.getLikedListings(userId);
+      const listings = await savedListingsService.getSavedListings(userId);
       res.json(listings);
     } catch (error) {
-      console.error("Error in getLikedListings controller:", error);
+      console.error("Error in getSavedListings controller:", error);
       if (error instanceof Error && error.message === "User not found") {
         return res.status(404).json({ message: error.message });
       }
@@ -43,7 +43,7 @@ export class LikedListingsController {
     }
   }
 
-  async checkLikeStatus(req: Request, res: Response) {
+  async checkSaveStatus(req: Request, res: Response) {
     try {
       const userId = req.user?.id;
       const { listingId } = req.params;
@@ -52,13 +52,13 @@ export class LikedListingsController {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
-      const isLiked = await likedListingsService.isListingLiked(
+      const isSaved = await savedListingsService.isListingSaved(
         userId,
         listingId
       );
-      res.json({ isLiked });
+      res.json({ isSaved });
     } catch (error) {
-      console.error("Error in checkLikeStatus controller:", error);
+      console.error("Error in checkSaveStatus controller:", error);
       if (error instanceof Error) {
         if (error.message === "User not found") {
           return res.status(404).json({ message: "User not found" });

@@ -4,7 +4,7 @@ import processingRoutes from "./processing.routes.js";
 import userRoutes from "./user.routes.js";
 import feedRoutes from "./feed.routes.js";
 import authApiRoutes from "./auth.routes.js";
-import likedListingsRoutes from "./likedListings.routes.js";
+import savedListingsRoutes from "./savedListings.routes.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 import logger from "../utils/logger.js";
 import checkoutRoutes from "./checkout.routes.js";
@@ -21,8 +21,8 @@ logger.info("[Router] /api/auth routes configured.");
 // logger.info('[Router] Global JWT authentication middleware applied.');
 
 // Or apply middleware selectively:
-router.use("/listings/liked", authenticateTokenMiddleware, likedListingsRoutes);
-logger.info("[Router] /api/listings/liked routes configured with JWT auth.");
+router.use("/listings/saved", authenticateTokenMiddleware, savedListingsRoutes);
+logger.info("[Router] /api/listings/saved routes configured with JWT auth.");
 
 router.use("/listings", authenticateTokenMiddleware, listingRoutes);
 logger.info("[Router] /api/listings routes configured with JWT auth.");

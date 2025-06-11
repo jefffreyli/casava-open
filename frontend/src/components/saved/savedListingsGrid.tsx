@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Listing } from "@/types";
-import { LikedListingCard } from "./LikedListingCard";
+import { SavedListingCard } from "./SavedListingCard";
 import {
   Select,
   SelectContent,
@@ -35,17 +35,17 @@ const EmptyState = () => (
   </div>
 );
 
-interface LikedListingsGridProps {
+interface SavedListingsGridProps {
   listings: Listing[];
   isLoading: boolean;
   onRefresh: () => void;
 }
 
-export function LikedListingsGrid({
+export function SavedListingsGrid({
   listings,
   isLoading,
   onRefresh,
-}: LikedListingsGridProps) {
+}: SavedListingsGridProps) {
   const [sortBy, setSortBy] = useState<string>("newest");
 
   // Sort listings based on selected option
@@ -108,7 +108,7 @@ export function LikedListingsGrid({
           position =
             index % 3 === 0 ? "left" : index % 3 === 2 ? "right" : "middle";
           return (
-            <LikedListingCard
+            <SavedListingCard
               key={listing.id}
               listing={listing}
               position={position}

@@ -3,11 +3,11 @@ import React, { useState, useEffect } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
-import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { BookmarkSimple, FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
-import { useLikedListings } from "@/hooks/useLikedListings";
+import { useSavedListings } from "@/hooks/useSavedListings";
 
 // Add JetBrains Mono font import
 import "@fontsource/jetbrains-mono";
@@ -39,16 +39,16 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { toggleLike, checkLikeStatus } = useLikedListings();
+  const { toggleSave, checkSavedStatus } = useSavedListings();
   const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
-    const checkInitialLikeStatus = async () => {
-      const isLiked = await checkLikeStatus(listing.id);
-      setIsFavorite(isLiked);
+    const checkInitialSaveStatus = async () => {
+      const isSaved = await checkSavedStatus(listing.id);
+      setIsFavorite(isSaved);
     };
-    checkInitialLikeStatus();
-  }, [listing.id, checkLikeStatus]);
+    checkInitialSaveStatus();
+  }, [listing.id, checkSavedStatus]);
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -170,8 +170,8 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent opening modal when clicking heart
-    const newLikeStatus = await toggleLike(listing.id);
-    setIsFavorite(newLikeStatus);
+    const newSaveStatus = await toggleSave(listing.id);
+    setIsFavorite(newSaveStatus);
   };
 
   // Convert price to number if it's a string
@@ -289,7 +289,7 @@ export function ListingCard({ listing }: ListingCardProps) {
                 isFavorite ? "Remove from favorites" : "Add to favorites"
               }
             >
-              <Heart
+              <BookmarkSimple
                 className={`h-3 w-3 ${
                   isFavorite ? "fill-red-500 text-red-500" : "text-gray-600"
                 }`}

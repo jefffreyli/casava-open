@@ -155,11 +155,11 @@ CREATE TABLE "feeds" (
 );
 
 -- CreateTable
-CREATE TABLE "_UserLikedListings" (
+CREATE TABLE "_UserSavedListings" (
     "A" TEXT NOT NULL,
     "B" TEXT NOT NULL,
 
-    CONSTRAINT "_UserLikedListings_AB_pkey" PRIMARY KEY ("A","B")
+    CONSTRAINT "_UserSavedListings_AB_pkey" PRIMARY KEY ("A","B")
 );
 
 -- CreateIndex
@@ -235,7 +235,7 @@ CREATE INDEX "feeds_userId_idx" ON "feeds"("userId");
 CREATE INDEX "feeds_cronEnabled_nextScrapeAt_idx" ON "feeds"("cronEnabled", "nextScrapeAt");
 
 -- CreateIndex
-CREATE INDEX "_UserLikedListings_B_index" ON "_UserLikedListings"("B");
+CREATE INDEX "_UserSavedListings_B_index" ON "_UserSavedListings"("B");
 
 -- AddForeignKey
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -259,7 +259,7 @@ ALTER TABLE "feeds" ADD CONSTRAINT "feeds_userId_fkey" FOREIGN KEY ("userId") RE
 ALTER TABLE "feeds" ADD CONSTRAINT "feeds_sourceId_fkey" FOREIGN KEY ("sourceId") REFERENCES "sources"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "_UserLikedListings" ADD CONSTRAINT "_UserLikedListings_A_fkey" FOREIGN KEY ("A") REFERENCES "listings"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_UserSavedListings" ADD CONSTRAINT "_UserSavedListings_A_fkey" FOREIGN KEY ("A") REFERENCES "listings"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "_UserLikedListings" ADD CONSTRAINT "_UserLikedListings_B_fkey" FOREIGN KEY ("B") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_UserSavedListings" ADD CONSTRAINT "_UserSavedListings_B_fkey" FOREIGN KEY ("B") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;

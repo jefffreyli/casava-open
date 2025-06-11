@@ -2,8 +2,8 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-export class LikedListingsService {
-  async toggleLike(userId: string, listingId: string): Promise<boolean> {
+export class SavedListingsService {
+  async toggleSave(userId: string, listingId: string): Promise<boolean> {
     try {
       // Check if the listing exists
       const listing = await prisma.listing.findUnique({
@@ -14,11 +14,11 @@ export class LikedListingsService {
         throw new Error("Listing not found");
       }
 
-      // Check if the user has already liked the listing
-      const existingLike = await prisma.user.findFirst({
+      // Check if the user has already saved the listing
+      const existingSave = await prisma.user.findFirst({
         where: {
           id: userId,
-          likedListings: {
+          savedListings: {
             some: {
               id: listingId,
             },
@@ -26,23 +26,23 @@ export class LikedListingsService {
         },
       });
 
-      if (existingLike) {
-        // Unlike the listing
+      if (existingSave) {
+        // Unsave the listing
         await prisma.user.update({
           where: { id: userId },
           data: {
-            likedListings: {
+            savedListings: {
               disconnect: { id: listingId },
             },
           },
         });
         return false;
       } else {
-        // Like the listing
+        // Save the listing
         await prisma.user.update({
           where: { id: userId },
           data: {
-            likedListings: {
+            savedListings: {
               connect: { id: listingId },
             },
           },
@@ -50,17 +50,17 @@ export class LikedListingsService {
         return true;
       }
     } catch (error) {
-      console.error("Error in toggleLike:", error);
+      console.error("Error in toggleSave:", error);
       throw error;
     }
   }
 
-  async getLikedListings(userId: string) {
+  async getSavedListings(userId: string) {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
         include: {
-          likedListings: {
+          savedListings: {
             orderBy: {
               createdAt: "desc",
             },
@@ -72,14 +72,20 @@ export class LikedListingsService {
         throw new Error("User not found");
       }
 
-      return user.likedListings;
+      return user.savedListings;
     } catch (error) {
-      console.error("Error in getLikedListings:", error);
+      console.error("Error in getSavedListings:", error);
       throw error;
     }
   }
 
-  async isListingLiked(userId: string, listingId: string): Promise<boolean> {
+  async isListingSaved(userId: string, listingId: string): Promise<boolean> {
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+    });
+    if (!listing) {
+      return false;
+    }
     try {
       // First check if both user and listing exist
       const [user, listing] = await Promise.all([
@@ -99,11 +105,11 @@ export class LikedListingsService {
         throw new Error("Listing not found");
       }
 
-      // Now check if the user has liked the listing
-      const likedListing = await prisma.user.findFirst({
+      // Now check if the user has saved the listing
+      const savedListing = await prisma.user.findFirst({
         where: {
           id: userId,
-          likedListings: {
+          savedListings: {
             some: {
               id: listingId,
             },
@@ -114,13 +120,13 @@ export class LikedListingsService {
         },
       });
 
-      return !!likedListing;
+      return !!savedListing;
     } catch (error) {
-      console.error("Error in isListingLiked:", error);
+      console.error("Error in isListingSaved:", error);
       if (error instanceof Error) {
         throw error; // Re-throw specific errors
       }
-      throw new Error("Failed to check like status");
+      throw new Error("Failed to check save status");
     }
   }
 }

@@ -2,15 +2,15 @@ import { useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { Listing } from "@/types";
 
-export const useLikedListings = () => {
+export const useSavedListings = () => {
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const toggleLike = useCallback(
+  const toggleSave = useCallback(
     async (listingId: string): Promise<boolean> => {
       if (!session?.user) {
-        setError("You must be logged in to like listings");
+        setError("You must be logged in to save listings");
         return false;
       }
 
@@ -19,7 +19,7 @@ export const useLikedListings = () => {
 
       try {
         const response = await fetch(
-          `http://localhost:3001/api/listings/liked/${listingId}/toggle`,
+          `http://localhost:3001/api/listings/saved/${listingId}/toggle`,
           {
             method: "POST",
             headers: {
@@ -30,11 +30,11 @@ export const useLikedListings = () => {
         );
 
         if (!response.ok) {
-          throw new Error("Failed to toggle like status");
+          throw new Error("Failed to toggle save status");
         }
 
         const data = await response.json();
-        return data.isLiked;
+        return data.isSaved;
       } catch (err) {
         setError(err instanceof Error ? err.message : "An error occurred");
         return false;
@@ -45,13 +45,13 @@ export const useLikedListings = () => {
     [session]
   );
 
-  const checkLikeStatus = useCallback(
+  const checkSavedStatus = useCallback(
     async (listingId: string): Promise<boolean> => {
       if (!session?.user) return false;
 
       try {
         const response = await fetch(
-          `http://localhost:3001/api/listings/liked/${listingId}/status`,
+          `http://localhost:3001/api/listings/saved/${listingId}/status`,
           {
             credentials: "include",
           }
@@ -62,31 +62,31 @@ export const useLikedListings = () => {
         }
 
         if (!response.ok) {
-          throw new Error("Failed to check like status");
+          throw new Error("Failed to check save status");
         }
 
         const data = await response.json();
-        return data.isLiked;
+        return data.isSaved;
       } catch (err) {
-        console.error("Error checking like status:", err);
+        console.error("Error checking save status:", err);
         return false;
       }
     },
     [session]
   );
 
-  const getLikedListings = useCallback(async (): Promise<Listing[]> => {
+  const getSavedListings = useCallback(async (): Promise<Listing[]> => {
     if (!session?.user) return [];
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`http://localhost:3001/api/listings/liked`, {
+      const response = await fetch(`http://localhost:3001/api/listings/saved`, {
         credentials: "include",
       });
       if (!response.ok) {
-        throw new Error("Failed to fetch liked listings");
+        throw new Error("Failed to fetch saved listings");
       }
 
       const data = await response.json();
@@ -100,9 +100,9 @@ export const useLikedListings = () => {
   }, [session]);
 
   return {
-    toggleLike,
-    checkLikeStatus,
-    getLikedListings,
+    toggleSave,
+    checkSavedStatus,
+    getSavedListings,
     isLoading,
     error,
   };

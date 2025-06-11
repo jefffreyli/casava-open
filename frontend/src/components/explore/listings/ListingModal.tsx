@@ -18,7 +18,7 @@ import {
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
-import { useLikedListings } from "@/hooks/useLikedListings";
+import { useSavedListings } from "@/hooks/useSavedListings";
 import { Envelope, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
 
 interface ListingModalProps {
@@ -37,7 +37,7 @@ export function ListingModal({
   onFavoriteToggle,
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const { toggleLike } = useLikedListings();
+  const { toggleSave } = useSavedListings();
 
   const imageUrls = React.useMemo(() => {
     const isImageFile = (url: string) => {
@@ -60,8 +60,8 @@ export function ListingModal({
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const newLikeStatus = await toggleLike(listing.id);
-    onFavoriteToggle(newLikeStatus);
+    const newSaveStatus = await toggleSave(listing.id);
+    onFavoriteToggle(newSaveStatus);
   };
 
   const capitalizeCityName = (city: string): string => {
