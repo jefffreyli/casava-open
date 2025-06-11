@@ -1,7 +1,7 @@
 // frontend/src/components/explore/OnboardingWizard.tsx
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,14 @@ import {
   type DayPickerProps,
   type DateRange,
 } from "react-day-picker";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import {
+  saveOnboardingState,
+  getOnboardingState,
+  clearOnboardingState,
+} from "@/utils/onboardingState";
+import logger from "@/utils/logger";
 
 // Define the structure for the search data
 interface SearchData {
@@ -127,16 +135,93 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   onSubmit,
   isSubmitting,
 }) => {
+  const { data: session, status: sessionStatus } = useSession();
+  const router = useRouter();
   const [step, setStep] = useState(1);
   const [searchData, setSearchData] = useState<SearchData>({ destination: "" });
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
+
+  // Check for saved state on component mount
+  useEffect(() => {
+    const savedState = getOnboardingState();
+    if (savedState) {
+      logger.info(
+        "[OnboardingWizard] Restoring saved onboarding state",
+        savedState
+      );
+      setSearchData({
+        destination: savedState.destination,
+        startDate: savedState.startDate,
+        endDate: savedState.endDate,
+        budget: savedState.budget,
+      });
+
+      // Restore date range if available
+      if (savedState.startDate && savedState.endDate) {
+        try {
+          const fromDate = new Date(savedState.startDate + "T00:00:00.000Z");
+          const toDate = new Date(savedState.endDate + "T00:00:00.000Z");
+
+          if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime())) {
+            setDateRange({
+              from: fromDate,
+              to: toDate,
+            });
+            logger.info("[OnboardingWizard] Date range restored successfully", {
+              from: fromDate,
+              to: toDate,
+            });
+          } else {
+            logger.warn(
+              "[OnboardingWizard] Invalid dates in saved state, skipping date range restoration"
+            );
+          }
+        } catch (error) {
+          logger.error("[OnboardingWizard] Error parsing saved dates:", error);
+        }
+      }
+
+      // Clear the saved state since we're using it
+      clearOnboardingState();
+    }
+  }, []);
 
   const handleNext = () => setStep((s) => s + 1);
   const handleBack = () => setStep((s) => s - 1);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(searchData);
+
+    // Check authentication status
+    if (sessionStatus === "loading") {
+      logger.info("[OnboardingWizard] Session still loading, waiting...");
+      return;
+    }
+
+    if (sessionStatus === "unauthenticated") {
+      // Save current state before redirecting to sign in
+      logger.info(
+        "[OnboardingWizard] User not authenticated, saving state and redirecting to sign in"
+      );
+      saveOnboardingState({
+        destination: searchData.destination,
+        startDate: searchData.startDate,
+        endDate: searchData.endDate,
+        budget: searchData.budget,
+      });
+
+      // Redirect to sign in with callback URL to return to explore page
+      router.push("/signin?callbackUrl=/explore");
+      return;
+    }
+
+    if (sessionStatus === "authenticated") {
+      // User is authenticated, proceed with the normal flow
+      logger.info(
+        "[OnboardingWizard] User authenticated, proceeding with feed creation"
+      );
+      onSubmit(searchData);
+    }
   };
 
   const handlePlaceSelect = (place: google.maps.places.PlaceResult | null) => {
@@ -213,17 +298,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <div className="space-y-3">
                   <div className="relative">
                     <APIProvider apiKey={process.env.NEXT_PUBLIC_Maps_API_KEY!}>
-                      <PlaceAutocomplete onPlaceSelect={handlePlaceSelect} />
+                      <PlaceAutocomplete
+                        onPlaceSelect={handlePlaceSelect}
+                        initialValue={searchData.destination}
+                      />
                     </APIProvider>
-                    <Button
-                      onClick={handleNext}
-                      disabled={!searchData.destination}
-                      className="absolute right-1 top-1 h-9 w-9 rounded-full p-0 transition-colors duration-200"
-                      variant="ghost"
-                    >
-                      <ArrowRight className="h-5 w-5 transition-colors duration-200" />
-                    </Button>
                   </div>
+                  <Button
+                    onClick={handleNext}
+                    disabled={!searchData.destination}
+                    className="w-full h-11 rounded-full transition-colors duration-200"
+                  >
+                    Continue
+                    <ArrowRight className="ml-2 h-4 w-4 transition-colors duration-200" />
+                  </Button>
                 </div>
               </div>
             </WizardStep>
@@ -358,29 +446,31 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         }
                       }}
                       placeholder="1,500"
-                      className="h-11 pl-8 pr-12 rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="h-11 pl-8 rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
+                  </div>
+                  <div className="flex gap-3">
+                    <Button
+                      variant="ghost"
+                      onClick={handleBack}
+                      className="flex-1 h-11 rounded-full transition-colors duration-200"
+                    >
+                      <ArrowLeft className="mr-2 h-4 w-4 transition-colors duration-200" />
+                      Back
+                    </Button>
                     <Button
                       onClick={handleSubmit}
-                      disabled={isSubmitting}
-                      className="absolute right-1 top-1 h-9 w-9 rounded-full p-0 transition-colors duration-200"
-                      variant="ghost"
+                      disabled={isSubmitting || sessionStatus === "loading"}
+                      className="flex-1 h-11 rounded-full transition-colors duration-200"
                     >
-                      {isSubmitting ? (
+                      {isSubmitting || sessionStatus === "loading" ? (
                         <Loader2 className="h-4 w-4 animate-spin transition-colors duration-200" />
                       ) : (
                         <ArrowRight className="h-4 w-4 transition-colors duration-200" />
                       )}
+                      Continue
                     </Button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    onClick={handleBack}
-                    className="w-full h-11 rounded-full transition-colors duration-200"
-                  >
-                    <ArrowLeft className="mr-2 h-4 w-4 transition-colors duration-200" />
-                    Back
-                  </Button>
                 </div>
               </div>
             </WizardStep>

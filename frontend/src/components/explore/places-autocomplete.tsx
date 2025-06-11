@@ -12,25 +12,25 @@ interface PlaceAutocompleteProps {
 }
 
 // Default list of allowed cities
-const DEFAULT_ALLOWED_CITIES = [
-  "Seattle", 
-  "New York", 
-  "San Francisco"
-];
+const DEFAULT_ALLOWED_CITIES = ["Seattle", "New York", "San Francisco"];
 
 export const PlaceAutocomplete = ({
   onPlaceSelect,
   initialValue = "",
   allowedCities = DEFAULT_ALLOWED_CITIES,
 }: PlaceAutocompleteProps) => {
-  const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([]);
+  const [predictions, setPredictions] = useState<
+    google.maps.places.AutocompletePrediction[]
+  >([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [inputValue, setInputValue] = useState(initialValue);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const places = useMapsLibrary("places");
-  const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null);
-  const [autocompleteService, setAutocompleteService] = useState<google.maps.places.AutocompleteService | null>(null);
+  const [placesService, setPlacesService] =
+    useState<google.maps.places.PlacesService | null>(null);
+  const [autocompleteService, setAutocompleteService] =
+    useState<google.maps.places.AutocompleteService | null>(null);
 
   // Create a custom style for our custom dropdown
   useEffect(() => {
@@ -46,7 +46,6 @@ export const PlaceAutocomplete = ({
         border: 1px solid rgb(229 231 235);
         background-color: rgb(249 250 251);
         z-index: 1000;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       }
       .suggestion-item {
         padding: 0.75rem 1rem;
@@ -68,7 +67,7 @@ export const PlaceAutocomplete = ({
       }
     `;
     document.head.appendChild(style);
-    
+
     return () => {
       document.head.removeChild(style);
     };
@@ -77,26 +76,30 @@ export const PlaceAutocomplete = ({
   // Initialize services
   useEffect(() => {
     if (!places) return;
-    
+
     // Create autocomplete service
     setAutocompleteService(new places.AutocompleteService());
-    
+
     // Create places service (for getting details when a user selects a place)
-    const mapDiv = document.createElement('div');
+    const mapDiv = document.createElement("div");
     setPlacesService(new places.PlacesService(mapDiv));
-    
+
     // Add click outside listener to close dropdown
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
-          inputRef.current && !inputRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node) &&
+        inputRef.current &&
+        !inputRef.current.contains(e.target as Node)
+      ) {
         setShowSuggestions(false);
       }
     };
-    
-    document.addEventListener('mousedown', handleClickOutside);
-    
+
+    document.addEventListener("mousedown", handleClickOutside);
+
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [places]);
 
@@ -111,14 +114,14 @@ export const PlaceAutocomplete = ({
     try {
       const response = await autocompleteService.getPlacePredictions({
         input,
-        types: ['(cities)'],
-        componentRestrictions: { country: 'us' }
+        types: ["(cities)"],
+        componentRestrictions: { country: "us" },
       });
 
       // Filter predictions to only include allowed cities
-      const filteredPredictions = response.predictions.filter(prediction => {
-        const mainText = prediction.structured_formatting?.main_text || '';
-        return allowedCities.some(city => {
+      const filteredPredictions = response.predictions.filter((prediction) => {
+        const mainText = prediction.structured_formatting?.main_text || "";
+        return allowedCities.some((city) => {
           // Use exact matching instead of includes
           return mainText.toLowerCase() === city.toLowerCase();
         });
@@ -127,7 +130,7 @@ export const PlaceAutocomplete = ({
       setPredictions(filteredPredictions);
       setShowSuggestions(filteredPredictions.length > 0);
     } catch (error) {
-      console.error('Error fetching predictions:', error);
+      console.error("Error fetching predictions:", error);
       setPredictions([]);
       setShowSuggestions(false);
     }
@@ -141,20 +144,22 @@ export const PlaceAutocomplete = ({
   };
 
   // Handle selection of a place from our custom dropdown
-  const handlePlaceSelect = (prediction: google.maps.places.AutocompletePrediction) => {
+  const handlePlaceSelect = (
+    prediction: google.maps.places.AutocompletePrediction
+  ) => {
     if (!placesService) return;
-    
+
     placesService.getDetails(
       {
         placeId: prediction.place_id,
-        fields: ['name', 'geometry', 'formatted_address']
+        fields: ["name", "geometry", "formatted_address"],
       },
       (place, status) => {
         if (status === google.maps.places.PlacesServiceStatus.OK && place) {
-          setInputValue(place.formatted_address || place.name || '');
+          setInputValue(place.formatted_address || place.name || "");
           onPlaceSelect(place);
         } else {
-          console.error('Error fetching place details:', status);
+          console.error("Error fetching place details:", status);
           onPlaceSelect(null);
         }
         setShowSuggestions(false);
@@ -168,22 +173,27 @@ export const PlaceAutocomplete = ({
         ref={inputRef}
         value={inputValue}
         onChange={handleInputChange}
-        onFocus={() => inputValue.trim() && setPredictions.length > 0 && setShowSuggestions(true)}
+        onFocus={() =>
+          inputValue.trim() &&
+          setPredictions.length > 0 &&
+          setShowSuggestions(true)
+        }
         className="h-11 w-full rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200 px-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
-        placeholder={`e.g., ${allowedCities.slice(0, 3).join(', ')}`}
+        placeholder={`e.g., ${allowedCities.slice(0, 3).join(", ")}`}
         aria-label="Search for a city"
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showSuggestions ? "true" : "false"}
       />
-      
+
       {/* Custom autocomplete dropdown */}
       {showSuggestions && (
         <div className="custom-autocomplete-dropdown" ref={dropdownRef}>
           {predictions.map((prediction) => {
-            const mainText = prediction.structured_formatting?.main_text || '';
-            const secondaryText = prediction.structured_formatting?.secondary_text || '';
-            
+            const mainText = prediction.structured_formatting?.main_text || "";
+            const secondaryText =
+              prediction.structured_formatting?.secondary_text || "";
+
             return (
               <div
                 key={prediction.place_id}
