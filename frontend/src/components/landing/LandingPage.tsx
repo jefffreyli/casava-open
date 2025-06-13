@@ -11,6 +11,8 @@ import { Footer } from "../layout/Footer";
 import Testimonials from "./Testimonials";
 import CTA from "./CTA";
 import HowItWorks from "./HowItWorks";
+import TheProblem from "./TheProblem";
+import CurrentSolutions from "./CurrentSolutions";
 
 const LandingPage = () => {
   const [scrollPosition, setScrollPosition] = useState(0);
