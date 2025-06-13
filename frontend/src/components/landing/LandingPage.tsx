@@ -7,6 +7,10 @@ import { LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 import { ArrowRight, Sparkles, Users } from "lucide-react";
 import CustomVideoPlayer from "./CustomVideoPlayer";
 import TrustedByOrganizations from "./TrustedByOrganizations";
+import { Footer } from "../layout/Footer";
+import Testimonials from "./Testimonials";
+import CTA from "./CTA";
+import HowItWorks from "./HowItWorks";
 
 const LandingPage = () => {
   const [scrollPosition, setScrollPosition] = useState(0);
@@ -36,70 +40,6 @@ const LandingPage = () => {
 
     return `linear-gradient(to bottom, ${startColor}, ${endColor})`;
   };
-
-  // Testimonials data
-  const testimonials = [
-    {
-      id: 1,
-      name: "Keith Williams",
-      title: "Head of Engineering, Cal.com",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "Casava's approach to localization - they just build features, and translations happen automatically in 30 languages.",
-    },
-    {
-      id: 2,
-      name: "Ramon Sanchez",
-      title: "Co-founder, EvryThink",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "With Casava, our complex fintech app is available to everyone, and we didn't need a massive team or budget to make it happen.",
-    },
-    {
-      id: 3,
-      name: "Iullia Shnai",
-      title: "Founder, Papermark",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "With Casava, we translated 80 files instantly, and now our docs are automatically available in multiple languages.",
-    },
-    {
-      id: 4,
-      name: "Sebastiaan van Leeuwen",
-      title: "Product Manager, Truely",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "With Casava, Dutch reads naturally, Russian fits our UI perfectly, and our brand voice stays consistent.",
-    },
-    {
-      id: 5,
-      name: "Pete Koomen",
-      title: "Group Partner, Y Combinator",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "Casava's approach reminds me of how Stripe revolutionized payments – making a complex process invisible to developers.",
-    },
-    {
-      id: 6,
-      name: "Alex Chen",
-      title: "Co-founder, Jarvi",
-      avatar: "/api/placeholder/40/40",
-      content:
-        "Before Casava, we couldn't serve our Spanish and Brazilian markets effectively. Now it's seamless.",
-    },
-  ];
-
-  // Create duplicated arrays for seamless scrolling
-  const leftColumnData = testimonials.slice(0, 3);
-  const rightColumnData = testimonials.slice(3);
-
-  // Triple the content for seamless infinite scroll
-  const leftCards = [...leftColumnData, ...leftColumnData, ...leftColumnData];
-  const rightCards = [
-    ...rightColumnData,
-    ...rightColumnData,
-    ...rightColumnData,
-  ];
 
   return (
     <div className="w-full">
@@ -215,157 +155,10 @@ const LandingPage = () => {
           </div>
         </div>
       </div>
-
-      {/* Testimonials Section */}
-      <div className="bg-white py-20 border-t border-gray-200/50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
-            {/* Left Content */}
-            <div className="lg:sticky lg:top-20">
-              <button className="inline-flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-full text-sm mb-8 hover:bg-gray-50 transition-colors">
-                <Users className="w-4 h-4" />
-                <span>What residents say</span>
-              </button>
-
-              <h2 className="text-3xl lg:text-4xl font-semibold mb-6 leading-tight text-gray-800">
-                Loved by interns
-              </h2>
-
-              <p className="text-base lg:text-lg text-gray-600 mb-8 leading-relaxed">
-                Join thousands of people who trust Casava for saving them time.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4">
-                <button className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-300">
-                  <span>See pricing</span>
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </button>
-
-                <button className="inline-flex items-center justify-center bg-primary px-8 py-3 rounded-lg text-white font-medium hover:bg-primary-dark transition-all duration-300">
-                  <span>Create an account</span>
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </button>
-              </div>
-            </div>
-
-            {/* Right - Scrolling Cards */}
-            <div className="relative">
-              {/* Fade overlays */}
-              <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
-              <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
-
-              <div className="grid grid-cols-2 gap-4 h-[600px] overflow-hidden">
-                {/* Left Column - Scrolling Up */}
-                <div className="flex flex-col space-y-4">
-                  <motion.div
-                    className="flex flex-col space-y-4"
-                    animate={{
-                      y: [0, -(leftCards.length / 3) * 180],
-                    }}
-                    transition={{
-                      duration: 30,
-                      repeat: Infinity,
-                      ease: "linear",
-                      repeatType: "loop",
-                    }}
-                    whileHover={{ animationPlayState: "paused" }}
-                  >
-                    {leftCards.map((testimonial, index) => (
-                      <div
-                        key={`left-${index}`}
-                        className="bg-gray-50 border border-gray-200 rounded-lg p-6 hover:bg-gray-100 hover:border-primary/20 transition-colors cursor-pointer min-h-[164px]"
-                      >
-                        <p className="text-gray-700 mb-4 leading-relaxed">
-                          {testimonial.content}
-                        </p>
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                            <span className="text-sm font-medium text-primary">
-                              {testimonial.name
-                                .split(" ")
-                                .map((n) => n[0])
-                                .join("")}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {testimonial.name}
-                            </div>
-                            <div className="text-sm text-gray-600">
-                              {testimonial.title}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </motion.div>
-                </div>
-
-                {/* Right Column - Scrolling Down */}
-                <div className="flex flex-col space-y-4">
-                  <motion.div
-                    className="flex flex-col space-y-4"
-                    animate={{
-                      y: [-(rightCards.length / 3) * 180, 0],
-                    }}
-                    transition={{
-                      duration: 30,
-                      repeat: Infinity,
-                      ease: "linear",
-                      repeatType: "loop",
-                    }}
-                    whileHover={{ animationPlayState: "paused" }}
-                  >
-                    {rightCards.map((testimonial, index) => (
-                      <div
-                        key={`right-${index}`}
-                        className="bg-gray-50 border border-gray-200 rounded-lg p-6 hover:bg-gray-100 hover:border-primary/20 transition-colors cursor-pointer min-h-[164px]"
-                      >
-                        <p className="text-gray-700 mb-4 leading-relaxed">
-                          {testimonial.content}
-                        </p>
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                            <span className="text-sm font-medium text-primary">
-                              {testimonial.name
-                                .split(" ")
-                                .map((n) => n[0])
-                                .join("")}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {testimonial.name}
-                            </div>
-                            <div className="text-sm text-gray-600">
-                              {testimonial.title}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </motion.div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <footer className="w-full py-4 px-4 border-t border-gray-200/50 bg-white">
-        <div className="max-w-7xl mx-auto text-gray-500 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <span className="text-sm">© 2025 Casava, all rights reserved</span>
-          <a
-            href="https://www.linkedin.com/feed/update/urn:li:activity:7312563394744647680/"
-            className="text-primary flex hover:underline justify-center items-center gap-2 text-sm"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            More about us <LinkedinLogo size={16} />
-          </a>
-        </div>
-      </footer>
+      <HowItWorks />
+      <Testimonials />
+      <CTA />
+      <Footer />
     </div>
   );
 };
