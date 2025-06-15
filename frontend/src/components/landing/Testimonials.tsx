@@ -88,7 +88,7 @@ const Testimonials = () => {
   }, []);
 
   return (
-    <section className="w-full bg-white py-16 flex justify-center border-t border-gray-200/50">
+    <section className="w-full bg-gray-50 py-32 flex justify-center">
       <div className="max-w-5xl w-full flex flex-col items-center px-4">
         {/* Top Area */}
         <button

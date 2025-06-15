@@ -13,6 +13,7 @@ import CTA from "./CTA";
 import HowItWorks from "./HowItWorks";
 import TheProblem from "./TheProblem";
 import CurrentSolutions from "./CurrentSolutions";
+import Features from "./Features";
 
 const LandingPage = () => {
   const [scrollPosition, setScrollPosition] = useState(0);
@@ -158,6 +159,7 @@ const LandingPage = () => {
         </div>
       </div>
       <HowItWorks />
+      <Features />
       <Testimonials />
       <CTA />
       <Footer />
