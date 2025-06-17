@@ -2,7 +2,10 @@
 import { PrismaClient, User } from "@prisma/client";
 import crypto from "crypto";
 import logger from "../utils/logger.js";
-import { fileURLToPath } from "url";
+import dotenv from "dotenv";
+
+// Load environment variables
+dotenv.config();
 
 // Dynamically import 'jose'
 const josePromise = import("jose");

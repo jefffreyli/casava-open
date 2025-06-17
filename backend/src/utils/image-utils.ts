@@ -1,51 +1,53 @@
+// Image processing utilities
+
+import logger from "./logger.js";
+
 /**
  * Deduplicate image URLs by removing duplicates with different resolutions,
  * keeping only the highest resolution version of each image.
- *
+ * 
  * This function specifically:
  * 1. Filters out any images not from images.craigslist.org
  * 2. Groups remaining images by their base name
- * 3. Keeps only the highest resolution version of each image, so gets rid of 50x50 images
- *
+ * 3. Keeps only the highest resolution version of each image
+ * 
  * @param imageUrls Array of image URLs to deduplicate
  * @returns Array of deduplicated image URLs from images.craigslist.org only
  */
 export function deduplicateImages(imageUrls: string[]): string[] {
   // Early return if empty or just one image
   if (!imageUrls || imageUrls.length <= 1) return imageUrls || [];
-
+  
   // Filter to only include images from images.craigslist.org
-  const filteredUrls = imageUrls.filter((url) => {
+  const filteredUrls = imageUrls.filter(url => {
     try {
       const urlObj = new URL(url);
-      return urlObj.hostname === "images.craigslist.org";
+      return urlObj.hostname === 'images.craigslist.org';
     } catch {
       return false; // Invalid URL
     }
   });
-
+  
   // If no valid images after filtering, return empty array
   if (filteredUrls.length === 0) return [];
-
+  
   // Create a map to group images by their base filename
   const imageMap = new Map<string, string[]>();
-
+  
   // Process each image URL
-  filteredUrls.forEach((url) => {
+  filteredUrls.forEach(url => {
     try {
       // Extract the filename part (everything after the last slash)
-      const pathParts = url.split("/");
+      const pathParts = url.split('/');
       const filename = pathParts[pathParts.length - 1];
-
+      
       // Get the base filename without resolution suffix
       // Match patterns like: 00A0A_i80gC6KS4oO_0i40mC_600x450.jpg or without dimension suffix
-      const baseNameMatch = filename.match(
-        /^([^_]+_[^_]+)(?:_[^_]+)?(?:_\d+x\d+c?)?(\.\w+)$/
-      );
-
+      const baseNameMatch = filename.match(/^([^_]+_[^_]+)(?:_[^_]+)?(?:_\d+x\d+c?)?(\.\w+)$/);
+      
       if (baseNameMatch) {
         const baseName = baseNameMatch[1] + baseNameMatch[2]; // e.g., 00A0A_i80gC6KS4oO.jpg
-
+        
         if (!imageMap.has(baseName)) {
           imageMap.set(baseName, []);
         }
@@ -61,10 +63,10 @@ export function deduplicateImages(imageUrls: string[]): string[] {
       // Skip invalid URLs - don't add to the map
     }
   });
-
+  
   // For each group of similar images, pick the highest resolution one
   const result: string[] = [];
-
+  
   imageMap.forEach((urls) => {
     // Sort by resolution, highest first
     const sortedUrls = [...urls].sort((a, b) => {
@@ -76,15 +78,15 @@ export function deduplicateImages(imageUrls: string[]): string[] {
         }
         return 0; // Default value for URLs without resolution
       };
-
+      
       return getResolution(b) - getResolution(a);
     });
-
+    
     // Add highest resolution (first after sorting)
     if (sortedUrls.length > 0) {
       result.push(sortedUrls[0]);
     }
   });
-
+  
   return result;
 }

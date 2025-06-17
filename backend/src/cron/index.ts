@@ -11,10 +11,10 @@ import {
 
 import {
   fetchLatestListingIdentifiersFromFeed,
+  scrapeDetailPageWithNewSession,
+  scrapeFacebookGroupViaBrightData,
   scrapeAndProcessUrl, // This will be used for processing new items from any source
 } from "../services/scraping.service.js";
-import { scrapeCraigslistDetailPage } from "../services/scraping/craigslist/detail-scraper.js";
-import { scrapeFacebookGroup } from "../services/scraping/facebook/brightdata-scraper.js";
 import { batchProcessListings } from "../services/processing.service.js"; // Though scrapeAndProcessUrl calls this
 import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
@@ -218,8 +218,8 @@ const hourlyFeedCheckJob = new CronJob(
               ) {
                 const detailPromises = limitedUrlsToProcess.map((url) =>
                   limitDetailCron(async () => {
-                    const detail = await scrapeCraigslistDetailPage(
-                      url,
+                    const detail = await scrapeDetailPageWithNewSession(
+                      { post_url: url, title: "Fetching title..." },
                       currentFeed.id
                     );
                     if (detail.scrapedSuccessfully) {
@@ -276,18 +276,18 @@ const hourlyFeedCheckJob = new CronJob(
               ) {
                 // Fetch latest FB posts again, then filter for the new ones.
                 // This is simpler than fetching individual post details if BrightData's group scrape is comprehensive.
-                const recentFbListings = await scrapeFacebookGroup(
+                const recentFbListings = await scrapeFacebookGroupViaBrightData(
                   currentFeed.url,
                   currentFeed.id,
                   MAX_FB_POSTS_TO_FETCH_PER_RUN
                 );
                 const newFbPostsData = recentFbListings.filter(
-                  (post: StandardizedListing) =>
+                  (post) =>
                     limitedUrlsToProcess.includes(post.postUrl) ||
                     limitedUrlsToProcess.includes(post.sourceId)
                 );
 
-                newFbPostsData.forEach((post: StandardizedListing) => {
+                newFbPostsData.forEach((post) => {
                   rawItemsForLLMFromNewUrls.push({
                     id: post.sourceId,
                     url: post.postUrl,
