@@ -9,13 +9,8 @@ import {
   StandardizedListing,
 } from "../types/listing.types.js";
 
-import {
-  fetchLatestListingIdentifiersFromFeed,
-  scrapeDetailPageWithNewSession,
-  scrapeFacebookGroupViaBrightData,
-  scrapeAndProcessUrl, // This will be used for processing new items from any source
-} from "../services/scraping.service.js";
-import { batchProcessListings } from "../services/processing.service.js"; // Though scrapeAndProcessUrl calls this
+import { getScraper } from "../sources/scraperFactory.js";
+import { batchProcessListings } from "../services/processing.service.js";
 import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
@@ -118,12 +113,13 @@ const hourlyFeedCheckJob = new CronJob(
               "Cron check started"
             );
 
-            // fetchLatestListingIdentifiersFromFeed now handles different source types
-            const latestIdentifiers =
-              await fetchLatestListingIdentifiersFromFeed(
-                currentFeed,
-                MAX_ITEMS_FOR_CHANGE_CHECK
-              );
+            // Use the new scraper architecture to get latest items
+            const scraper = getScraper(currentFeed.source);
+            const latestRawItems = await scraper.getLatestItems(
+              currentFeed.source,
+              MAX_ITEMS_FOR_CHANGE_CHECK
+            );
+            const latestIdentifiers = latestRawItems.map((item) => item.url);
 
             if (latestIdentifiers.length === 0) {
               logger.info(
@@ -143,9 +139,9 @@ const hourlyFeedCheckJob = new CronJob(
 
             const oldSnapshot = currentFeed.lastScrapedFirstPageSnapshot || [];
             // Normalize old snapshot URLs for consistent comparison
-            const normalizedOldSnapshot = oldSnapshot.map(url => {
+            const normalizedOldSnapshot = oldSnapshot.map((url) => {
               try {
-                if (url.includes('craigslist.org')) {
+                if (url.includes("craigslist.org")) {
                   const urlObj = new URL(url);
                   return `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
                 }
@@ -154,21 +150,21 @@ const hourlyFeedCheckJob = new CronJob(
                 return url;
               }
             });
-            
+
             const newListingUrlsToFetch: string[] = [];
 
             for (const identifier of latestIdentifiers) {
               // Normalize current identifier for comparison
               let normalizedIdentifier = identifier;
               try {
-                if (identifier.includes('craigslist.org')) {
+                if (identifier.includes("craigslist.org")) {
                   const urlObj = new URL(identifier);
                   normalizedIdentifier = `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
                 }
               } catch (e) {
                 // Keep original if normalization fails
               }
-              
+
               if (!normalizedOldSnapshot.includes(normalizedIdentifier)) {
                 newListingUrlsToFetch.push(identifier);
               }
@@ -239,115 +235,91 @@ const hourlyFeedCheckJob = new CronJob(
                 `Fetching details for ${limitedUrlsToProcess.length} new listings`
               );
 
+              // Use the new scraper architecture to process new URLs
               const rawItemsForLLMFromNewUrls: any[] = [];
               const limitDetailCron = simplePLimit(
                 CONCURRENT_DETAIL_FETCHES_CRON
-              ); // Use a specific concurrency for cron detail fetching
+              );
 
-              if (
-                currentFeed.source.type === PrismaListingSourceEnum.craigslist
-              ) {
-                const detailPromises = limitedUrlsToProcess.map((url) =>
-                  limitDetailCron(async () => {
-                    const detail = await scrapeDetailPageWithNewSession(
-                      { post_url: url, title: "Fetching title..." },
+              // Filter the raw items we got earlier to only include new ones
+              const newRawItems = latestRawItems.filter((item) =>
+                limitedUrlsToProcess.includes(item.url)
+              );
+
+              // Get detailed information for each new item
+              const detailPromises = newRawItems.map((rawItem) =>
+                limitDetailCron(async () => {
+                  try {
+                    const detail = await scraper.getItemDetails(
+                      rawItem,
                       currentFeed.id
                     );
                     if (detail.scrapedSuccessfully) {
-                      return {
-                        // Structure for batchProcessListings
-                        id: url,
-                        url: url,
-                        post_url: url,
-                        title:
-                          detail.jsonDataFromDetail?.name ||
-                          detail.jsonDataFromDetail?.headline ||
-                          "Title from Detail Scrape",
-                        description:
-                          detail.rawHtmlDescription ||
-                          detail.rawTextDescription ||
-                          "",
-                        price: detail.jsonDataFromDetail?.offers?.price
-                          ? String(detail.jsonDataFromDetail.offers.price)
-                          : "",
-                        location:
-                          detail.jsonDataFromDetail?.jobLocation?.address
-                            ?.addressLocality ||
-                          detail.jsonDataFromDetail?.address?.addressLocality ||
-                          "",
-                        images: detail.detailPageImages || [],
-                        post_time_iso_scraped: detail.extractedPostTime,
-                        post_time_text_scraped: detail.extractedPostTimeText,
-                        updated_time_text_scraped:
-                          detail.extractedUpdatedTimeText,
-                        available_date_hint_scraped:
-                          detail.extractedAvailableDateText,
-                        jsonDataFromDetail: detail.jsonDataFromDetail,
-                        scrapedSuccessfully: true,
-                        feedIdForProcessing: currentFeed.id,
-                        userIdForProcessing: currentFeed.userId,
-                        sourceCityNameForProcessing: currentFeed.source.city,
-                      };
+                      // Use the normalize method if available, otherwise create standardized input manually
+                      if (scraper.normalize) {
+                        return await scraper.normalize(
+                          detail,
+                          currentFeed.id,
+                          currentFeed.userId,
+                          currentFeed.source.city
+                        );
+                      } else {
+                        // Fallback to manual normalization
+                        return {
+                          id: rawItem.id,
+                          url: rawItem.url,
+                          post_url: rawItem.url,
+                          title: rawItem.title || "Fetching title...",
+                          description: detail.rawText || detail.rawHtml || "",
+                          price: rawItem.price || "",
+                          location: rawItem.location || "",
+                          images: detail.images || [],
+                          attributes: detail.attributes || [],
+                          post_time_iso_scraped: detail.extractedPostTime,
+                          post_time_text_scraped: detail.extractedPostTimeText,
+                          updated_time_text_scraped:
+                            detail.extractedUpdatedTimeText,
+                          available_date_hint_scraped:
+                            detail.extractedAvailableDateText,
+                          jsonDataFromDetail: detail.jsonData,
+                          scrapedSuccessfully: true,
+                          feedIdForProcessing: currentFeed.id,
+                          userIdForProcessing: currentFeed.userId,
+                          sourceCityNameForProcessing: currentFeed.source.city,
+                        };
+                      }
                     }
                     return null;
-                  })
-                );
-                const results = await Promise.allSettled(detailPromises);
-                results.forEach((result) => {
-                  if (result.status === "fulfilled" && result.value) {
-                    rawItemsForLLMFromNewUrls.push(result.value);
-                  } else if (result.status === "rejected") {
+                  } catch (error) {
                     logger.error(
-                      `[CronJob] CL Detail fetch failed: ${result.reason}`
+                      `[CronJob] Detail fetch failed for ${rawItem.url}: ${
+                        (error as Error).message
+                      }`
                     );
+                    return null;
                   }
-                });
-              } else if (
-                currentFeed.source.type === PrismaListingSourceEnum.facebook
-              ) {
-                // Fetch latest FB posts again, then filter for the new ones.
-                // This is simpler than fetching individual post details if BrightData's group scrape is comprehensive.
-                const recentFbListings = await scrapeFacebookGroupViaBrightData(
-                  currentFeed.url,
-                  currentFeed.id,
-                  MAX_FB_POSTS_TO_FETCH_PER_RUN
-                );
-                const newFbPostsData = recentFbListings.filter(
-                  (post) =>
-                    limitedUrlsToProcess.includes(post.postUrl) ||
-                    limitedUrlsToProcess.includes(post.sourceId)
-                );
+                })
+              );
 
-                newFbPostsData.forEach((post) => {
-                  rawItemsForLLMFromNewUrls.push({
-                    id: post.sourceId,
-                    url: post.postUrl,
-                    post_url: post.postUrl,
-                    title: post.title,
-                    description: post.description,
-                    price: "",
-                    location: "",
-                    images: post.images || [],
-                    post_time_iso_scraped: post.postTime,
-                    post_time_text_scraped: new Date(
-                      post.postTime
-                    ).toLocaleString(),
-                    scrapedSuccessfully: true,
-                    feedIdForProcessing: currentFeed.id,
-                    userIdForProcessing: currentFeed.userId,
-                    sourceCityNameForProcessing: currentFeed.source.city,
-                  });
-                });
-              }
+              const results = await Promise.allSettled(detailPromises);
+              results.forEach((result) => {
+                if (result.status === "fulfilled" && result.value) {
+                  rawItemsForLLMFromNewUrls.push(result.value);
+                } else if (result.status === "rejected") {
+                  logger.error(
+                    `[CronJob] Detail fetch failed: ${result.reason}`
+                  );
+                }
+              });
 
               if (rawItemsForLLMFromNewUrls.length > 0) {
                 // Update status to indicate LLM processing stage
                 await feedService.updateFeedStatus(
                   currentFeed.id,
                   ScrapeStatus.RUNNING,
-                  `Processing ${rawItemsForLLMFromNewUrls.length} new listings through LLM`
+                  `Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
                 );
-                
+
                 logger.info(
                   `[CronJob] Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
                 );
@@ -363,115 +335,108 @@ const hourlyFeedCheckJob = new CronJob(
                   const listingsToSaveToDb: Prisma.ListingCreateManyInput[] =
                     [];
 
-                  // Filter out listings without images
-                  const listingsWithImages = llmProcessedListings.filter(
-                    (listing: StandardizedListing) =>
-                      listing.images &&
-                      Array.isArray(listing.images) &&
-                      listing.images.length > 0
-                  );
-
+                  // Process ALL listings (not just those with images)
                   logger.info(
-                    `[CronJob] Filtered for images: ${listingsWithImages.length} of ${llmProcessedListings.length} listings have images for feed ${currentFeed.id}.`
+                    `[CronJob] Processing ${llmProcessedListings.length} listings for database save for feed ${currentFeed.id}.`
                   );
 
-                  if (listingsWithImages.length > 0) {
-                    for (const standardizedListing of listingsWithImages) {
-                      if (
-                        !standardizedListing ||
-                        !standardizedListing.postUrl
-                      ) {
-                        continue;
-                      }
-                      let sId =
-                        standardizedListing.sourceId ||
-                        standardizedListing.postUrl
-                          .split("/")
-                          .pop()
-                          ?.replace(".html", "") ||
-                        crypto
-                          .createHash("md5")
-                          .update(standardizedListing.postUrl)
-                          .digest("hex");
-
-                      const casava_id =
-                        standardizedListing.casavaId ||
-                        `${
-                          currentFeed.source.type ===
-                          PrismaListingSourceEnum.facebook
-                            ? "fb"
-                            : "cl"
-                        }-${currentFeed.source.city}-${sId}`;
-
-                      let finalPostTime =
-                        standardizedListing.postTime ||
-                        new Date().toISOString();
-                      let finalAvailableFrom =
-                        standardizedListing.availableFrom || new Date();
-                      let finalAvailableTo =
-                        standardizedListing.availableTo ||
-                        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-                      listingsToSaveToDb.push({
-                        casavaId: casava_id,
-                        sourceId: sId,
-                        title: standardizedListing.title || "Untitled Listing",
-                        description:
-                          standardizedListing.description ||
-                          "No description provided.",
-                        price:
-                          typeof standardizedListing.price === "number"
-                            ? standardizedListing.price
-                            : 0,
-                        availableFrom: finalAvailableFrom,
-                        availableTo: finalAvailableTo,
-                        rooms:
-                          typeof standardizedListing.rooms === "number"
-                            ? standardizedListing.rooms
-                            : 1,
-                        bathrooms:
-                          typeof standardizedListing.bathrooms === "number"
-                            ? standardizedListing.bathrooms
-                            : 1,
-                        amenities: standardizedListing.amenities || [],
-                        contactMethod:
-                          (standardizedListing.contactMethod as ContactMethod) ||
-                          ContactMethod.OTHER,
-                        addressStreet:
-                          standardizedListing.address?.street ||
-                          "Not specified",
-                        addressCity:
-                          standardizedListing.address?.city ||
-                          currentFeed.source.city,
-                        addressState:
-                          standardizedListing.address?.state || "N/A",
-                        addressPostalCode:
-                          standardizedListing.address?.postalCode || 0,
-                        addressCountry:
-                          standardizedListing.address?.country || "USA",
-                        images: standardizedListing.images || [],
-                        parking: standardizedListing.parking || false,
-                        genderPreference:
-                          standardizedListing.genderPreference || "N/A",
-                        postTime: finalPostTime,
-                        postUrl: standardizedListing.postUrl,
-                        source: currentFeed.source.type,
-                        intent:
-                          (standardizedListing.intent as ListingIntent) ||
-                          ListingIntent.OFFERING,
-                        feedId: currentFeed.id,
-                        userId: currentFeed.userId,
-                      });
+                  for (const standardizedListing of llmProcessedListings) {
+                    if (!standardizedListing || !standardizedListing.postUrl) {
+                      continue;
                     }
+                    let sId =
+                      standardizedListing.sourceId ||
+                      standardizedListing.postUrl
+                        .split("/")
+                        .pop()
+                        ?.replace(".html", "") ||
+                      crypto
+                        .createHash("md5")
+                        .update(standardizedListing.postUrl)
+                        .digest("hex");
 
-                    if (listingsToSaveToDb.length > 0) {
-                      // Update status to indicate saving stage
-                      await feedService.updateFeedStatus(
-                        currentFeed.id,
-                        ScrapeStatus.RUNNING,
-                        `Saving ${listingsToSaveToDb.length} processed listings to database`
-                      );
-                      
+                    const casava_id =
+                      standardizedListing.casavaId ||
+                      `${
+                        currentFeed.source.type === "facebook" ? "fb" : "cl"
+                      }-${currentFeed.source.city}-${sId}`;
+
+                    let finalPostTime =
+                      standardizedListing.postTime || new Date().toISOString();
+                    let finalAvailableFrom =
+                      standardizedListing.availableFrom || new Date();
+                    let finalAvailableTo =
+                      standardizedListing.availableTo ||
+                      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+                    listingsToSaveToDb.push({
+                      casavaId: casava_id,
+                      sourceId: sId,
+                      title: standardizedListing.title || "Untitled Listing",
+                      description:
+                        standardizedListing.description ||
+                        "No description provided.",
+                      price:
+                        typeof standardizedListing.price === "number"
+                          ? standardizedListing.price
+                          : 0,
+                      availableFrom: finalAvailableFrom,
+                      availableTo: finalAvailableTo,
+                      rooms:
+                        typeof standardizedListing.rooms === "number"
+                          ? standardizedListing.rooms
+                          : 1,
+                      bathrooms:
+                        typeof standardizedListing.bathrooms === "number"
+                          ? standardizedListing.bathrooms
+                          : 1,
+                      amenities: Array.isArray(standardizedListing.amenities)
+                        ? standardizedListing.amenities
+                        : [],
+                      contactMethod:
+                        (standardizedListing.contactMethod as ContactMethod) ||
+                        ContactMethod.OTHER,
+                      addressStreet:
+                        standardizedListing.address?.street || "Not specified",
+                      addressCity:
+                        standardizedListing.address?.city ||
+                        currentFeed.source.city,
+                      addressState: standardizedListing.address?.state || "N/A",
+                      addressPostalCode:
+                        typeof standardizedListing.address?.postalCode ===
+                        "number"
+                          ? standardizedListing.address.postalCode
+                          : 0,
+                      addressCountry:
+                        standardizedListing.address?.country || "USA",
+                      images: Array.isArray(standardizedListing.images)
+                        ? standardizedListing.images
+                        : [],
+                      parking: standardizedListing.parking,
+                      genderPreference: standardizedListing.genderPreference,
+                      postTime: finalPostTime,
+                      postUrl: standardizedListing.postUrl,
+                      source:
+                        currentFeed.source.type === "facebook"
+                          ? PrismaListingSourceEnum.facebook
+                          : PrismaListingSourceEnum.craigslist,
+                      intent:
+                        (standardizedListing.intent as ListingIntent) ||
+                        ListingIntent.OFFERING,
+                      feedId: currentFeed.id,
+                      userId: currentFeed.userId,
+                    });
+                  }
+
+                  if (listingsToSaveToDb.length > 0) {
+                    // Update status to indicate saving stage
+                    await feedService.updateFeedStatus(
+                      currentFeed.id,
+                      ScrapeStatus.RUNNING,
+                      `Saving ${listingsToSaveToDb.length} processed listings to database`
+                    );
+
+                    try {
                       const creationResult = await prisma.listing.createMany({
                         data: listingsToSaveToDb,
                         skipDuplicates: true,
@@ -481,7 +446,11 @@ const hourlyFeedCheckJob = new CronJob(
                       totalNewListingsSavedThisRun +=
                         newItemsFoundAndProcessedForThisFeed;
                       logger.info(
-                        `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${currentFeed.id}.`
+                        `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${
+                          currentFeed.id
+                        } (${
+                          listingsToSaveToDb.length - creationResult.count
+                        } duplicates skipped).`
                       );
 
                       if (
@@ -501,15 +470,26 @@ const hourlyFeedCheckJob = new CronJob(
                           );
                         }
                       }
+                    } catch (dbError) {
+                      logger.error(
+                        `[CronJob] Database error saving listings for feed ${
+                          currentFeed.id
+                        }: ${(dbError as Error).message}`,
+                        {
+                          listingsCount: listingsToSaveToDb.length,
+                          stack: (dbError as Error).stack,
+                        }
+                      );
+                      throw dbError;
                     }
                   } else {
                     logger.info(
-                      `[CronJob] No listings with images found after processing for feed ${currentFeed.id}.`
+                      `[CronJob] No valid listings found after processing for feed ${currentFeed.id}.`
                     );
                     await feedService.updateFeedStatus(
                       currentFeed.id,
                       ScrapeStatus.IDLE,
-                      "No listings with images found."
+                      "No valid listings found after processing."
                     );
                   }
                 }

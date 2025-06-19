@@ -23,7 +23,7 @@ export interface Address {
   street: string;
   city: string;
   state: string;
-  postalCode: number;
+  postalCode: number; // Maps to Prisma Int
   country: string;
 }
 
@@ -33,22 +33,35 @@ export interface StandardizedListing {
   title: string;
   description: string;
   address: Address;
-  price: number;
-  availableFrom: Date;
-  availableTo: Date;
-  rooms: number;
-  bathrooms: number;
-  amenities: string[];
-  contactMethod: ContactMethod;
-  images: string[];
-  parking: boolean;
-  genderPreference: string;
-  postTime: string;
-  postUrl: string;
-  source: ListingSource;
-  intent: ListingIntent;
-  userId: string;
-  feedId: string;
+  price: number; // Maps to Prisma Float, but number works in TypeScript
+  availableFrom: Date; // Maps to Prisma DateTime
+  availableTo: Date; // Maps to Prisma DateTime
+  rooms: number; // Maps to Prisma Int
+  bathrooms: number; // Maps to Prisma Float, but number works in TypeScript
+  amenities: string[]; // Maps to Prisma String[]
+  contactMethod: ContactMethod; // Maps to Prisma ContactMethod enum
+  images: string[]; // Maps to Prisma String[]
+  parking?: boolean | null; // Maps to Prisma Boolean? (optional)
+  genderPreference?: string | null; // Maps to Prisma String? (optional)
+  postTime: string; // Maps to Prisma String
+  postUrl: string; // Maps to Prisma String
+  source: ListingSource; // Maps to Prisma ListingSource enum
+  intent: ListingIntent; // Maps to Prisma ListingIntent enum
+  userId?: string | null; // Maps to Prisma String? (optional)
+  feedId: string; // Maps to Prisma String
+  // DealRank properties (optional, not in Prisma)
+  dealScore?: number;
+  dealScoreBreakdown?: {
+    priceScore: number;
+    locationScore: number;
+    sizeScore: number;
+    amenitiesScore: number;
+    availabilityScore: number;
+    riskScore: number;
+  };
+  dealMatchReasons?: string[];
+  dealConcerns?: string[];
+  dealBiasWarnings?: string[];
 }
 
 // Archive

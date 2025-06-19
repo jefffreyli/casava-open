@@ -22,22 +22,22 @@ interface ListingDetailsProps {
 export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
   const {
     price,
-    price_negotiable,
-    location,
-    available_from,
-    available_until,
-    post_url,
-    property_type,
-    bedrooms,
+    priceNegotiable,
+    address,
+    availableFrom,
+    availableTo,
+    postUrl,
+    rooms,
     bathrooms,
-    gender_preference,
-    utilities_included,
+    genderPreference,
+    utilitiesIncluded,
     parking,
-    post_time,
+    postTime,
     description,
-    contact_info,
-    security_deposit,
-    user_name,
+    contactInfo,
+    securityDeposit,
+    userName,
+    title,
   } = listing;
 
   return (
@@ -65,12 +65,12 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
               <Home className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Property Type</h5>
-                <p className="text-gray-600">{property_type}</p>
-                {(bedrooms || bathrooms) && (
+                <p className="text-gray-600">{rooms}</p>
+                {(rooms || bathrooms) && (
                   <p className="text-gray-600">
-                    {bedrooms &&
-                      `${bedrooms} ${bedrooms === 1 ? "Bedroom" : "Bedrooms"}`}
-                    {bedrooms && bathrooms && " · "}
+                    {rooms &&
+                      `${rooms} ${rooms === 1 ? "Bedroom" : "Bedrooms"}`}
+                    {rooms && bathrooms && " · "}
                     {bathrooms &&
                       `${bathrooms} ${
                         bathrooms === 1 ? "Bathroom" : "Bathrooms"
@@ -85,7 +85,10 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
               <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Location</h5>
-                <p className="text-gray-600">{location}</p>
+                <p className="text-gray-600">
+                  {address.street}, {address.city}, {address.state}{" "}
+                  {address.postalCode}
+                </p>
               </div>
             </div>
 
@@ -95,7 +98,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
               <div>
                 <h5 className="font-medium">Availability</h5>
                 <p className="text-gray-600">
-                  From {available_from} to {available_until}
+                  From {availableFrom} to {availableTo}
                 </p>
               </div>
             </div>
@@ -109,11 +112,11 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
                   {typeof price === "number"
                     ? `$${price.toLocaleString()}`
                     : price}
-                  {price_negotiable && " (Negotiable)"}
+                  {priceNegotiable && " (Negotiable)"}
                 </p>
-                {security_deposit && security_deposit !== "Not specified" && (
+                {securityDeposit && securityDeposit !== "Not specified" && (
                   <p className="text-gray-600">
-                    Security Deposit: {security_deposit}
+                    Security Deposit: {securityDeposit}
                   </p>
                 )}
               </div>
@@ -127,12 +130,12 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
           <div className="space-y-4">
             {/* Gender Preference */}
-            {gender_preference && gender_preference !== "Not specified" && (
+            {genderPreference && genderPreference !== "Not specified" && (
               <div className="flex items-start space-x-3">
                 <User className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Gender Preference</h5>
-                  <p className="text-gray-600">{gender_preference}</p>
+                  <p className="text-gray-600">{genderPreference}</p>
                 </div>
               </div>
             )}
@@ -143,9 +146,9 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
               <div>
                 <h5 className="font-medium">Amenities</h5>
                 <p className="text-gray-600">
-                  {utilities_included && utilities_included !== "Not specified"
-                    ? typeof utilities_included === "string"
-                      ? utilities_included
+                  {utilitiesIncluded && utilitiesIncluded !== "Not specified"
+                    ? typeof utilitiesIncluded === "string"
+                      ? utilitiesIncluded
                       : "Utilities included"
                     : "Utilities not included"}
                 </p>
@@ -160,25 +163,25 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
             </div>
 
             {/* Contact Info */}
-            {contact_info && contact_info !== "Not specified" && (
+            {contactInfo && contactInfo !== "Not specified" && (
               <div className="flex items-start space-x-3">
                 <MessageSquare className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Contact Information</h5>
-                  <p className="text-gray-600">{contact_info}</p>
+                  <p className="text-gray-600">{contactInfo}</p>
                 </div>
               </div>
             )}
 
             {/* Posted By */}
-            {user_name && (
+            {userName && (
               <div className="flex items-start space-x-3">
                 <User className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Posted By</h5>
-                  <p className="text-gray-600">{user_name}</p>
+                  <p className="text-gray-600">{userName}</p>
                   <p className="text-gray-400 text-xs">
-                    {post_time ? formatDate(post_time) : "Date not specified"}
+                    {postTime ? formatDate(postTime) : "Date not specified"}
                   </p>
                 </div>
               </div>
@@ -197,7 +200,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
       {/* Action button */}
       <div className="mt-6 flex justify-center">
-        <a href={post_url} target="_blank" rel="noopener noreferrer">
+        <a href={postUrl} target="_blank" rel="noopener noreferrer">
           <Button
             variant="default"
             className="w-full md:w-auto flex items-center justify-center gap-2"

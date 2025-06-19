@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Listing } from "@/types";
-import { SavedListingCard } from "./SavedListingCard";
+import { SavedListingCard } from "./savedListingCard";
 import {
   Select,
   SelectContent,

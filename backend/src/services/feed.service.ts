@@ -8,10 +8,8 @@ import {
   Listing as PrismaListing,
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
-import {
-  scrapeAndProcessUrl,
-  fetchLatestListingIdentifiersFromFeed,
-} from "./scraping.service.js";
+import { getScraper } from "../sources/scraperFactory.js";
+import { batchProcessListings } from "./processing.service.js";
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
@@ -24,9 +22,13 @@ export async function createFeed(
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
   // Generate the source URL from the destination city name using the mapper
   const sourceUrl = craigslistMapper.generateSubletUrl(destination);
-  
+
   // Add logging to show the input destination and generated URL
-  logger.info(`[FeedService] Mapping destination: "${destination}" to URL: "${sourceUrl || 'null'}"`);
+  logger.info(
+    `[FeedService] Mapping destination: "${destination}" to URL: "${
+      sourceUrl || "null"
+    }"`
+  );
 
   if (!sourceUrl) {
     logger.error(
@@ -52,12 +54,12 @@ export async function createFeed(
     const feedInternalId = crypto.randomBytes(12).toString("hex");
     const sourceUrlHostname = urlObject.hostname;
 
-    let feedSourceType: ListingSource;
+    let feedSourceType: string;
     let sourceDisplayName: string;
     let sourceCity: string;
 
     if (baseUrl.includes("facebook.com/groups/")) {
-      feedSourceType = ListingSource.facebook;
+      feedSourceType = "facebook";
       // Extract group name or use a generic name if hard to get
       const groupPathMatch = baseUrl.match(/facebook\.com\/groups\/([^/?#]+)/);
       const groupIdentifier = groupPathMatch
@@ -68,7 +70,7 @@ export async function createFeed(
       // For now, let's use a placeholder or allow it to be set differently.
       sourceCity = "Facebook Group"; // Or derive from user settings, etc.
     } else if (baseUrl.includes("craigslist.org")) {
-      feedSourceType = ListingSource.craigslist;
+      feedSourceType = "craigslist";
       sourceCity = sourceUrlHostname.split(".")[0] || "unknown_city";
       sourceDisplayName = `Craigslist - ${sourceCity} - ${name}`;
     } else {
@@ -137,15 +139,13 @@ export async function createFeed(
       `Successfully created Feed record with ID: ${newFeedRecord.id}, Name: "${newFeedRecord.name}", Type: ${feedSourceType}, Initial Status: PENDING, Cron Enabled: true`
     );
 
-    // Asynchronously start scraping and processing.
-    // scrapeAndProcessUrl now needs the feedSourceType
-    scrapeAndProcessUrl(
-      baseUrl, // Use the normalized baseUrl
+    // Asynchronously start scraping and processing using the new scraper architecture
+    processInitialFeedScraping(
+      baseUrl,
       newFeedRecord.id,
       userId,
-      sourceRecord.id,
-      sourceRecord.city, // City from the source record
-      feedSourceType // Pass the detected feed source type
+      sourceRecord,
+      feedSourceType
     )
       .then(async (processedListingsFromScraper) => {
         // Mark as async
@@ -163,8 +163,11 @@ export async function createFeed(
             include: { source: true },
           });
           if (fullFeedForSnapshot) {
-            fetchLatestListingIdentifiersFromFeed(fullFeedForSnapshot, 10)
-              .then((snapshot: string[]) => {
+            const scraper = getScraper(fullFeedForSnapshot.source);
+            scraper
+              .getLatestItems(fullFeedForSnapshot.source, 10)
+              .then((rawItems) => {
+                const snapshot = rawItems.map((item) => item.url);
                 if (snapshot.length > 0 && newFeedRecord) {
                   updateFeedSnapshot(newFeedRecord.id, snapshot);
                 }
@@ -481,5 +484,283 @@ export async function updateFeedStatus(
         (error as Error).message
       }`
     );
+  }
+}
+
+async function processInitialFeedScraping(
+  sourceUrl: string,
+  feedId: string,
+  userId: string,
+  sourceRecord: PrismaSource,
+  feedSourceType: string
+): Promise<StandardizedListing[]> {
+  logger.info(
+    `[FeedService] Processing initial feed scraping for ${feedId} (Type: ${feedSourceType})`
+  );
+
+  try {
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS,
+        initialScrapeProgress: 10,
+        initialScrapeMessage: "Gathering initial listings from source...",
+      },
+    });
+
+    // Get the appropriate scraper for this source type
+    const scraper = getScraper(sourceRecord);
+
+    // Get raw items from the source
+    const rawItems = await scraper.getLatestItems(sourceRecord, 15);
+
+    if (rawItems.length === 0) {
+      logger.info(`[FeedService] No items found for feed ${feedId}`);
+      await prisma.feed.update({
+        where: { id: feedId },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeProgress: 100,
+          initialScrapeMessage: "No listings found at the source URL.",
+          initialScrapeEndedAt: new Date(),
+          scrapeStatus: ScrapeStatus.IDLE,
+          lastScrapedAt: new Date(),
+        },
+      });
+      return [];
+    }
+
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeProgress: 20,
+        initialScrapeMessage: `Found ${rawItems.length} potential listings. Fetching details...`,
+      },
+    });
+
+    // Get detailed information for each item
+    const detailedItems = [];
+    for (let i = 0; i < rawItems.length; i++) {
+      const rawItem = rawItems[i];
+      try {
+        const detail = await scraper.getItemDetails(rawItem, feedId);
+        if (detail.scrapedSuccessfully) {
+          if (scraper.normalize) {
+            const normalized = await scraper.normalize(
+              detail,
+              feedId,
+              userId,
+              sourceRecord.city
+            );
+            detailedItems.push(normalized);
+          } else {
+            // Fallback normalization
+            detailedItems.push({
+              id: rawItem.id,
+              url: rawItem.url,
+              post_url: rawItem.url,
+              title: rawItem.title || "Fetching title...",
+              description: detail.rawText || detail.rawHtml || "",
+              price: rawItem.price || "",
+              location: rawItem.location || "",
+              images: detail.images || [],
+              attributes: detail.attributes || [],
+              post_time_iso_scraped: detail.extractedPostTime,
+              post_time_text_scraped: detail.extractedPostTimeText,
+              updated_time_text_scraped: detail.extractedUpdatedTimeText,
+              available_date_hint_scraped: detail.extractedAvailableDateText,
+              jsonDataFromDetail: detail.jsonData,
+              scrapedSuccessfully: true,
+              feedIdForProcessing: feedId,
+              userIdForProcessing: userId,
+              sourceCityNameForProcessing: sourceRecord.city,
+            });
+          }
+        }
+
+        // Update progress
+        const progress = 20 + Math.floor(((i + 1) / rawItems.length) * 30);
+        if (
+          i % Math.max(1, Math.floor(rawItems.length / 10)) === 0 ||
+          i === rawItems.length - 1
+        ) {
+          await prisma.feed.update({
+            where: { id: feedId },
+            data: {
+              initialScrapeProgress: progress,
+              initialScrapeMessage: `Fetched details for ${i + 1}/${
+                rawItems.length
+              } listings...`,
+            },
+          });
+        }
+      } catch (error) {
+        logger.error(
+          `[FeedService] Error processing item ${rawItem.url}: ${
+            (error as Error).message
+          }`
+        );
+      }
+    }
+
+    if (detailedItems.length === 0) {
+      logger.info(`[FeedService] No valid items found for feed ${feedId}`);
+      await prisma.feed.update({
+        where: { id: feedId },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeProgress: 100,
+          initialScrapeMessage: "No valid listings found.",
+          initialScrapeEndedAt: new Date(),
+          scrapeStatus: ScrapeStatus.IDLE,
+          lastScrapedAt: new Date(),
+        },
+      });
+      return [];
+    }
+
+    // Process with LLM
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
+        initialScrapeProgress: 75,
+        initialScrapeMessage: `Processing ${detailedItems.length} listings through LLM...`,
+      },
+    });
+
+    const processedListings = await batchProcessListings(
+      detailedItems,
+      3, // concurrent LLM calls
+      userId,
+      feedId,
+      sourceRecord.city
+    );
+
+    // Save to database (similar logic to the original scrapeAndProcessUrl function)
+    if (processedListings.length > 0) {
+      await prisma.feed.update({
+        where: { id: feedId },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.SAVING_LISTINGS,
+          initialScrapeProgress: 90,
+          initialScrapeMessage: `Saving ${processedListings.length} processed listings...`,
+        },
+      });
+
+      // Save ALL processed listings to database (not just those with images)
+      const listingsToSave = processedListings.map((listing) => ({
+        casavaId:
+          listing.casavaId ||
+          `${feedSourceType === "facebook" ? "fb" : "cl"}-${
+            sourceRecord.city
+          }-${listing.sourceId || crypto.randomBytes(8).toString("hex")}`,
+        sourceId:
+          listing.sourceId ||
+          listing.postUrl?.split("/").pop()?.replace(".html", "") ||
+          crypto.randomBytes(8).toString("hex"),
+        title: listing.title || "Untitled Listing",
+        description: listing.description || "No description provided.",
+        price: typeof listing.price === "number" ? listing.price : 0,
+        availableFrom: listing.availableFrom
+          ? new Date(listing.availableFrom)
+          : new Date(),
+        availableTo: listing.availableTo
+          ? new Date(listing.availableTo)
+          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
+        bathrooms:
+          typeof listing.bathrooms === "number" ? listing.bathrooms : 1,
+        amenities: Array.isArray(listing.amenities) ? listing.amenities : [],
+        contactMethod: listing.contactMethod || "OTHER",
+        addressStreet: listing.address?.street || "Not specified",
+        addressCity: listing.address?.city || sourceRecord.city,
+        addressState: listing.address?.state || "N/A",
+        addressPostalCode:
+          typeof listing.address?.postalCode === "number"
+            ? listing.address.postalCode
+            : 0,
+        addressCountry: listing.address?.country || "USA",
+        images: Array.isArray(listing.images) ? listing.images : [],
+        parking: listing.parking,
+        genderPreference: listing.genderPreference,
+        postTime: listing.postTime
+          ? new Date(listing.postTime).toISOString()
+          : new Date().toISOString(),
+        postUrl: listing.postUrl,
+        source:
+          feedSourceType === "facebook"
+            ? ListingSource.facebook
+            : ListingSource.craigslist,
+        intent: listing.intent || "OFFERING",
+        feedId: feedId,
+        userId: userId,
+      }));
+
+      try {
+        const creationResult = await prisma.listing.createMany({
+          data: listingsToSave,
+          skipDuplicates: true,
+        });
+
+        logger.info(
+          `[FeedService] Saved ${
+            creationResult.count
+          } listings to database for feed ${feedId} (${
+            listingsToSave.length - creationResult.count
+          } duplicates skipped)`
+        );
+      } catch (dbError) {
+        logger.error(
+          `[FeedService] Database error saving listings for feed ${feedId}: ${
+            (dbError as Error).message
+          }`,
+          {
+            listingsToSave: listingsToSave.map((l) => ({
+              casavaId: l.casavaId,
+              sourceId: l.sourceId,
+              title: l.title,
+            })),
+            stack: (dbError as Error).stack,
+          }
+        );
+        throw dbError;
+      }
+    }
+
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+        initialScrapeProgress: 100,
+        initialScrapeMessage: `Initial scrape completed. ${processedListings.length} listings processed.`,
+        initialScrapeEndedAt: new Date(),
+        scrapeStatus: ScrapeStatus.IDLE,
+        lastScrapedAt: new Date(),
+      },
+    });
+
+    return processedListings;
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error in processInitialFeedScraping for feed ${feedId}: ${
+        (error as Error).message
+      }`,
+      { stack: (error as Error).stack }
+    );
+
+    await prisma.feed.update({
+      where: { id: feedId },
+      data: {
+        initialScrapeStatus: InitialScrapeStatus.FAILED,
+        initialScrapeMessage: `Scraping failed: ${(
+          error as Error
+        ).message.substring(0, 250)}`,
+        initialScrapeEndedAt: new Date(),
+        scrapeStatus: ScrapeStatus.IDLE,
+      },
+    });
+
+    throw error;
   }
 }

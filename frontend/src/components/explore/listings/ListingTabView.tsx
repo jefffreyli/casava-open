@@ -134,7 +134,9 @@ export function ListingTabView({
       <ListingsGrid
         listings={filteredListings}
         isLoading={isLoading}
-        onRefresh={onRefresh}
+        hasMore={false}
+        sortBy="newest"
+        onSortByChange={() => {}}
       />
     </div>
   );

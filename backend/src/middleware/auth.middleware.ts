@@ -34,6 +34,8 @@ const REFRESH_TOKEN_COOKIE_MAX_AGE_MS =
   60 *
   1000;
 
+// Authentication middleware without caching for security
+
 export const authenticateTokenMiddleware = async (
   req: Request,
   res: Response,
@@ -119,12 +121,9 @@ export const authenticateTokenMiddleware = async (
   // If we now have an accessToken (either original or refreshed)
   if (accessToken) {
     try {
-      // Step 1: Preliminary check if JTI is blacklisted *before* full verification if possible
-      // This requires a way to peek into the JWT to get JTI without full verification, or a different flow.
-      // For simplicity with 'jose', full verification often happens first.
-      // The key change is ensuring blacklist check is definitively before allowing `next()`.
-
-      const payload = await authService.verifyToken(accessToken); // This verifies signature, expiry, issuer, audience
+      // Always perform full token verification for security
+      // The caching optimization caused issues with blacklisted tokens
+      const payload = await authService.verifyToken(accessToken);
 
       if (payload && payload.userId && payload.jti && payload.exp) {
         // Step 2: NOW check blacklist *immediately* after successful verification

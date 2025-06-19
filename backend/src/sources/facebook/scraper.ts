@@ -1,0 +1,423 @@
+// backend/src/sources/facebook/scraper.ts
+import { Source, ListingSource } from "@prisma/client";
+import { 
+  IScraper, 
+  RawItem, 
+  DetailedItem, 
+  StandardizedListingInput 
+} from "../IScraper.js";
+import { StandardizedListing } from "../../types/listing.types.js";
+import { batchProcessListings } from "../../services/processing.service.js";
+import logger from "../../utils/logger.js";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const FB_API_KEY = process.env.FB_API_KEY;
+const BRIGHTDATA_FACEBOOK_DATASET_ID = process.env.BRIGHTDATA_FACEBOOK_DATASET_ID;
+const BRIGHTDATA_API_BASE_URL = "https://api.brightdata.com/datasets/v3";
+
+// Constants for Bright Data polling
+const FB_SNAPSHOT_POLLING_INTERVAL_MS =
+  parseInt(process.env.FB_SNAPSHOT_POLLING_INTERVAL_MS || "30000", 10) || 30000;
+const FB_MAX_POLLING_ATTEMPTS =
+  parseInt(process.env.FB_MAX_POLLING_ATTEMPTS || "20", 10) || 20;
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export class FacebookScraper implements IScraper {
+  async getLatestItems(source: Source, maxItems?: number): Promise<RawItem[]> {
+    // For Facebook, we use the BrightData API which returns processed data
+    // So we'll implement this differently - we'll get the full data here
+    // and return synthetic RawItems that point to the processed data
+    
+    const processedListings = await this.scrapeFacebookGroupViaBrightData(
+      source.url,
+      source.id,
+      maxItems || 15
+    );
+
+    // Convert processed listings to RawItems
+    const rawItems: RawItem[] = processedListings.map((listing, index) => ({
+      id: listing.sourceId || `fb_post_${index}`,
+      url: listing.postUrl || `${source.url}#post-${index}`,
+      title: listing.title || "Facebook Post",
+      price: typeof listing.price === 'number' ? listing.price.toString() : (listing.price ? String(listing.price) : ""),
+      location: listing.address?.city || "",
+      postTime: listing.postTime || new Date().toISOString(),
+      images: listing.images || [],
+    }));
+
+    return rawItems;
+  }
+
+  async getItemDetails(rawItem: RawItem, feedIdForLogging: string): Promise<DetailedItem> {
+    // For Facebook, the details are already processed by the BrightData API
+    // This method is mostly a pass-through since we get rich data from getLatestItems
+    return {
+      post_url: rawItem.url,
+      rawHtml: `<div>Facebook post: ${rawItem.title}</div>`,
+      rawText: rawItem.title || "Facebook post",
+      images: rawItem.images || [],
+      jsonData: {
+        title: rawItem.title,
+        price: rawItem.price,
+        location: rawItem.location,
+        postTime: rawItem.postTime,
+      },
+      scrapedSuccessfully: true,
+      extractedPostTime: rawItem.postTime,
+      extractedPostTimeText: rawItem.postTime ? `posted: ${rawItem.postTime}` : undefined,
+    };
+  }
+
+  private async scrapeFacebookGroupViaBrightData(
+    groupUrl: string,
+    feedIdForLogging: string,
+    maxPostsToFetch: number = 15
+  ): Promise<StandardizedListing[]> {
+    logger.info(
+      `[FacebookScraper] Fetching posts from: ${groupUrl} via Bright Data API. Max posts to process: ${maxPostsToFetch}`
+    );
+
+    if (!FB_API_KEY) {
+      logger.error(
+        `[FacebookScraper] FB_API_KEY is not configured.`
+      );
+      throw new Error("Facebook API key not configured.");
+    }
+    if (!BRIGHTDATA_FACEBOOK_DATASET_ID) {
+      logger.error(
+        `[FacebookScraper] BRIGHTDATA_FACEBOOK_DATASET_ID is not configured.`
+      );
+      throw new Error("Bright Data Facebook Dataset ID not configured.");
+    }
+
+    const payloadItem: { url: string; num_of_posts?: number } = { url: groupUrl };
+    if (maxPostsToFetch > 0) {
+      payloadItem.num_of_posts = maxPostsToFetch;
+    }
+    const payload = [payloadItem];
+    const triggerUrl = `${BRIGHTDATA_API_BASE_URL}/trigger?dataset_id=${BRIGHTDATA_FACEBOOK_DATASET_ID}&include_errors=true`;
+
+    logger.info(
+      `[FacebookScraper] Triggering Bright Data dataset: ${BRIGHTDATA_FACEBOOK_DATASET_ID} for URL: ${groupUrl} with payload: ${JSON.stringify(
+        payload
+      )}`
+    );
+
+    let snapshotId: string | null = null;
+
+    try {
+      const triggerResponse = await fetch(triggerUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${FB_API_KEY}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      let triggerResponseText = "";
+      if (!triggerResponse.ok) {
+        try {
+          triggerResponseText = await triggerResponse.text();
+        } catch (e) {
+          logger.warn(
+            `[FacebookScraper] Could not read error body from trigger response. Status: ${triggerResponse.status}`
+          );
+          triggerResponseText = `Failed to read error body. Status: ${triggerResponse.status}`;
+        }
+        logger.error(
+          `[FacebookScraper] Bright Data API trigger error for ${groupUrl}. Status: ${triggerResponse.status}. Endpoint: ${triggerUrl}. Body: ${triggerResponseText}`
+        );
+        throw new Error(
+          `Bright Data API trigger request failed with status ${triggerResponse.status}: ${triggerResponseText}`
+        );
+      }
+
+      triggerResponseText = await triggerResponse.text();
+      let triggerData;
+      try {
+        triggerData = JSON.parse(triggerResponseText);
+        snapshotId = triggerData.snapshot_id || triggerData.delivery_id;
+      } catch (e) {
+        logger.warn(
+          `[FacebookScraper] Could not parse Bright Data trigger response text as JSON. Text: ${triggerResponseText.substring(
+            0,
+            500
+          )} Trying to extract snapshot_id manually.`
+        );
+        const idMatch = triggerResponseText.match(
+          /"(?:snapshot_id|delivery_id)":"([^"]+)"/
+        );
+        if (idMatch && idMatch[1]) {
+          snapshotId = idMatch[1];
+        } else {
+          logger.error(
+            `[FacebookScraper] Bright Data trigger response text not JSON and snapshot_id/delivery_id not found. Response: ${triggerResponseText.substring(
+              0,
+              1000
+            )}`
+          );
+          throw new Error(
+            "Bright Data trigger failed to return a job identifier from text response."
+          );
+        }
+      }
+
+      if (!snapshotId) {
+        logger.error(
+          `[FacebookScraper] Snapshot/Delivery ID still null after parsing/regex attempts. Trigger Data (if parsed): ${JSON.stringify(
+            triggerData
+          )}`
+        );
+        throw new Error(
+          "Bright Data trigger failed to provide a usable job identifier (snapshot_id/delivery_id)."
+        );
+      }
+
+      logger.info(
+        `[FacebookScraper] Bright Data job triggered successfully. Snapshot/Delivery ID: ${snapshotId}. Polling for completion...`
+      );
+
+      let attempts = 0;
+      while (attempts < FB_MAX_POLLING_ATTEMPTS) {
+        attempts++;
+        await delay(FB_SNAPSHOT_POLLING_INTERVAL_MS);
+
+        const statusUrl = `${BRIGHTDATA_API_BASE_URL}/snapshot/${snapshotId}`;
+        logger.debug(
+          `[FacebookScraper] Polling snapshot status (Attempt ${attempts}/${FB_MAX_POLLING_ATTEMPTS}): ${statusUrl}`
+        );
+
+        const statusResponse = await fetch(statusUrl, {
+          headers: { Authorization: `Bearer ${FB_API_KEY}` },
+        });
+
+        let statusResponseText = "";
+        if (!statusResponse.ok) {
+          try {
+            statusResponseText = await statusResponse.text();
+          } catch (e) {
+            logger.warn(
+              `[FacebookScraper] Could not read error body from status response. Status: ${statusResponse.status}, SnapshotID: ${snapshotId}`
+            );
+            statusResponseText = `Failed to read error body. Status: ${statusResponse.status}`;
+          }
+
+          // Handle 202 Accepted as a valid "in progress" status
+          if (statusResponse.status === 202) {
+            logger.info(
+              `[FacebookScraper] Snapshot ${snapshotId} is still processing (202 Accepted). Continuing to poll.`
+            );
+            continue;
+          }
+
+          logger.warn(
+            `[FacebookScraper] Error polling snapshot ${snapshotId} status. Status: ${statusResponse.status}. URL: ${statusUrl}. Body: ${statusResponseText}. Continuing polling.`
+          );
+          continue;
+        }
+
+        statusResponseText = await statusResponse.text();
+        let statusData;
+        try {
+          statusData = JSON.parse(statusResponseText);
+        } catch (e) {
+          // If JSON parsing fails, this might be the actual data dump
+          logger.info(
+            `[FacebookScraper] JSON parsing failed for snapshot ${snapshotId}. Error: ${
+              (e as Error).message
+            }. Response length: ${
+              statusResponseText.length
+            } bytes. Interpreting as direct data dump.`
+          );
+
+          // Process the direct data dump
+          return await this.processDataDump(
+            statusResponseText,
+            groupUrl,
+            feedIdForLogging,
+            maxPostsToFetch
+          );
+        }
+
+        logger.debug(
+          `[FacebookScraper] Snapshot ${snapshotId} status: ${
+            statusData.status
+          }, Details: ${JSON.stringify(statusData).substring(0, 300)}...`
+        );
+
+        // Check for ready status
+        if (statusData.status === "ready" || statusData.status === "completed" || statusData.status === "done") {
+          logger.info(
+            `[FacebookScraper] Snapshot ${snapshotId} is ready. Downloading data...`
+          );
+
+          // Download the data
+          const downloadUrl = `${BRIGHTDATA_API_BASE_URL}/snapshot/${snapshotId}/?format=json`;
+          const downloadResponse = await fetch(downloadUrl, {
+            headers: { Authorization: `Bearer ${FB_API_KEY}` },
+          });
+
+          if (!downloadResponse.ok) {
+            const errorText = await downloadResponse.text();
+            logger.error(
+              `[FacebookScraper] Failed to download snapshot ${snapshotId}. Status: ${downloadResponse.status}. Error: ${errorText}`
+            );
+            throw new Error(
+              `Failed to download snapshot data: ${downloadResponse.status} ${errorText}`
+            );
+          }
+
+          const downloadedResponseText = await downloadResponse.text();
+          logger.info(
+            `[FacebookScraper] Received raw text response from Bright Data download for snapshot ${snapshotId} (${downloadedResponseText.length} bytes)`
+          );
+
+          return await this.processDataDump(
+            downloadedResponseText,
+            groupUrl,
+            feedIdForLogging,
+            maxPostsToFetch
+          );
+        }
+        // Handle failure states
+        else if (statusData.status === "failed" || statusData.status === "error") {
+          const errorDetails = JSON.stringify(
+            statusData.error_details || statusData.errors || statusData
+          );
+          logger.error(
+            `[FacebookScraper] Snapshot ${snapshotId} collection failed or errored. Status: ${statusData.status}. Details: ${errorDetails}`
+          );
+          throw new Error(
+            `Bright Data snapshot collection failed with status: ${statusData.status}. Details: ${errorDetails}`
+          );
+        }
+        // Handle in-progress states
+        else if (statusData.status === "running" || statusData.status === "building") {
+          logger.info(
+            `[FacebookScraper] Snapshot ${snapshotId} is still processing (${statusData.status}). Continuing to poll.`
+          );
+        }
+        // Unknown status
+        else {
+          logger.warn(
+            `[FacebookScraper] Unknown status ${statusData.status} for snapshot ${snapshotId}. Continuing to poll.`
+          );
+        }
+      }
+
+      logger.error(
+        `[FacebookScraper] Snapshot ${snapshotId} did not become ready after ${FB_MAX_POLLING_ATTEMPTS} attempts.`
+      );
+      throw new Error("Bright Data snapshot collection timed out.");
+    } catch (error) {
+      logger.error(
+        `[FacebookScraper] Error in Bright Data Facebook scraping process for ${groupUrl} (Snapshot/Delivery ID: ${
+          snapshotId || "N/A"
+        }): ${(error as Error).message}`,
+        { stack: (error as Error).stack, errorCause: (error as Error).cause }
+      );
+      throw error;
+    }
+    return [];
+  }
+
+  private async processDataDump(
+    dataDump: string,
+    groupUrl: string,
+    feedIdForLogging: string,
+    maxPostsToFetch: number
+  ): Promise<StandardizedListing[]> {
+    const itemsToProcessWithLLM = [
+      {
+        rawFacebookDump: dataDump,
+        feedIdForProcessing: feedIdForLogging,
+        userIdForProcessing: null,
+        sourceCityNameForProcessing: "Facebook Group",
+        sourceUrl: groupUrl,
+        maxPostsToExtract: maxPostsToFetch,
+        sourceType: ListingSource.facebook,
+      },
+    ];
+
+    const processedListings: StandardizedListing[] = await batchProcessListings(
+      itemsToProcessWithLLM,
+      1,
+      "system-cron",
+      feedIdForLogging,
+      "Facebook Group"
+    );
+
+    // Final data validation before return
+    const validatedListings = this.validateFacebookListingsData(
+      processedListings,
+      groupUrl,
+      feedIdForLogging
+    );
+
+    logger.info(
+      `[FacebookScraper] Processed Facebook data dump via LLM. Extracted ${validatedListings.length} validated listings.`
+    );
+    return validatedListings.slice(
+      0,
+      maxPostsToFetch > 0 ? maxPostsToFetch : undefined
+    );
+  }
+
+  private validateFacebookListingsData(
+    listings: StandardizedListing[],
+    groupUrl: string,
+    feedIdForLogging: string
+  ): StandardizedListing[] {
+    const validatedListings: StandardizedListing[] = [];
+
+    listings.forEach((listing, index) => {
+      let isValid = true;
+      const listingId = listing.sourceId || `listing_${index}`;
+
+      // Ensure postUrl is present and valid
+      if (!listing.postUrl || listing.postUrl.trim() === "") {
+        logger.warn(
+          `[FacebookScraper] Missing postUrl for listing ${listingId}. Constructing from group URL.`
+        );
+        listing.postUrl = `${groupUrl}#post-${listingId}`;
+      }
+
+      // Ensure sourceId is present and valid
+      if (!listing.sourceId || listing.sourceId.trim() === "") {
+        logger.warn(
+          `[FacebookScraper] Missing sourceId for listing at index ${index}. Using postUrl as sourceId.`
+        );
+        listing.sourceId = listing.postUrl;
+      }
+
+      // Basic validation for required fields
+      if (!listing.title || listing.title.trim() === "") {
+        logger.warn(
+          `[FacebookScraper] Missing title for listing ${listingId}. Marking as invalid.`
+        );
+        isValid = false;
+      }
+
+      if (isValid) {
+        validatedListings.push(listing);
+        logger.debug(
+          `[FacebookScraper] Validated listing ${listingId}: postUrl="${listing.postUrl}", sourceId="${listing.sourceId}"`
+        );
+      } else {
+        logger.warn(
+          `[FacebookScraper] Skipping invalid listing at index ${index}`
+        );
+      }
+    });
+
+    logger.info(
+      `[FacebookScraper] Validated ${validatedListings.length}/${listings.length} listings`
+    );
+
+    return validatedListings;
+  }
+}

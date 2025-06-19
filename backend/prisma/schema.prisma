@@ -1,4 +1,3 @@
-// backend/prisma/schema.prisma
 generator client_backend {
   provider = "prisma-client-js"
   output   = "../node_modules/.prisma/client"
@@ -20,12 +19,12 @@ model Account {
   type              String
   provider          String
   providerAccountId String
-  refreshToken      String? @db.Text
-  accessToken       String? @db.Text
+  refreshToken      String?
+  accessToken       String?
   expiresAt         Int?
   tokenType         String?
   scope             String?
-  idToken           String? @db.Text
+  idToken           String?
   sessionState      String?
   user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -53,32 +52,31 @@ model VerificationToken {
 }
 
 model User {
-  id             String          @id @default(cuid())
-  name           String?
-  email          String?         @unique
-  emailVerified  DateTime?
-  image          String?
-  accounts       Account[]
-  sessions       Session[]
-  feeds          Feed[]
-  listings       Listing[]
-  refreshTokens  RefreshToken[]
-  savedListings  Listing[]       @relation("UserSavedListings")
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  accounts      Account[]
+  feeds         Feed[]
+  listings      Listing[]
+  refreshTokens RefreshToken[]
+  sessions      Session[]
+  savedListings Listing[]      @relation("UserSavedListings")
 
   @@map("users")
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
-  token     String   @unique
+  id        String    @id @default(cuid())
+  token     String    @unique
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
   revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("refresh_tokens")
@@ -92,37 +90,37 @@ model JwtBlacklist {
 }
 
 model Listing {
-  id                  String        @id @default(cuid())
-  casavaId            String        @unique
-  sourceId            String
-  title               String
-  description         String
-  addressStreet       String
-  addressCity         String
-  addressState        String
-  addressPostalCode   Int
-  addressCountry      String
-  price               Float
-  availableFrom       DateTime
-  availableTo         DateTime
-  rooms               Int
-  bathrooms           Float
-  amenities           String[]
-  contactMethod       ContactMethod
-  images              String[]
-  parking             Boolean?
-  genderPreference    String?
-  postTime            String
-  postUrl             String        @unique
-  source              ListingSource
-  intent              ListingIntent
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  userId              String?
-  user                User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  feedId              String
-  feed                Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
-  savedByUsers        User[]        @relation("UserSavedListings")
+  id                String        @id @default(cuid())
+  casavaId          String        @unique
+  sourceId          String
+  title             String
+  description       String
+  addressStreet     String
+  addressCity       String
+  addressState      String
+  addressPostalCode Int
+  addressCountry    String
+  price             Float
+  availableFrom     DateTime
+  availableTo       DateTime
+  rooms             Int
+  bathrooms         Float
+  amenities         String[]
+  contactMethod     ContactMethod
+  images            String[]
+  parking           Boolean?
+  genderPreference  String?
+  postTime          String
+  postUrl           String        @unique
+  source            ListingSource
+  intent            ListingIntent
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  userId            String?
+  feedId            String
+  feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  user              User?         @relation(fields: [userId], references: [id])
+  savedByUsers      User[]        @relation("UserSavedListings")
 
   @@index([price])
   @@index([availableFrom])
@@ -140,22 +138,53 @@ model Listing {
 }
 
 model Source {
-  id          String        @id @default(cuid())
-  type        ListingSource
-  name        String
-  url         String        @unique
-  groupId     String?
-  maxPosts    Int           @default(20)
-  city        String
-  lastScrape  DateTime?
-  feeds       Feed[]
+  id         String    @id @default(cuid())
+  type       String    // Changed from ListingSource enum to flexible String
+  name       String
+  url        String    @unique
+  groupId    String?
+  maxPosts   Int       @default(20)
+  city       String
+  lastScrape DateTime?
+  config     Json?     // New field for source-specific configuration
+  feeds      Feed[]
 
   @@map("sources")
+}
+
+model Feed {
+  id                           String              @id @default(cuid())
+  name                         String
+  url                          String
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime            @updatedAt
+  userId                       String
+  sourceId                     String
+  cronEnabled                  Boolean             @default(true)
+  cronSchedule                 String?
+  lastScrapedAt                DateTime?
+  nextScrapeAt                 DateTime?
+  scrapeStatus                 ScrapeStatus        @default(IDLE)
+  lastScrapeError              String?
+  lastScrapedFirstPageSnapshot String[]            @default([])
+  initialScrapeStatus          InitialScrapeStatus @default(NONE)
+  initialScrapeProgress        Int?
+  initialScrapeMessage         String?
+  initialScrapeStartedAt       DateTime?
+  initialScrapeEndedAt         DateTime?
+  source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user                         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listings                     Listing[]
+
+  @@index([userId])
+  @@index([cronEnabled, nextScrapeAt])
+  @@map("feeds")
 }
 
 enum ListingSource {
   facebook
   craigslist
+  rednote
 }
 
 enum ListingIntent {
@@ -170,37 +199,6 @@ enum ContactMethod {
   WHATSAPP
   MESSENGER
   OTHER
-}
-
-model Feed {
-  id          String    @id @default(cuid())
-  name        String
-  url         String
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  userId      String
-  sourceId    String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  source      Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  listings    Listing[]
-
-  cronEnabled                Boolean   @default(true) // Enabled by default for new feeds
-  cronSchedule               String?   // For future flexibility, current request is hourly
-  lastScrapedAt              DateTime?
-  nextScrapeAt               DateTime? // Could store next planned cron run
-  scrapeStatus               ScrapeStatus @default(IDLE)
-  lastScrapeError            String?   @db.Text
-  lastScrapedFirstPageSnapshot String[]  @default([]) // Stores identifiers of top listings from last check
-
-  initialScrapeStatus   InitialScrapeStatus @default(NONE)
-  initialScrapeProgress Int?
-  initialScrapeMessage  String?   @db.Text
-  initialScrapeStartedAt DateTime?
-  initialScrapeEndedAt  DateTime?
-
-  @@index([userId])
-  @@index([cronEnabled, nextScrapeAt]) // Index for querying active cron feeds
-  @@map("feeds")
 }
 
 enum ScrapeStatus {

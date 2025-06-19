@@ -8,6 +8,7 @@ import {
 import logger from "../utils/logger.js";
 import { Prisma, Listing as PrismaListing } from "@prisma/client";
 import crypto from "crypto";
+import { dealRankService, FilterValues } from "./dealrank.service.js";
 
 export const listingService = {
   async findAll(
@@ -56,10 +57,12 @@ export const listingService = {
         availableTo, // from client: endDate (ensure YYYY-MM-DD)
         source, // ListingSource enum
         intent, // ListingIntent enum
-        // amenities,  // Future: server-side amenity filter (e.g., amenities: { hasSome: ['wifi', 'parking'] })
+        amenities, // Array of amenities
         feedId: clientRequestedSpecificFeedId,
         page = "1",
         pageSize = "12",
+        sortBy = "date", // New: sorting option
+        sortOrder = "desc", // New: sort order
       } = filters;
 
       const pageNum = parseInt(page as string, 10);
@@ -167,12 +170,37 @@ export const listingService = {
         )}, skip: ${skip}, take: ${limit}`
       );
 
+      // Determine if we need dealrank sorting
+      const useDealRank = sortBy === "dealrank";
+      
+      // If using dealrank, fetch all matching listings first (without pagination)
+      // Otherwise, use normal pagination
+      const queryTakeLimit = useDealRank ? undefined : limit;
+      const querySkip = useDealRank ? undefined : skip;
+
+      // Determine orderBy based on sortBy
+      let orderBy: Prisma.ListingOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "asc" }];
+      if (!useDealRank) {
+        switch (sortBy) {
+          case "price":
+            orderBy = [{ price: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            break;
+          case "rooms":
+            orderBy = [{ rooms: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            break;
+          case "date":
+          default:
+            orderBy = [{ createdAt: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            break;
+        }
+      }
+
       const [listings, totalCount] = await prisma.$transaction([
         prisma.listing.findMany({
           where: whereClause,
-          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-          skip: skip,
-          take: limit,
+          orderBy: orderBy,
+          skip: querySkip,
+          take: queryTakeLimit,
           include: {
             user: true,
             feed: {
@@ -186,6 +214,85 @@ export const listingService = {
           where: whereClause,
         }),
       ]);
+
+      // If using dealrank, apply ranking and then paginate
+      if (useDealRank && listings.length > 0) {
+        logger.info(`[ListingService] Applying DealRank to ${listings.length} listings`);
+        
+        // Convert filters to FilterValues for dealrank service
+        const dealRankFilters: FilterValues = {
+          priceRange: {
+            min: price_min ? parseFloat(price_min as string) : undefined,
+            max: price_max ? parseFloat(price_max as string) : undefined,
+          },
+          bedrooms: {
+            min: rooms ? parseInt(rooms as string, 10) : undefined,
+          },
+          bathrooms: {
+            min: bathrooms ? parseFloat(bathrooms as string) : undefined,
+          },
+          location: location as string,
+          moveInDate: availableFrom as string,
+          amenities: amenities as string[],
+          sortBy: "dealrank",
+          sortOrder: sortOrder as "asc" | "desc",
+        };
+
+        // Convert Prisma listings to StandardizedListing format
+        const standardizedListings: StandardizedListing[] = listings.map((listing) => ({
+          casavaId: listing.casavaId,
+          sourceId: listing.sourceId,
+          title: listing.title,
+          description: listing.description,
+          address: {
+            street: listing.addressStreet,
+            city: listing.addressCity,
+            state: listing.addressState,
+            postalCode: listing.addressPostalCode,
+            country: listing.addressCountry,
+          },
+          price: listing.price,
+          availableFrom: listing.availableFrom,
+          availableTo: listing.availableTo,
+          rooms: listing.rooms,
+          bathrooms: listing.bathrooms,
+          amenities: listing.amenities,
+          contactMethod: listing.contactMethod as ContactMethod,
+          images: listing.images,
+          parking: listing.parking,
+          genderPreference: listing.genderPreference,
+          postTime: listing.postTime,
+          postUrl: listing.postUrl,
+          source: listing.source as ListingSource,
+          intent: listing.intent as ListingIntent,
+          feedId: listing.feedId,
+          userId: listing.userId,
+        }));
+
+        // Apply dealrank
+        const rankedListings = await dealRankService.rankListings(standardizedListings, dealRankFilters);
+        
+        // Apply pagination to ranked results
+        const paginatedRankedListings = rankedListings.slice(skip, skip + limit);
+        
+        // Convert back to Prisma format with additional dealrank data
+        const finalListings = paginatedRankedListings.map((rankedListing) => {
+          const originalListing = listings.find(l => l.casavaId === rankedListing.casavaId);
+          return {
+            ...originalListing!,
+            dealScore: rankedListing.dealScore,
+            dealScoreBreakdown: rankedListing.dealScoreBreakdown,
+            dealMatchReasons: rankedListing.dealMatchReasons,
+            dealConcerns: rankedListing.dealConcerns,
+            dealBiasWarnings: rankedListing.dealBiasWarnings,
+          };
+        });
+
+        logger.info(
+          `[ListingService] findAll: Returning ${finalListings.length} ranked listings for page ${pageNum} (total: ${totalCount}) for user ${userId}.`
+        );
+        return { listings: finalListings, totalCount };
+      }
 
       logger.info(
         `[ListingService] findAll: Returning ${listings.length} listings for page ${pageNum} (total: ${totalCount}) for user ${userId}.`

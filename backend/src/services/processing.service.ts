@@ -43,7 +43,7 @@ export const listingSchema = {
     availableFrom: { type: Type.STRING, format: "date-time" },
     availableTo: { type: Type.STRING, format: "date-time" },
     rooms: { type: Type.INTEGER },
-    bathrooms: { type: Type.INTEGER },
+    bathrooms: { type: Type.NUMBER },
     amenities: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
@@ -83,13 +83,10 @@ export const listingSchema = {
     "amenities",
     "contactMethod",
     "images",
-    "parking",
-    "genderPreference",
     "postTime",
     "postUrl",
     "source",
     "intent",
-    "userId",
     "feedId",
   ],
   propertyOrdering: [
@@ -130,7 +127,7 @@ function repairJson(jsonString: string): string {
 // Craigslist noise reduction function
 function cleanCraigslistContent(content: string): string {
   if (!content) return content;
-  
+
   // Common Craigslist noise patterns to remove
   const noisePatterns = [
     // QR code references
@@ -167,20 +164,20 @@ function cleanCraigslistContent(content: string): string {
     /\n{3,}/g,
     /\s{3,}/g,
   ];
-  
+
   let cleaned = content;
-  
+
   // Apply noise reduction patterns
-  noisePatterns.forEach(pattern => {
-    cleaned = cleaned.replace(pattern, ' ');
+  noisePatterns.forEach((pattern) => {
+    cleaned = cleaned.replace(pattern, " ");
   });
-  
+
   // Final cleanup
   cleaned = cleaned
-    .replace(/\s+/g, ' ') // Normalize whitespace
-    .replace(/^\s+|\s+$/g, '') // Trim
-    .replace(/\n\s*\n/g, '\n'); // Remove empty lines
-  
+    .replace(/\s+/g, " ") // Normalize whitespace
+    .replace(/^\s+|\s+$/g, "") // Trim
+    .replace(/\n\s*\n/g, "\n"); // Remove empty lines
+
   return cleaned;
 }
 
@@ -212,6 +209,7 @@ function generateFacebookDumpPrompt(
 3. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
 4. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
 5. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
+6. **Image Extraction**: You MUST extract image URLs from the post content. The 'images' field in your output JSON must contain these URLs. If no images are found, your output 'images' field MUST be an empty array []. DO NOT OMIT THIS FIELD.
 
 You are an advanced data extraction and standardization AI. Your primary mission is to transform raw, unstructured, or semi-structured housing listing information from Facebook group posts into perfectly structured, factual, and generalized JSON objects. The goal is to capture the essential facts of each listing while minimizing resemblance to the original User Generated Content (UGC) to respect copyright and ensure data consistency.
 
@@ -273,12 +271,12 @@ For EACH housing-related post you identify (up to ${
    * If "free" or not found, use 0
    * For ranges like "$1000-1200", use the lower value (1000)
 
-6. **availableFrom (string, YYYY-MM-DD):**
+6. **availableFrom (string, yyyy-MM-dd):**
    * Parse availability hints or text
    * Handle "now", relative dates (e.g., "next Monday"), specific dates
    * If "now" or unstated, use today's date: "${today}"
 
-7. **availableTo (string, YYYY-MM-DD):**
+7. **availableTo (string, yyyy-MM-dd):**
    * Parse hints or text (e.g., "end of August", "3-month lease")
    * If lease duration given (e.g. "6 months"), calculate from availableFrom
    * If open-ended or unstated, use: "${nextYearStr}"
@@ -303,8 +301,8 @@ For EACH housing-related post you identify (up to ${
     * Default: "MESSENGER" (since it's Facebook)
 
 12. **images (array of strings):**
-    * Array of valid image URLs if provided or extractable from the post
-    * Apply the image filtering rules from CRITICAL RULES section (ignore 50x50c)
+    * Extract valid image URLs from the post content. This is a mandatory action.
+    * Apply the image filtering rules from CRITICAL RULES section (ignore 50x50c).
     * Default: []
 
 13. **parking (boolean):**
@@ -316,7 +314,7 @@ For EACH housing-related post you identify (up to ${
     * E.g., "Female only", "Male only", "Any", "No preference"
     * Default: "Any"
 
-15. **postTime (string, YYYY-MM-DDTHH:mm:ssZ):**
+15. **postTime (string, yyyy-MM-ddTHH:mm:ssZ):**
     * Calculate from relative times (e.g., "posted 2 hours ago", "Yesterday at 3:00 PM")
     * If only a date is given, use noon for that date
     * If not extractable, use: "${context.currentISODateTime}"
@@ -532,13 +530,13 @@ export async function processListingService(
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
             contactMethod: item.contactMethod || ContactMethod.OTHER,
             images: Array.isArray(item.images) ? item.images : [],
-            parking: Boolean(item.parking),
-            genderPreference: item.genderPreference || "N/A",
+            parking: item.parking !== undefined ? Boolean(item.parking) : null,
+            genderPreference: item.genderPreference || null,
             postTime: item.postTime || new Date().toISOString(),
             postUrl,
             source: ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
-            userId: userIdForPrompt || "",
+            userId: userIdForPrompt || null,
             feedId: feedIdForPrompt,
           };
           return standardizedListing;
@@ -645,8 +643,9 @@ export async function processListingService(
           : [],
         contactMethod: parsedData.contactMethod || ContactMethod.OTHER,
         images: Array.isArray(parsedData.images) ? parsedData.images : [],
-        parking: Boolean(parsedData.parking),
-        genderPreference: parsedData.genderPreference || "N/A",
+        parking:
+          parsedData.parking !== undefined ? Boolean(parsedData.parking) : null,
+        genderPreference: parsedData.genderPreference || null,
         postTime: parsedData.postTime || new Date().toISOString(),
         postUrl,
         source:
@@ -655,7 +654,7 @@ export async function processListingService(
             ? ListingSource.CRAIGSLIST
             : ListingSource.FACEBOOK),
         intent: parsedData.intent || ListingIntent.OFFERING,
-        userId: userIdFromContext || "",
+        userId: userIdFromContext || null,
         feedId: feedIdFromContext,
       };
       logger.info(
@@ -813,8 +812,9 @@ function generatePrompt(
   // Clean Craigslist content to reduce noise for LLM processing
   const cleanedDescription = cleanCraigslistContent(raw.description || "");
   const cleanedTitle = cleanCraigslistContent(raw.title || "");
-  
+
   const rawDataSummary = {
+    scrapedImageUrls: raw.images || [],
     scrapedListingTitle: cleanedTitle,
     scrapedPriceString: raw.price,
     scrapedLocationHint: raw.location,
@@ -822,6 +822,7 @@ function generatePrompt(
     prioritizedScrapedPostTimeISO: requiredFields.postTimeISO,
     scrapedAvailabilityHint: requiredFields.availableDateHint,
     scrapedJsonLD: raw.jsonDataFromDetail,
+    scrapedStructuredAttributes: raw.attributes || [],
     sourceCityNameFromScraper: requiredFields.sourceCityName,
     currentISODateTimeForRelativeCalc: requiredFields.currentISODateTime,
   };
@@ -831,13 +832,19 @@ function generatePrompt(
 1. Your entire response MUST be a single, valid JSON object. No markdown, no explanations, no text before or after the JSON.
 2. **Data Priority Hierarchy**: You MUST prioritize data sources in this order:
    - 1. Structured JSON-LD (scrapedJsonLD)
-   - 2. Specific HTML attributes
-   - 3. The listing title
-   - 4. The full text description
+   - 2. Structured attributes array (scrapedStructuredAttributes)
+   - 3. Specific HTML attributes
+   - 4. The listing title
+   - 5. The full text description
    - NEVER use the description to overwrite a value found in a higher-priority source.
-3. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
-4. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
-5. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
+3. **Amenities Processing**: You MUST prioritize amenities sources in this order:
+   - 1. Structured attributes array (scrapedStructuredAttributes) - use these FIRST
+   - 2. JSON-LD structured data
+   - 3. Description text (only for supplemental amenities not found above)
+4. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
+5. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
+6. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
+7. **Image Extraction**: You MUST find the 'scrapedImageUrls' array in the 'Input Data Summary' below. You MUST copy the contents of that array into the 'images' field of your JSON output. If 'scrapedImageUrls' is empty, your output 'images' field MUST be an empty array []. DO NOT OMIT THIS STEP.
 
 You are a hyper-vigilant, detail-oriented data extraction engine. Your sole purpose is to transform raw housing listing data into a perfectly structured, factual JSON object. You must follow all instructions precisely and without deviation.
 
@@ -846,6 +853,7 @@ You are a hyper-vigilant, detail-oriented data extraction engine. Your sole purp
 2. NEVER modify or round numeric values unless explicitly instructed.
 3. NEVER include promotional or subjective language in titles or descriptions.
 4. ALWAYS follow the Data Priority Hierarchy from CRITICAL RULES section
+5. **Structured Attributes Processing**: The 'scrapedStructuredAttributes' array contains pre-extracted, reliable amenity and feature data. Use these as your PRIMARY source for the amenities field.
 
 **Input Data Summary:**
 ${JSON.stringify(rawDataSummary, null, 2)}
@@ -873,13 +881,13 @@ ${JSON.stringify(rawDataSummary, null, 2)}
    - Fallback: 0
    - NEVER round or modify the numeric value
 
-5. **availableFrom (string, YYYY-MM-DD):**
+5. **availableFrom (string, yyyy-MM-dd):**
    - Parse EXACTLY from scrapedAvailabilityHint
    - If hint is "available jun 23", use June 23rd of current year
    - If no hint, use today's date: "${today}"
    - NEVER infer or modify the date
 
-6. **availableTo (string, YYYY-MM-DD):**
+6. **availableTo (string, yyyy-MM-dd):**
    - Parse EXACTLY from availability hints
    - If hint mentions specific end date, use that date
    - If hint mentions month only (e.g., "end of August"), use last day of that month
@@ -888,18 +896,31 @@ ${JSON.stringify(rawDataSummary, null, 2)}
 
 7. **rooms (integer):**
    - Priority 1: scrapedJsonLD.numberOfBedrooms
-   - Priority 2: Parse 'xBR' from HTML attributes
-   - Priority 3: Default to 1
+   - Priority 2: Parse 'xBR' from scrapedStructuredAttributes
+   - Priority 3: Parse 'xBR' from HTML attributes
+   - Priority 4: Default to 1
    - If listing mentions "room in X-bedroom suite", rooms = 1
    - NEVER use the total suite bedrooms as the room count
 
 8. **bathrooms (float):**
    - Priority 1: scrapedJsonLD.numberOfBathroomsTotal
-   - Priority 2: Parse from HTML attributes (e.g., '2Ba' -> 2)
+   - Priority 2: Parse from scrapedStructuredAttributes (e.g., '2Ba' -> 2)
+   - Priority 3: Parse from HTML attributes
    - Fallback: 1
    - NEVER round or modify the value
 
-9. **postTime (string, YYYY-MM-DDTHH:mm:ssZ):**
+9. **amenities (array of strings):**
+   **CRITICAL PROCESSING ORDER:**
+   - **Step 1**: Start with scrapedStructuredAttributes - normalize and clean these (e.g., "laundry in building" -> "Laundry on site", "w/d hookups" -> "Washer/dryer hookups")
+   - **Step 2**: Add any additional amenities from scrapedJsonLD if not already covered
+   - **Step 3**: ONLY supplement with description-derived amenities if not found in Steps 1-2
+   - **Examples of normalization**: "cats OK" -> "Pet-friendly (cats)", "parking" -> "Parking available", "furnished" -> "Furnished"
+   - **Never duplicate**: If "laundry" is in structured attributes, don't add "laundry" from description
+
+10. **images (array of strings):**
+   - Directly copy the array of URLs from the 'scrapedImageUrls' field in the 'Input Data Summary' provided above. This is a mandatory action.
+
+11. **postTime (string, yyyy-MM-ddTHH:mm:ssZ):**
    - Use prioritizedScrapedPostTimeISO if available
    - Otherwise, calculate from text hints relative to ${
      requiredFields.currentISODateTime
