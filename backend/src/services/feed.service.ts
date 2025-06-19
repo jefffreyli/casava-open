@@ -24,6 +24,9 @@ export async function createFeed(
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
   // Generate the source URL from the destination city name using the mapper
   const sourceUrl = craigslistMapper.generateSubletUrl(destination);
+  
+  // Add logging to show the input destination and generated URL
+  logger.info(`[FeedService] Mapping destination: "${destination}" to URL: "${sourceUrl || 'null'}"`);
 
   if (!sourceUrl) {
     logger.error(

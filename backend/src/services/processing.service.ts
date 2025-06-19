@@ -127,6 +127,63 @@ function repairJson(jsonString: string): string {
   throw new Error("Could not find valid JSON array in response");
 }
 
+// Craigslist noise reduction function
+function cleanCraigslistContent(content: string): string {
+  if (!content) return content;
+  
+  // Common Craigslist noise patterns to remove
+  const noisePatterns = [
+    // QR code references
+    /QR Code Link to This Post/gi,
+    // Do NOT contact with spam, scam, or promotional offers
+    /do NOT contact .*?spam.*?promotional/gi,
+    /do NOT contact.*?solicitation/gi,
+    // Posting ID references
+    /post id:\s*\d+/gi,
+    /posting id:\s*\d+/gi,
+    // Copyright and legal text
+    /© \d+ craigslist/gi,
+    /avoid scams, deal locally/gi,
+    /beware wiring.*?western union/gi,
+    // Common spam phrases
+    /click here to reply/gi,
+    /reply to this post/gi,
+    /flag this posting/gi,
+    /best of craigslist/gi,
+    // Repost warnings
+    /this posting is being flagged/gi,
+    /repost classifieds/gi,
+    // Common boilerplate
+    /\*\*\* NO PETS \*\*\*/gi,
+    /\*\*\* NO SMOKING \*\*\*/gi,
+    /background check required/gi,
+    /first month.*last month.*deposit/gi,
+    // Remove excessive punctuation
+    /[!]{3,}/g,
+    /[*]{3,}/g,
+    /[-]{5,}/g,
+    /[=]{3,}/g,
+    // Remove excessive whitespace and line breaks
+    /\n{3,}/g,
+    /\s{3,}/g,
+  ];
+  
+  let cleaned = content;
+  
+  // Apply noise reduction patterns
+  noisePatterns.forEach(pattern => {
+    cleaned = cleaned.replace(pattern, ' ');
+  });
+  
+  // Final cleanup
+  cleaned = cleaned
+    .replace(/\s+/g, ' ') // Normalize whitespace
+    .replace(/^\s+|\s+$/g, '') // Trim
+    .replace(/\n\s*\n/g, '\n'); // Remove empty lines
+  
+  return cleaned;
+}
+
 function generateFacebookDumpPrompt(
   rawTextDump: string,
   context: {
@@ -144,22 +201,28 @@ function generateFacebookDumpPrompt(
   const nextYearStr = nextYearDate.toISOString().split("T")[0];
 
   return `
+**CRITICAL RULES (MUST FOLLOW WITHOUT EXCEPTION):**
+1. Your entire response MUST be a single, valid JSON array. No markdown, no explanations, no text before or after the JSON.
+2. **Data Priority Hierarchy**: You MUST prioritize data sources in this order:
+   - 1. Structured JSON-LD (if present)
+   - 2. Specific HTML attributes
+   - 3. The listing title
+   - 4. The full text description
+   - NEVER use the description to overwrite a value found in a higher-priority source.
+3. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
+4. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
+5. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
+
 You are an advanced data extraction and standardization AI. Your primary mission is to transform raw, unstructured, or semi-structured housing listing information from Facebook group posts into perfectly structured, factual, and generalized JSON objects. The goal is to capture the essential facts of each listing while minimizing resemblance to the original User Generated Content (UGC) to respect copyright and ensure data consistency.
 
 **Overall Directives:**
 1. **Accuracy is Paramount:** Extract information as accurately as possible. If a piece of information is ambiguous or not present, use the specified defaults or "N/A" (for strings) / null (for optional numbers/booleans) / empty arrays. Do NOT invent information.
-2. **Strict JSON Output:** Your entire response MUST be a single, valid JSON array of objects. No markdown, no explanations, no text before or after the JSON.
-3. **UGC Generalization (CRITICAL):**
+2. **UGC Generalization (CRITICAL):**
    * **DO NOT copy verbatim sentences or long phrases from the original posts.**
    * Instead, **SUMMARIZE** and **REPHRASE** the information into new, factual statements.
    * Focus on extracting objective facts (number of rooms, price, location features, key amenities, availability) rather than subjective claims or persuasive language.
-4. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the descriptions and titles, UNLESS it's explicitly meant for the contactInfo or userName field.
-5. **Consistency:** Apply all formatting and extraction rules consistently.
-6. **Image Processing (CRITICAL):**
-   * **STRICTLY IGNORE ALL 50x50c IMAGES**
-   * Only include full-size, valid image URLs
-   * Filter out any images that are 50x50c or have similar dimensions
-   * Default to empty array if no valid images found
+3. **PII Removal:** Remove all Personally Identifiable Information (PII) such as specific names (unless it's clearly a 'posted by' field), phone numbers, and email addresses from the descriptions and titles, UNLESS it's explicitly meant for the contactInfo or userName field.
+4. **Consistency:** Apply all formatting and extraction rules consistently.
 
 **Input Data Context:**
 * Current Date/Time: ${context.currentISODateTime}
@@ -198,17 +261,7 @@ For EACH housing-related post you identify (up to ${
    * city (string): 
      - PREFER sourceCityName if location hints are vague
      - If location hint is a specific city that matches/clarifies sourceCityName, use it
-     - **FORMATTING (CRITICAL):** 
-       * Always use proper spacing between words (e.g., "New York", NOT "Newyork")
-       * ALWAYS capitalize EVERY word in the city name (e.g., "New York", "Los Angeles", "San Francisco", "Las Vegas")
-       * Common city name corrections:
-         - "Newyork" → "New York"
-         - "Losangeles" → "Los Angeles"
-         - "Sanfrancisco" → "San Francisco"
-         - "Lasvegas" → "Las Vegas"
-         - "Salt lake city" → "Salt Lake City"
-         - "Kansas city" → "Kansas City"
-       * When in doubt, use the proper noun capitalization from sourceCityName
+     - Apply the city name formatting rules from CRITICAL RULES section
      - Default: sourceCityName or "Unknown City"
    * state (string): Extract state abbreviation (e.g., "NY", "CA"). Infer from city if possible. Default: "N/A"
    * postalCode (string): Extract 5-digit postal code as a STRING. Default: "00000"
@@ -251,6 +304,7 @@ For EACH housing-related post you identify (up to ${
 
 12. **images (array of strings):**
     * Array of valid image URLs if provided or extractable from the post
+    * Apply the image filtering rules from CRITICAL RULES section (ignore 50x50c)
     * Default: []
 
 13. **parking (boolean):**
@@ -756,11 +810,15 @@ function generatePrompt(
   nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
   const nextYearStr = nextYearDate.toISOString().split("T")[0];
 
+  // Clean Craigslist content to reduce noise for LLM processing
+  const cleanedDescription = cleanCraigslistContent(raw.description || "");
+  const cleanedTitle = cleanCraigslistContent(raw.title || "");
+  
   const rawDataSummary = {
-    scrapedListingTitle: raw.title,
+    scrapedListingTitle: cleanedTitle,
     scrapedPriceString: raw.price,
     scrapedLocationHint: raw.location,
-    scrapedDetailPageFullText: raw.description,
+    scrapedDetailPageFullText: cleanedDescription,
     prioritizedScrapedPostTimeISO: requiredFields.postTimeISO,
     scrapedAvailabilityHint: requiredFields.availableDateHint,
     scrapedJsonLD: raw.jsonDataFromDetail,
@@ -769,20 +827,25 @@ function generatePrompt(
   };
 
   return `
+**CRITICAL RULES (MUST FOLLOW WITHOUT EXCEPTION):**
+1. Your entire response MUST be a single, valid JSON object. No markdown, no explanations, no text before or after the JSON.
+2. **Data Priority Hierarchy**: You MUST prioritize data sources in this order:
+   - 1. Structured JSON-LD (scrapedJsonLD)
+   - 2. Specific HTML attributes
+   - 3. The listing title
+   - 4. The full text description
+   - NEVER use the description to overwrite a value found in a higher-priority source.
+3. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
+4. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
+5. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
+
 You are a hyper-vigilant, detail-oriented data extraction engine. Your sole purpose is to transform raw housing listing data into a perfectly structured, factual JSON object. You must follow all instructions precisely and without deviation.
 
-**CRITICAL RULES:**
+**Additional Processing Rules:**
 1. NEVER hallucinate or infer data. If information is not explicitly present, use the specified defaults.
-2. NEVER prioritize free-text descriptions over structured data (JSON-LD, HTML attributes).
-3. NEVER modify or round numeric values unless explicitly instructed.
-4. NEVER include promotional or subjective language in titles or descriptions.
-5. NEVER output anything other than the JSON object.
-
-**Data Priority Hierarchy (MUST FOLLOW IN ORDER):**
-1. JSON-LD data (scrapedJsonLD)
-2. Structured HTML attributes (e.g., "1BR", "2Ba", "available jun 23")
-3. Posting title (scrapedListingTitle)
-4. Full text description (scrapedDetailPageFullText)
+2. NEVER modify or round numeric values unless explicitly instructed.
+3. NEVER include promotional or subjective language in titles or descriptions.
+4. ALWAYS follow the Data Priority Hierarchy from CRITICAL RULES section
 
 **Input Data Summary:**
 ${JSON.stringify(rawDataSummary, null, 2)}
@@ -801,8 +864,8 @@ ${JSON.stringify(rawDataSummary, null, 2)}
 
 3. **address (object):**
    - city: Use scrapedJsonLD.address.addressLocality or sourceCityNameFromScraper
+   - Apply the city name formatting rules from CRITICAL RULES section
    - Other fields: Use scrapedJsonLD.address or defaults
-   - MUST correct capitalization and spacing
 
 4. **price (number):**
    - Priority 1: scrapedJsonLD.offers.price (numeric value only)
@@ -863,7 +926,7 @@ ${JSON.stringify(rawDataSummary, null, 2)}
   "bathrooms": 2,
   "amenities": ["Furnished", "Laundry on site", "Wheelchair accessible", "EV charging"],
   "contactMethod": "OTHER",
-  "images": ["https://images.craigslist.org/00101_7OiKb0rfbC0_0t20CI_600x450.jpg", "...other valid URLs..."],
+  "images": ["https://images.craigslist.org/00101_7OiKb0rfbC0_0t20CI_600x450.jpg"],
   "parking": true,
   "genderPreference": "Any",
   "postTime": "2025-05-13T18:17:13-0700",

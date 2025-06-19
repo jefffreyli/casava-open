@@ -62,34 +62,46 @@ class CraigslistCityMapper {
       );
       return null;
     }
+    
+    logger.info(
+      `[CraigslistMapper] Processing destination: "${destination}"`
+    );
+    
     const primaryLocation = destination.split(",")[0].toLowerCase().trim();
+    logger.debug(
+      `[CraigslistMapper] Primary location extracted: "${primaryLocation}"`
+    );
+    
     if (this.cityMap.has(primaryLocation)) {
       const mapping = this.cityMap.get(primaryLocation)!;
-      logger.debug(
-        `[CraigslistMapper] Found special mapping for "${primaryLocation}" to city: ${mapping.city}`
+      const url = this.buildUrl(mapping.city, mapping.area);
+      logger.info(
+        `[CraigslistMapper] Found special mapping for "${primaryLocation}" to city: ${mapping.city}, area: ${mapping.area || 'none'}, URL: ${url}`
       );
-      return this.buildUrl(mapping.city, mapping.area);
+      return url;
     }
 
     // Check for a direct subdomain match using the primary location.
     if (this.domains.has(primaryLocation)) {
-      logger.debug(
-        `[CraigslistMapper] Found direct domain match for "${primaryLocation}"`
+      const url = this.buildUrl(primaryLocation);
+      logger.info(
+        `[CraigslistMapper] Found direct domain match for "${primaryLocation}", URL: ${url}`
       );
-      return this.buildUrl(primaryLocation);
+      return url;
     }
 
     // Try to find a match by replacing spaces (e.g., "san diego" -> "sandiego")
     const noSpaceLocation = primaryLocation.replace(/\s+/g, "");
     if (this.domains.has(noSpaceLocation)) {
-      logger.debug(
-        `[CraigslistMapper] Found direct domain match after removing spaces for "${noSpaceLocation}"`
+      const url = this.buildUrl(noSpaceLocation);
+      logger.info(
+        `[CraigslistMapper] Found direct domain match after removing spaces for "${noSpaceLocation}", URL: ${url}`
       );
-      return this.buildUrl(noSpaceLocation);
+      return url;
     }
 
     logger.warn(
-      `[CraigslistMapper] Could not generate URL for destination: "${destination}" (processed as: "${primaryLocation}")`
+      `[CraigslistMapper] Could not generate URL for destination: "${destination}" (processed as: "${primaryLocation}"). Available domains: ${this.domains.size}`
     );
     return null;
   }
@@ -97,7 +109,15 @@ class CraigslistCityMapper {
   // Private helper to construct the final URL string
   private buildUrl(city: string, area?: string): string {
     const areaPath = area ? `${area}/` : "";
-    return `https://${city}.craigslist.org/search/${areaPath}sub?query=sublet`;
+    
+    // Special handling for cities that need location prefixes
+    let locationPrefix = "";
+    if (city === "seattle") {
+      locationPrefix = "see/";
+    }
+    // Add other cities as needed: portland, sanfrancisco, etc.
+    
+    return `https://${city}.craigslist.org/search/${locationPrefix}${areaPath}sub?query=sublet`;
   }
 }
 

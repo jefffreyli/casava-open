@@ -142,10 +142,34 @@ const hourlyFeedCheckJob = new CronJob(
             }
 
             const oldSnapshot = currentFeed.lastScrapedFirstPageSnapshot || [];
+            // Normalize old snapshot URLs for consistent comparison
+            const normalizedOldSnapshot = oldSnapshot.map(url => {
+              try {
+                if (url.includes('craigslist.org')) {
+                  const urlObj = new URL(url);
+                  return `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
+                }
+                return url;
+              } catch (e) {
+                return url;
+              }
+            });
+            
             const newListingUrlsToFetch: string[] = [];
 
             for (const identifier of latestIdentifiers) {
-              if (!oldSnapshot.includes(identifier)) {
+              // Normalize current identifier for comparison
+              let normalizedIdentifier = identifier;
+              try {
+                if (identifier.includes('craigslist.org')) {
+                  const urlObj = new URL(identifier);
+                  normalizedIdentifier = `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
+                }
+              } catch (e) {
+                // Keep original if normalization fails
+              }
+              
+              if (!normalizedOldSnapshot.includes(normalizedIdentifier)) {
                 newListingUrlsToFetch.push(identifier);
               }
             }
@@ -207,6 +231,13 @@ const hourlyFeedCheckJob = new CronJob(
               //      c. Map these raw details to the structure for `batchProcessListings`.
               //      d. Call `batchProcessListings`.
               //      e. Save.
+
+              // Update status to indicate detail fetching stage
+              await feedService.updateFeedStatus(
+                currentFeed.id,
+                ScrapeStatus.RUNNING,
+                `Fetching details for ${limitedUrlsToProcess.length} new listings`
+              );
 
               const rawItemsForLLMFromNewUrls: any[] = [];
               const limitDetailCron = simplePLimit(
@@ -310,6 +341,13 @@ const hourlyFeedCheckJob = new CronJob(
               }
 
               if (rawItemsForLLMFromNewUrls.length > 0) {
+                // Update status to indicate LLM processing stage
+                await feedService.updateFeedStatus(
+                  currentFeed.id,
+                  ScrapeStatus.RUNNING,
+                  `Processing ${rawItemsForLLMFromNewUrls.length} new listings through LLM`
+                );
+                
                 logger.info(
                   `[CronJob] Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
                 );
@@ -427,6 +465,13 @@ const hourlyFeedCheckJob = new CronJob(
                     }
 
                     if (listingsToSaveToDb.length > 0) {
+                      // Update status to indicate saving stage
+                      await feedService.updateFeedStatus(
+                        currentFeed.id,
+                        ScrapeStatus.RUNNING,
+                        `Saving ${listingsToSaveToDb.length} processed listings to database`
+                      );
+                      
                       const creationResult = await prisma.listing.createMany({
                         data: listingsToSaveToDb,
                         skipDuplicates: true,
@@ -445,6 +490,9 @@ const hourlyFeedCheckJob = new CronJob(
                       ) {
                         const userEmail = currentFeed.user.email;
                         if (userEmail) {
+                          logger.info(
+                            `[CronJob] Preparing to send new listing notification to ${userEmail} for feed ${currentFeed.name}`
+                          );
                           await emailService.sendNewListingsNotification(
                             userEmail,
                             currentFeed.name,
@@ -475,7 +523,7 @@ const hourlyFeedCheckJob = new CronJob(
               await feedService.updateFeedStatus(
                 currentFeed.id,
                 ScrapeStatus.IDLE,
-                `Cron check completed. ${newItemsFoundAndProcessedForThisFeed} new listings processed and saved.`
+                `Cron check completed. ${newItemsFoundAndProcessedForThisFeed} new listings processed.`
               );
             } else {
               // No new URLs to fetch

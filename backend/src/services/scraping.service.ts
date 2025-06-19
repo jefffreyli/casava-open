@@ -59,6 +59,76 @@ const FB_MAX_POLLING_ATTEMPTS =
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// URL normalization function to ensure consistent identifiers
+function normalizeUrl(url: string): string {
+  if (!url) return url;
+
+  try {
+    const urlObj = new URL(url);
+
+    // For Craigslist URLs, remove query parameters that change frequently
+    if (urlObj.hostname.includes("craigslist.org")) {
+      // Keep only the path and remove query parameters like timestamps
+      return `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
+    }
+
+    // For other URLs, just normalize the basic structure
+    return `${urlObj.protocol}//${urlObj.hostname}${urlObj.pathname}`;
+  } catch (e) {
+    // If URL parsing fails, return the original
+    return url;
+  }
+}
+
+// Global duplicate detection function
+async function checkForGlobalDuplicates(
+  listings: StandardizedListing[],
+  feedSourceType: ListingSource
+): Promise<StandardizedListing[]> {
+  if (listings.length === 0) return listings;
+
+  const uniqueListings: StandardizedListing[] = [];
+
+  for (const listing of listings) {
+    const normalizedUrl = normalizeUrl(listing.postUrl);
+
+    // Check if this URL already exists in the database
+    const existingListing = await prisma.listing.findFirst({
+      where: {
+        OR: [
+          { postUrl: listing.postUrl },
+          { postUrl: normalizedUrl },
+          // Also check for content-based duplicates
+          {
+            AND: [
+              { title: listing.title },
+              { addressCity: listing.address?.city },
+              { price: typeof listing.price === "number" ? listing.price : 0 },
+              { source: feedSourceType },
+            ],
+          },
+        ],
+      },
+    });
+
+    if (!existingListing) {
+      uniqueListings.push(listing);
+      logger.debug(
+        `[ScrapingService] Listing is unique: ${listing.title} - ${normalizedUrl}`
+      );
+    } else {
+      logger.info(
+        `[ScrapingService] Skipping duplicate listing: ${listing.title} - ${normalizedUrl} (exists as ${existingListing.casavaId})`
+      );
+    }
+  }
+
+  logger.info(
+    `[ScrapingService] Global deduplication: ${listings.length} -> ${uniqueListings.length} unique listings`
+  );
+  return uniqueListings;
+}
+
 async function fetchAndParseHtmlSearchResults(
   searchPageUrl: string,
   feedIdForLogging: string,
@@ -136,13 +206,28 @@ async function fetchAndParseHtmlSearchResults(
     const $ = cheerio.load(htmlContent);
     const items: any[] = [];
 
-    let listingElements = $("li.cl-search-result");
-    if (listingElements.length === 0)
-      listingElements = $("div.cl-search-result");
-    if (listingElements.length === 0)
-      listingElements = $("li.cl-static-search-result");
-    if (listingElements.length === 0)
-      listingElements = $(".result-row, .gallery-card, .posting-result");
+    // Primary selectors - most reliable and commonly used
+    const primarySelectors = [
+      "li.cl-search-result",
+      "div.cl-search-result",
+      ".result-row",
+    ];
+
+    // Secondary selectors - fallback options
+    const secondarySelectors = [
+      "li.cl-static-search-result",
+      ".gallery-card",
+      ".posting-result",
+    ];
+
+    let listingElements = $(primarySelectors.join(", "));
+
+    if (listingElements.length === 0) {
+      logger.warn(
+        `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] No listings found with primary selectors. Trying secondary selectors.`
+      );
+      listingElements = $(secondarySelectors.join(", "));
+    }
 
     const elementsToProcess = maxItemsToParse
       ? listingElements.slice(0, maxItemsToParse)
@@ -195,7 +280,9 @@ async function fetchAndParseHtmlSearchResults(
 
       if (!title || !post_url) {
         logger.warn(
-          `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Skipping item due to missing title or URL. Title: '${title}', URL: '${post_url}'`
+          `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Skipping item due to missing title or URL. Title: '${title}', URL: '${post_url}'. Element HTML: ${$el
+            .html()
+            ?.substring(0, 200)}...`
         );
         return;
       }
@@ -281,6 +368,13 @@ async function fetchAndParseHtmlSearchResults(
           }
         });
 
+      // Log image extraction results
+      if (searchPageImages.length > 0) {
+        logger.debug(
+          `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Found ${searchPageImages.length} images for listing: ${post_url}`
+        );
+      }
+
       items.push({
         id: source_id_from_element || post_url,
         title,
@@ -296,17 +390,29 @@ async function fetchAndParseHtmlSearchResults(
         searchPageImages,
       });
     });
-    
-    console.log(items);
+
     logger.info(
       `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Successfully parsed ${items.length} items from HTML search results.`
     );
     return items;
   } catch (error) {
+    // Try to get page content for debugging
+    let pageContentSnippet = "N/A";
+    if (browser) {
+      try {
+        const pages = await browser.pages();
+        if (pages.length > 0) {
+          pageContentSnippet = (await pages[0].content()).substring(0, 500);
+        }
+      } catch (e) {
+        // Ignore
+      }
+    }
+
     logger.error(
       `[ScrapingService][Feed:${feedIdForLogging}][Craigslist] Error fetching or parsing HTML search results from ${searchPageUrl}: ${
         (error as Error).message
-      }`,
+      }. Page content snippet: ${pageContentSnippet}`,
       { stack: (error as Error).stack }
     );
     throw error;
@@ -524,7 +630,9 @@ export async function scrapeDetailPageWithNewSession(
               if (match && match[1]) {
                 const parsedImgList = JSON.parse(match[1]);
                 if (Array.isArray(parsedImgList)) {
-                  const imageUrls = parsedImgList.map((imgEntry: any) => imgEntry.url);
+                  const imageUrls = parsedImgList.map(
+                    (imgEntry: any) => imgEntry.url
+                  );
                   // Apply deduplication to eliminate duplicate resolution variants
                   const deduplicatedImageUrls = deduplicateImages(imageUrls);
                   deduplicatedImageUrls.forEach((url) => {
@@ -878,7 +986,11 @@ export async function scrapeFacebookGroupViaBrightData(
       } catch (e) {
         // If JSON parsing fails, this might be the actual data dump
         logger.info(
-          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Received non-JSON response for snapshot ${snapshotId}. Interpreting as direct data dump.`
+          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] JSON parsing failed for snapshot ${snapshotId}. Error: ${
+            (e as Error).message
+          }. Response length: ${
+            statusResponseText.length
+          } bytes. Interpreting as direct data dump.`
         );
 
         // Process the direct data dump
@@ -903,10 +1015,17 @@ export async function scrapeFacebookGroupViaBrightData(
             "Facebook Group"
           );
 
-        logger.info(
-          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed direct Facebook data dump via LLM. Extracted ${processedListings.length} listings.`
+        // Final data validation before return
+        const validatedListings = validateFacebookListingsData(
+          processedListings,
+          groupUrl,
+          feedIdForLogging
         );
-        return processedListings.slice(
+
+        logger.info(
+          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed direct Facebook data dump via LLM. Extracted ${validatedListings.length} validated listings.`
+        );
+        return validatedListings.slice(
           0,
           maxPostsToFetch > 0 ? maxPostsToFetch : undefined
         );
@@ -945,9 +1064,27 @@ export async function scrapeFacebookGroupViaBrightData(
           `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Received raw text response from Bright Data download for snapshot ${snapshotId} (${downloadedResponseText.length} bytes)`
         );
 
+        // Handle non-JSON responses gracefully
+        let processableData = downloadedResponseText;
+        try {
+          // Try to parse as JSON first
+          const parsedData = JSON.parse(downloadedResponseText);
+          logger.debug(
+            `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Downloaded data is valid JSON with ${
+              Array.isArray(parsedData) ? parsedData.length : "unknown"
+            } items`
+          );
+        } catch (parseError) {
+          logger.info(
+            `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Downloaded data is not JSON, treating as raw text dump. Parse error: ${
+              (parseError as Error).message
+            }`
+          );
+        }
+
         const itemsToProcessWithLLM = [
           {
-            rawFacebookDump: downloadedResponseText,
+            rawFacebookDump: processableData,
             feedIdForProcessing: feedIdForLogging,
             userIdForProcessing: null,
             sourceCityNameForProcessing: "Facebook Group",
@@ -966,10 +1103,17 @@ export async function scrapeFacebookGroupViaBrightData(
             "Facebook Group"
           );
 
-        logger.info(
-          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed Facebook dump via LLM. Extracted ${processedListings.length} listings.`
+        // Final data validation before return
+        const validatedListings = validateFacebookListingsData(
+          processedListings,
+          groupUrl,
+          feedIdForLogging
         );
-        return processedListings.slice(
+
+        logger.info(
+          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed Facebook dump via LLM. Extracted ${validatedListings.length} validated listings.`
+        );
+        return validatedListings.slice(
           0,
           maxPostsToFetch > 0 ? maxPostsToFetch : undefined
         );
@@ -1004,9 +1148,27 @@ export async function scrapeFacebookGroupViaBrightData(
           `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Received raw text response from Bright Data download for snapshot ${snapshotId} (${downloadedResponseText.length} bytes)`
         );
 
+        // Handle non-JSON responses gracefully
+        let processableData = downloadedResponseText;
+        try {
+          // Try to parse as JSON first
+          const parsedData = JSON.parse(downloadedResponseText);
+          logger.debug(
+            `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Downloaded legacy data is valid JSON with ${
+              Array.isArray(parsedData) ? parsedData.length : "unknown"
+            } items`
+          );
+        } catch (parseError) {
+          logger.info(
+            `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Downloaded legacy data is not JSON, treating as raw text dump. Parse error: ${
+              (parseError as Error).message
+            }`
+          );
+        }
+
         const itemsToProcessWithLLM = [
           {
-            rawFacebookDump: downloadedResponseText,
+            rawFacebookDump: processableData,
             feedIdForProcessing: feedIdForLogging,
             userIdForProcessing: null,
             sourceCityNameForProcessing: "Facebook Group",
@@ -1025,10 +1187,17 @@ export async function scrapeFacebookGroupViaBrightData(
             "Facebook Group"
           );
 
-        logger.info(
-          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed Facebook dump via LLM. Extracted ${processedListings.length} listings.`
+        // Final data validation before return
+        const validatedListings = validateFacebookListingsData(
+          processedListings,
+          groupUrl,
+          feedIdForLogging
         );
-        return processedListings.slice(
+
+        logger.info(
+          `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Processed Facebook dump via LLM. Extracted ${validatedListings.length} validated listings.`
+        );
+        return validatedListings.slice(
           0,
           maxPostsToFetch > 0 ? maxPostsToFetch : undefined
         );
@@ -1079,6 +1248,61 @@ export async function scrapeFacebookGroupViaBrightData(
     throw error;
   }
   return [];
+}
+
+// Helper function to validate Facebook listings data integrity
+function validateFacebookListingsData(
+  listings: StandardizedListing[],
+  groupUrl: string,
+  feedIdForLogging: string
+): StandardizedListing[] {
+  const validatedListings: StandardizedListing[] = [];
+
+  listings.forEach((listing, index) => {
+    let isValid = true;
+    const listingId = listing.sourceId || `listing_${index}`;
+
+    // Ensure postUrl is present and valid
+    if (!listing.postUrl || listing.postUrl.trim() === "") {
+      logger.warn(
+        `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Missing postUrl for listing ${listingId}. Constructing from group URL.`
+      );
+      listing.postUrl = `${groupUrl}#post-${listingId}`;
+    }
+
+    // Ensure sourceId is present and valid
+    if (!listing.sourceId || listing.sourceId.trim() === "") {
+      logger.warn(
+        `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Missing sourceId for listing at index ${index}. Using postUrl as sourceId.`
+      );
+      listing.sourceId = listing.postUrl;
+    }
+
+    // Basic validation for required fields
+    if (!listing.title || listing.title.trim() === "") {
+      logger.warn(
+        `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Missing title for listing ${listingId}. Marking as invalid.`
+      );
+      isValid = false;
+    }
+
+    if (isValid) {
+      validatedListings.push(listing);
+      logger.debug(
+        `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Validated listing ${listingId}: postUrl="${listing.postUrl}", sourceId="${listing.sourceId}"`
+      );
+    } else {
+      logger.warn(
+        `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Skipping invalid listing at index ${index}`
+      );
+    }
+  });
+
+  logger.info(
+    `[ScrapingService][Feed:${feedIdForLogging}][Facebook] Validated ${validatedListings.length}/${listings.length} listings`
+  );
+
+  return validatedListings;
 }
 
 export async function scrapeAndProcessUrl(
@@ -1257,7 +1481,7 @@ export async function scrapeAndProcessUrl(
 
       // Create a mapping of original images by post_url to reattach after processing
       const originalImagesByUrl = new Map<string, string[]>();
-      
+
       const successfullyScrapedCLItems = initialHtmlItems.map((htmlItem) => {
         const detail = scrapedDetails.find(
           (d) => d.post_url === htmlItem.post_url
@@ -1269,13 +1493,17 @@ export async function scrapeAndProcessUrl(
         if (detail?.scrapedSuccessfully && detail.detailPageImages) {
           detail.detailPageImages.forEach((img) => combinedImages.add(img));
         }
-        
+
         // Convert to array and deduplicate to keep only highest resolution versions
         const allImages = deduplicateImages(Array.from(combinedImages));
         logger.debug(
-          `[ScrapingService][Feed:${feedId}] Deduplicated images for ${htmlItem.post_url}: ${allImages.length} unique images (from ${Array.from(combinedImages).length} total)`
+          `[ScrapingService][Feed:${feedId}] Deduplicated images for ${
+            htmlItem.post_url
+          }: ${allImages.length} unique images (from ${
+            Array.from(combinedImages).length
+          } total)`
         );
-        
+
         // Store original images for reattachment later
         if (allImages.length > 0) {
           originalImagesByUrl.set(htmlItem.post_url, allImages);
@@ -1283,7 +1511,7 @@ export async function scrapeAndProcessUrl(
             `[ScrapingService][Feed:${feedId}] Saved ${allImages.length} images for post-processing reattachment: ${htmlItem.post_url}`
           );
         }
-        
+
         return {
           id: htmlItem.id,
           url: htmlItem.post_url,
@@ -1298,7 +1526,7 @@ export async function scrapeAndProcessUrl(
           price: htmlItem.priceStr || "",
           location: htmlItem.locationText || "",
           // Don't send images to LLM processing to save tokens and avoid data loss
-          images: [], 
+          images: [],
           post_time_iso_scraped:
             detail?.extractedPostTime || htmlItem.postDateISO,
           post_time_text_scraped:
@@ -1322,7 +1550,7 @@ export async function scrapeAndProcessUrl(
           feedId,
           sourceCityName
         );
-        
+
         // Reattach original images to processed listings
         const finalProcessedListings = allProcessedListings.map((listing) => {
           const originalImages = originalImagesByUrl.get(listing.postUrl);
@@ -1348,10 +1576,11 @@ export async function scrapeAndProcessUrl(
           feedId,
           maxListingsToFetch
         );
-        
-        // Apply image deduplication to Facebook listings too
-        if (standardizedListingsFromFacebook.length > 0) {
-          standardizedListingsFromFacebook = standardizedListingsFromFacebook.map(listing => {
+
+      // Apply image deduplication to Facebook listings too
+      if (standardizedListingsFromFacebook.length > 0) {
+        standardizedListingsFromFacebook = standardizedListingsFromFacebook.map(
+          (listing) => {
             if (listing.images && listing.images.length > 1) {
               const dedupedImages = deduplicateImages(listing.images);
               logger.debug(
@@ -1359,13 +1588,16 @@ export async function scrapeAndProcessUrl(
               );
               return {
                 ...listing,
-                images: dedupedImages
+                images: dedupedImages,
               };
             }
             return listing;
-          });
-          logger.info(`[ScrapingService][Feed:${feedId}][Facebook] Applied image deduplication to ${standardizedListingsFromFacebook.length} Facebook listings`);
-        }
+          }
+        );
+        logger.info(
+          `[ScrapingService][Feed:${feedId}][Facebook] Applied image deduplication to ${standardizedListingsFromFacebook.length} Facebook listings`
+        );
+      }
 
       if (standardizedListingsFromFacebook.length === 0) {
         logger.info(
@@ -1436,27 +1668,38 @@ export async function scrapeAndProcessUrl(
         });
       }
 
+      // Apply global deduplication before filtering
+      logger.info(
+        `[ScrapingService][Feed:${feedId}] Applying global deduplication to ${allProcessedListings.length} listings`
+      );
+      const deduplicatedListings = await checkForGlobalDuplicates(
+        allProcessedListings,
+        feedSourceType
+      );
+
       // Debug logs to inspect the image data before filtering
       logger.debug(
-        `[ScrapingService][Feed:${feedId}] Inspecting images in processed listings before filtering`
+        `[ScrapingService][Feed:${feedId}] Inspecting images in ${deduplicatedListings.length} deduplicated listings before filtering`
       );
-      
-      for (let i = 0; i < Math.min(3, allProcessedListings.length); i++) {
-        const listing = allProcessedListings[i];
+
+      for (let i = 0; i < Math.min(3, deduplicatedListings.length); i++) {
+        const listing = deduplicatedListings[i];
         logger.debug(
-          `[ScrapingService][Feed:${feedId}] Listing ${i+1} images: ${JSON.stringify({
-            hasImagesProperty: listing.hasOwnProperty('images'),
+          `[ScrapingService][Feed:${feedId}] Listing ${
+            i + 1
+          } images: ${JSON.stringify({
+            hasImagesProperty: listing.hasOwnProperty("images"),
             imagesValue: listing.images,
             isArray: Array.isArray(listing.images),
             length: listing.images ? listing.images.length : 0,
             title: listing.title,
-            postUrl: listing.postUrl
+            postUrl: listing.postUrl,
           })}`
         );
       }
 
       // Filter out listings without images
-      const listingsWithImages = allProcessedListings.filter(
+      const listingsWithImages = deduplicatedListings.filter(
         (listing) =>
           listing.images &&
           Array.isArray(listing.images) &&
@@ -1464,7 +1707,7 @@ export async function scrapeAndProcessUrl(
       );
 
       logger.info(
-        `[ScrapingService][Feed:${feedId}] Filtered for images: ${listingsWithImages.length} of ${allProcessedListings.length} listings have images.`
+        `[ScrapingService][Feed:${feedId}] Filtered for images: ${listingsWithImages.length} of ${deduplicatedListings.length} deduplicated listings have images.`
       );
 
       if (listingsWithImages.length === 0) {
@@ -1498,16 +1741,33 @@ export async function scrapeAndProcessUrl(
 
       const savedToListingsDb: Prisma.ListingCreateManyInput[] = [];
       for (const [index, standardizedListing] of listingsWithImages.entries()) {
-        let sId =
-          standardizedListing.sourceId ||
-          standardizedListing.postUrl?.split("/").pop()?.replace(".html", "") ||
-          crypto
-            .createHash("md5")
-            .update(
-              standardizedListing.postUrl ||
-                standardizedListing.title + Date.now()
-            )
-            .digest("hex");
+        // Generate deterministic source ID
+        let sId: string | undefined = standardizedListing.sourceId;
+
+        if (!sId && standardizedListing.postUrl) {
+          // Extract ID from normalized URL
+          const normalizedUrl = normalizeUrl(standardizedListing.postUrl);
+          const extractedId = normalizedUrl
+            .split("/")
+            .pop()
+            ?.replace(".html", "");
+          if (extractedId) {
+            sId = extractedId;
+          }
+        }
+
+        if (!sId) {
+          // Create deterministic hash from listing content (no timestamp)
+          const contentForHash = [
+            standardizedListing.title || "",
+            standardizedListing.postUrl || "",
+            standardizedListing.price?.toString() || "",
+            standardizedListing.address?.city || "",
+            standardizedListing.address?.street || "",
+          ].join("|");
+
+          sId = crypto.createHash("md5").update(contentForHash).digest("hex");
+        }
 
         const casava_id =
           standardizedListing.casavaId ||
@@ -1521,24 +1781,56 @@ export async function scrapeAndProcessUrl(
           title: standardizedListing.title || "Untitled Listing",
           description:
             standardizedListing.description || "No description provided.",
-          price:
-            typeof standardizedListing.price === "number"
-              ? standardizedListing.price
-              : 0,
-          availableFrom: standardizedListing.availableFrom
-            ? new Date(standardizedListing.availableFrom)
-            : new Date(),
-          availableTo: standardizedListing.availableTo
-            ? new Date(standardizedListing.availableTo)
-            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+          price: (() => {
+            const price = standardizedListing.price;
+            if (typeof price === "number" && !isNaN(price) && isFinite(price)) {
+              return Math.max(0, price); // Ensure non-negative
+            }
+            if (typeof price === "string") {
+              const parsed = parseFloat(price);
+              return !isNaN(parsed) && isFinite(parsed) ? Math.max(0, parsed) : 0;
+            }
+            return 0;
+          })(),
+          availableFrom: (() => {
+            if (!standardizedListing.availableFrom) {
+              return new Date();
+            }
+            try {
+              const date = new Date(standardizedListing.availableFrom);
+              return isNaN(date.getTime()) ? new Date() : date;
+            } catch (e) {
+              return new Date();
+            }
+          })(),
+          availableTo: (() => {
+            if (!standardizedListing.availableTo) {
+              return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+            }
+            try {
+              const date = new Date(standardizedListing.availableTo);
+              return isNaN(date.getTime()) 
+                ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) 
+                : date;
+            } catch (e) {
+              return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+            }
+          })(),
           rooms:
             typeof standardizedListing.rooms === "number"
               ? standardizedListing.rooms
               : 1,
-          bathrooms:
-            typeof standardizedListing.bathrooms === "number"
-              ? standardizedListing.bathrooms
-              : 1,
+          bathrooms: (() => {
+            const bathrooms = standardizedListing.bathrooms;
+            if (typeof bathrooms === "number" && !isNaN(bathrooms) && isFinite(bathrooms)) {
+              return Math.max(0.5, bathrooms); // Minimum 0.5 bathrooms
+            }
+            if (typeof bathrooms === "string") {
+              const parsed = parseFloat(bathrooms);
+              return !isNaN(parsed) && isFinite(parsed) ? Math.max(0.5, parsed) : 1;
+            }
+            return 1;
+          })(),
           amenities: standardizedListing.amenities || [],
           contactMethod:
             (standardizedListing.contactMethod as ContactMethod) ||
@@ -1546,15 +1838,35 @@ export async function scrapeAndProcessUrl(
           addressStreet: standardizedListing.address?.street || "Not specified",
           addressCity: standardizedListing.address?.city || sourceCityName,
           addressState: standardizedListing.address?.state || "N/A",
-          addressPostalCode:
-            Number(standardizedListing.address?.postalCode) || 0,
+          addressPostalCode: (() => {
+            const postalCode = standardizedListing.address?.postalCode;
+            if (typeof postalCode === "number" && !isNaN(postalCode)) {
+              return Math.floor(postalCode); // Ensure it's an integer
+            }
+            if (typeof postalCode === "string") {
+              const parsed = parseInt(postalCode, 10);
+              return !isNaN(parsed) ? parsed : 0;
+            }
+            return 0;
+          })(),
           addressCountry: standardizedListing.address?.country || "USA",
           images: standardizedListing.images || [],
           parking: standardizedListing.parking || false,
           genderPreference: standardizedListing.genderPreference || "N/A",
-          postTime: standardizedListing.postTime
-            ? new Date(standardizedListing.postTime).toISOString()
-            : new Date().toISOString(),
+          postTime: (() => {
+            if (!standardizedListing.postTime) {
+              return new Date().toISOString();
+            }
+            try {
+              const date = new Date(standardizedListing.postTime);
+              if (isNaN(date.getTime())) {
+                return new Date().toISOString();
+              }
+              return date.toISOString();
+            } catch (e) {
+              return new Date().toISOString();
+            }
+          })(),
           postUrl: standardizedListing.postUrl,
           source: feedSourceType,
           intent:
@@ -1587,13 +1899,58 @@ export async function scrapeAndProcessUrl(
       }
 
       if (savedToListingsDb.length > 0) {
-        await prisma.listing.createMany({
-          data: savedToListingsDb,
-          skipDuplicates: true,
+        // Validate data before insertion
+        const validData = savedToListingsDb.filter((listing, index) => {
+          try {
+            // Check for required fields
+            if (!listing.casavaId || !listing.sourceId || !listing.title || !listing.postUrl) {
+              logger.error(`[ScrapingService][Feed:${feedId}] Invalid listing at index ${index}: missing required fields`, {
+                casavaId: listing.casavaId,
+                sourceId: listing.sourceId,
+                title: listing.title,
+                postUrl: listing.postUrl
+              });
+              return false;
+            }
+            
+            // Validate data types
+            if (typeof listing.price !== "number" || !isFinite(listing.price)) {
+              logger.error(`[ScrapingService][Feed:${feedId}] Invalid price for listing ${listing.casavaId}: ${listing.price}`);
+              return false;
+            }
+            
+            if (typeof listing.addressPostalCode !== "number" || !isFinite(listing.addressPostalCode)) {
+              logger.error(`[ScrapingService][Feed:${feedId}] Invalid postal code for listing ${listing.casavaId}: ${listing.addressPostalCode}`);
+              return false;
+            }
+            
+            return true;
+          } catch (error) {
+            logger.error(`[ScrapingService][Feed:${feedId}] Error validating listing at index ${index}:`, error);
+            return false;
+          }
         });
-        logger.info(
-          `[ScrapingService][Feed:${feedId}] Batch saved/updated ${savedToListingsDb.length} listings to the database.`
-        );
+        
+        if (validData.length > 0) {
+          try {
+            await prisma.listing.createMany({
+              data: validData,
+              skipDuplicates: true,
+            });
+            logger.info(
+              `[ScrapingService][Feed:${feedId}] Batch saved ${validData.length}/${savedToListingsDb.length} valid listings to the database.`
+            );
+          } catch (dbError) {
+            logger.error(`[ScrapingService][Feed:${feedId}] Database error during createMany:`, {
+              error: dbError instanceof Error ? dbError.message : dbError,
+              dataCount: validData.length,
+              sampleData: validData.slice(0, 2) // Log first 2 items for debugging
+            });
+            throw dbError;
+          }
+        } else {
+          logger.error(`[ScrapingService][Feed:${feedId}] No valid listings to save after validation. Original count: ${savedToListingsDb.length}`);
+        }
       }
     }
 
@@ -1680,7 +2037,7 @@ export async function fetchLatestListingIdentifiersFromFeed(
         maxItemsToCheck
       );
       const identifiers = rawItems
-        .map((item) => item.post_url || item.id)
+        .map((item) => normalizeUrl(item.post_url || item.id))
         .filter((id): id is string => !!id);
       logger.info(
         `[ScrapingService][Craigslist] Found ${identifiers.length} identifiers for feed ${feed.id}`
