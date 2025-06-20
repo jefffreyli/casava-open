@@ -19,9 +19,9 @@ const BRIGHTDATA_API_BASE_URL = "https://api.brightdata.com/datasets/v3";
 
 // Constants for Bright Data polling
 const FB_SNAPSHOT_POLLING_INTERVAL_MS =
-  parseInt(process.env.FB_SNAPSHOT_POLLING_INTERVAL_MS || "30000", 10) || 30000;
+  parseInt(process.env.FB_SNAPSHOT_POLLING_INTERVAL_MS || "10000", 10) || 10000; // Reduced from 30s to 10s
 const FB_MAX_POLLING_ATTEMPTS =
-  parseInt(process.env.FB_MAX_POLLING_ATTEMPTS || "20", 10) || 20;
+  parseInt(process.env.FB_MAX_POLLING_ATTEMPTS || "60", 10) || 60; // Increased attempts to compensate for shorter interval
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

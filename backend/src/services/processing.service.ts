@@ -9,6 +9,7 @@ import logger from "../utils/logger.js";
 import { GoogleGenAI, Type } from "@google/genai";
 import crypto from "crypto";
 import dotenv from "dotenv";
+import { validateAndLimitTokens, createTokenAwareBatches } from "../utils/token-limiter.js";
 
 // Load environment variables
 dotenv.config();
@@ -397,7 +398,19 @@ export async function processListingService(
       `[ProcessingService] Starting LLM processing for Facebook DUMP. Feed ID: ${feedIdForPrompt}, Group URL: ${sourceUrlForPrompt}`
     );
 
-    const prompt = generateFacebookDumpPrompt(rawItem.rawFacebookDump, {
+    // Validate and limit token size for Facebook dump
+    const tokenLimited = validateAndLimitTokens(
+      rawItem.rawFacebookDump,
+      `fb-dump-${feedIdForPrompt}`
+    );
+    
+    if (tokenLimited.truncated) {
+      logger.warn(
+        `[ProcessingService] Facebook dump truncated from ${tokenLimited.originalLength} chars to fit token limit. Estimated tokens: ${tokenLimited.estimatedTokens}`
+      );
+    }
+
+    const prompt = generateFacebookDumpPrompt(tokenLimited.content, {
       groupUrl: sourceUrlForPrompt,
       sourceCityName:
         rawItem.sourceCityNameForProcessing || sourceCityNameContext,
@@ -576,6 +589,20 @@ export async function processListingService(
       );
     }
 
+    // Validate and limit description size
+    if (rawItem.description) {
+      const descriptionLimited = validateAndLimitTokens(
+        rawItem.description,
+        `cl-${listingSourceId}`
+      );
+      if (descriptionLimited.truncated) {
+        logger.warn(
+          `[ProcessingService] Craigslist description truncated from ${descriptionLimited.originalLength} chars. Estimated tokens: ${descriptionLimited.estimatedTokens}`
+        );
+        rawItem.description = descriptionLimited.content;
+      }
+    }
+
     logger.info(
       `[ProcessingService] Starting LLM processing for SINGLE listing source ID: ${listingSourceId}, URL: ${postUrl}, CityContext: ${sourceCityNameContext}`
     );
@@ -689,17 +716,33 @@ export async function batchProcessListings(
   sourceCityName: string
 ): Promise<StandardizedListing[]> {
   logger.info(
-    `[ProcessingService] Starting batch processing of ${rawListings.length} listings for feed ${feedId}, user ${userId}, city ${sourceCityName} with batch size ${batchSize}`
+    `[ProcessingService] Starting batch processing of ${rawListings.length} listings for feed ${feedId}, user ${userId}, city ${sourceCityName} with suggested batch size ${batchSize}`
   );
   const standardizedListings: StandardizedListing[] = [];
   const failedListings: { listingUrl: string; error: string }[] = [];
 
-  for (let i = 0; i < rawListings.length; i += batchSize) {
-    const batch = rawListings.slice(i, i + batchSize);
+  // Create token-aware batches
+  const getListingContent = (listing: any): string => {
+    if (listing.rawFacebookDump) {
+      return listing.rawFacebookDump;
+    }
+    return JSON.stringify(listing);
+  };
+
+  const tokenAwareBatches = createTokenAwareBatches(
+    rawListings,
+    getListingContent,
+    batchSize
+  );
+
+  logger.info(
+    `[ProcessingService] Created ${tokenAwareBatches.length} token-aware batches from ${rawListings.length} listings`
+  );
+
+  for (let batchIndex = 0; batchIndex < tokenAwareBatches.length; batchIndex++) {
+    const batch = tokenAwareBatches[batchIndex];
     logger.info(
-      `[ProcessingService] Processing batch ${i / batchSize + 1} of ${Math.ceil(
-        rawListings.length / batchSize
-      )} for feed ${feedId}`
+      `[ProcessingService] Processing batch ${batchIndex + 1} of ${tokenAwareBatches.length} with ${batch.length} items for feed ${feedId}`
     );
 
     try {
@@ -763,7 +806,7 @@ export async function batchProcessListings(
     } catch (error) {
       logger.error(
         `[ProcessingService] Critical error during batch processing ${
-          i / batchSize + 1
+          batchIndex + 1
         } for feed ${feedId}:`,
         error
       );

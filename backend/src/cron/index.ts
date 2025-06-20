@@ -38,8 +38,8 @@ const HOURLY_CRON_SCHEDULE = "0 * * * *"; // Run at the start of every hour
 const MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN = 10;
 const CONCURRENT_FEED_CHECKS = 2;
 const MAX_ITEMS_FOR_CHANGE_CHECK = 20; // Maximum number of items to check for changes in a feed
-const CONCURRENT_DETAIL_FETCHES_CRON = 3; // Number of concurrent detail page fetches during cron
-const CONCURRENT_LLM_CALLS_CRON = 3; // Number of concurrent LLM calls during cron
+const CONCURRENT_DETAIL_FETCHES_CRON = 8; // Increased from 3 for better performance
+const CONCURRENT_LLM_CALLS_CRON = 6; // Increased from 3 but kept moderate to avoid token limits
 const MAX_FB_POSTS_TO_FETCH_PER_RUN = 20; // Maximum number of Facebook posts to fetch per run
 // These might not be directly used here if scrapeAndProcessUrl handles its own concurrency
 // const CONCURRENT_DETAIL_FETCHES_CRON = 3;

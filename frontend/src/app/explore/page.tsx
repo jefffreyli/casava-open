@@ -23,12 +23,11 @@ import { FilterValues } from "@/types/filters";
 import { toast } from "sonner";
 import { OnboardingWizard } from "@/components/explore/OnboardingWizard";
 import { LoadingTips } from "@/components/explore/LoadingTips";
-import { Loader2 } from "lucide-react";
 import {
-  hasOnboardingState,
   getOnboardingState,
   clearOnboardingState,
 } from "@/utils/onboardingState";
+import { useBackendSession } from "@/contexts/BackendSessionContext";
 
 // Helper to format date to YYYY-MM-DD for API
 const formatDateForApi = (
@@ -91,6 +90,7 @@ const applyClientFilters = (
 export default function ExplorePage() {
   const { data: session, status: sessionStatus } = useSession();
   const currentBackendUserId = session?.user?.backendUserId;
+  const { isBackendSessionReady } = useBackendSession();
 
   const [selectedFeedObject, setSelectedFeedObject] = useState<Feed | null>(
     null
@@ -376,7 +376,16 @@ export default function ExplorePage() {
     isCreatingFeedFromSavedState;
 
   // RENDER LOGIC START
-  if (isLoadingFeeds && !(availableFeeds.length === 0 && !showProcessingUI)) {
+  // Show loading when session is loading or when feeds are loading for authenticated users
+  // Also show loading when authenticated but backend session is not ready yet
+  if (
+    (sessionStatus === "loading") ||
+    (sessionStatus === "authenticated" && !isBackendSessionReady && !showProcessingUI) ||
+    (sessionStatus === "authenticated" && 
+     isLoadingFeeds && 
+     availableFeeds.length === 0 && 
+     !showProcessingUI)
+  ) {
     return (
       <div className="min-h-screen bg-gray-50">
         <main className="container mx-auto px-4 py-8">
@@ -393,7 +402,11 @@ export default function ExplorePage() {
               <div className="md:col-span-3">
                 <div className="flex flex-col items-center justify-center h-[400px] w-full">
                   <h2 className="text-xl font-semibold text-gray-700 mb-4">
-                    Loading your feeds...
+                    {sessionStatus === "loading" 
+                      ? "Loading..." 
+                      : !isBackendSessionReady 
+                        ? "Initializing session..." 
+                        : "Loading your feeds..."}
                   </h2>
                   <div className="w-full max-w-md">
                     <LoadingTips />
@@ -407,7 +420,14 @@ export default function ExplorePage() {
     );
   }
 
-  if (availableFeeds.length === 0 && !showProcessingUI) {
+  // Only show onboarding if user is authenticated, backend session is ready, feeds have finished loading, and no feeds exist
+  if (
+    sessionStatus === "authenticated" && 
+    isBackendSessionReady &&
+    !isLoadingFeeds && 
+    availableFeeds.length === 0 && 
+    !showProcessingUI
+  ) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <OnboardingWizard

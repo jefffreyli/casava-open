@@ -10,6 +10,7 @@ import {
 } from "../IScraper.js";
 import { deduplicateImages } from "../../utils/image-utils.js";
 import logger from "../../utils/logger.js";
+import { BrowserPool } from "../../utils/browser-pool.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -19,8 +20,23 @@ const SEARCH_PAGE_FETCH_TIMEOUT_MS = 90000;
 const DETAIL_PAGE_FETCH_TIMEOUT_MS = 75000;
 const MAX_RETRIES_PER_PAGE = 2;
 const RETRY_DELAY_MS = 3000;
+const MAX_CONCURRENT_SESSIONS = parseInt(process.env.MAX_CONCURRENT_SESSIONS || "8", 10);
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Singleton browser pool instance
+let browserPool: BrowserPool | null = null;
+
+function getBrowserPool(): BrowserPool {
+  if (!browserPool && BRIGHTDATA_WEBSOCKET_URL) {
+    browserPool = new BrowserPool(BRIGHTDATA_WEBSOCKET_URL, MAX_CONCURRENT_SESSIONS);
+    logger.info(`[CraigslistScraper] Browser pool initialized with max ${MAX_CONCURRENT_SESSIONS} concurrent sessions`);
+  }
+  if (!browserPool) {
+    throw new Error("Browser pool could not be initialized - missing WebSocket URL");
+  }
+  return browserPool;
+}
 
 // Date normalization utility to add current year to dates that don't specify year
 function normalizeDateWithCurrentYear(dateText: string): string {
@@ -79,7 +95,10 @@ export class CraigslistScraper implements IScraper {
       );
     }
 
+    const pool = getBrowserPool();
     let browser: Browser | null = null;
+    let page: Page | null = null;
+    
     logger.info(
       `[CraigslistScraper] Fetching HTML search results from: ${
         source.url
@@ -87,11 +106,13 @@ export class CraigslistScraper implements IScraper {
     );
 
     try {
-      browser = await puppeteer.connect({
-        browserWSEndpoint: BRIGHTDATA_WEBSOCKET_URL,
-        defaultViewport: null,
-      });
-      const page: Page = await browser.newPage();
+      browser = await pool.acquire();
+      const poolStats = pool.getStats();
+      logger.debug(
+        `[CraigslistScraper] Browser acquired from pool. Pool stats: ${JSON.stringify(poolStats)}`
+      );
+      
+      page = await browser.newPage();
 
       const headersToSet: Record<string, string> = {};
 
@@ -354,12 +375,21 @@ export class CraigslistScraper implements IScraper {
       );
       throw error;
     } finally {
-      if (browser && browser.isConnected()) {
+      if (page && !page.isClosed()) {
         try {
-          await browser.disconnect();
+          await page.close();
+        } catch (e) {
+          logger.warn(`[CraigslistScraper] Error closing page: ${(e as Error).message}`);
+        }
+      }
+      
+      if (browser) {
+        try {
+          await pool.release(browser);
+          logger.debug(`[CraigslistScraper] Browser released back to pool`);
         } catch (e) {
           logger.warn(
-            `[CraigslistScraper] Error disconnecting browser after HTML search results: ${
+            `[CraigslistScraper] Error releasing browser to pool: ${
               (e as Error).message
             }`
           );
@@ -372,7 +402,9 @@ export class CraigslistScraper implements IScraper {
     rawItem: RawItem,
     feedIdForLogging: string
   ): Promise<DetailedItem> {
+    const pool = getBrowserPool();
     let browser: Browser | null = null;
+    let page: Page | null = null;
     let success = false;
     let rawHtml = "";
     let rawText = "";
@@ -386,7 +418,7 @@ export class CraigslistScraper implements IScraper {
     let extractedPrice: string | undefined;
 
     logger.info(
-      `[CraigslistScraper] Detail page SCRAPE (new session) for: ${rawItem.url}`
+      `[CraigslistScraper] Detail page SCRAPE for: ${rawItem.url}`
     );
 
     for (let attempt = 1; attempt <= MAX_RETRIES_PER_PAGE; attempt++) {
@@ -396,11 +428,15 @@ export class CraigslistScraper implements IScraper {
             "BrightData WebSocket URL (BRIGHTDATA_SCRAPING_BROWSER_URL) is not configured for Craigslist detail."
           );
         }
-        browser = await puppeteer.connect({
-          browserWSEndpoint: BRIGHTDATA_WEBSOCKET_URL,
-          defaultViewport: null,
-        });
-        const page: Page = await browser.newPage();
+        
+        browser = await pool.acquire();
+        const poolStats = pool.getStats();
+        logger.debug(
+          `[CraigslistScraper] Browser acquired for detail page. Pool stats: ${JSON.stringify(poolStats)}`
+        );
+        
+        // Always create a fresh page to avoid navigation limits
+        page = await browser.newPage();
 
         const headersToSet: Record<string, string> = {};
         try {
@@ -789,6 +825,7 @@ export class CraigslistScraper implements IScraper {
           `[CraigslistScraper] Error scraping ${rawItem.url} (Attempt ${attempt}): ${err.message}`,
           { stack: err.stack }
         );
+        
         if (attempt === MAX_RETRIES_PER_PAGE) {
           logger.error(
             `[CraigslistScraper] Max retries reached for ${rawItem.url}.`
@@ -797,15 +834,22 @@ export class CraigslistScraper implements IScraper {
           await delay(RETRY_DELAY_MS * attempt);
         }
       } finally {
-        if (browser && browser.isConnected()) {
+        if (page && !page.isClosed()) {
           try {
-            const pages = await browser.pages();
-            for (const p of pages) {
-              if (!p.isClosed()) await p.close();
-            }
-            await browser.disconnect();
+            await page.close();
           } catch (e) {
-            /* ignore */
+            logger.warn(`[CraigslistScraper] Error closing detail page: ${(e as Error).message}`);
+          }
+        }
+        
+        if (browser) {
+          try {
+            await pool.release(browser);
+            logger.debug(`[CraigslistScraper] Browser released back to pool after detail fetch`);
+          } catch (e) {
+            logger.warn(
+              `[CraigslistScraper] Error releasing browser to pool: ${(e as Error).message}`
+            );
           }
         }
       }

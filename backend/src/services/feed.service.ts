@@ -14,31 +14,112 @@ import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 import { craigslistMapper } from "../utils/craigslistMapper.js";
+import { getFacebookGroupForCity } from "../config/facebook-groups.js";
 
-export async function createFeed(
+/**
+ * Create feeds for a city - both Craigslist and Facebook if available
+ * This is the new main function that creates multiple feeds
+ */
+export async function createCityFeeds(
   name: string,
-  destination: string, // 'destination' is now the city name from the frontend
+  destination: string, // city name from the frontend
   userId: string
-): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
-  // Generate the source URL from the destination city name using the mapper
-  const sourceUrl = craigslistMapper.generateSubletUrl(destination);
+): Promise<{ feeds: PrismaFeed[]; listings: PrismaListing[] }> {
+  const createdFeeds: PrismaFeed[] = [];
+  const allListings: PrismaListing[] = [];
 
-  // Add logging to show the input destination and generated URL
   logger.info(
-    `[FeedService] Mapping destination: "${destination}" to URL: "${
-      sourceUrl || "null"
-    }"`
+    `[FeedService] Creating feeds for city: "${destination}" with name prefix: "${name}"`
   );
 
-  if (!sourceUrl) {
+  // Create Craigslist feed
+  try {
+    const craigslistUrl = craigslistMapper.generateSubletUrl(destination);
+    if (craigslistUrl) {
+      logger.info(`[FeedService] Creating Craigslist feed for ${destination}`);
+      const clResult = await createSingleFeed(
+        `${name} - Craigslist`,
+        craigslistUrl,
+        userId,
+        destination
+      );
+      createdFeeds.push(clResult.feed);
+      allListings.push(...clResult.listings);
+    } else {
+      logger.warn(`[FeedService] No Craigslist URL mapping found for city: ${destination}`);
+    }
+  } catch (error) {
     logger.error(
-      `[FeedService] Could not generate a valid Craigslist URL for destination: "${destination}"`
+      `[FeedService] Error creating Craigslist feed for ${destination}: ${(error as Error).message}`
     );
-    throw new Error(`Unsupported or invalid destination city: ${destination}`);
+  }
+
+  // Create Facebook feed if available
+  try {
+    const facebookUrl = getFacebookGroupForCity(destination);
+    if (facebookUrl) {
+      logger.info(`[FeedService] Creating Facebook feed for ${destination} with URL: ${facebookUrl}`);
+      const fbResult = await createSingleFeed(
+        `${name} - Facebook`,
+        facebookUrl,
+        userId,
+        destination
+      );
+      createdFeeds.push(fbResult.feed);
+      allListings.push(...fbResult.listings);
+    } else {
+      logger.info(`[FeedService] No Facebook group configured for city: ${destination}`);
+    }
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error creating Facebook feed for ${destination}: ${(error as Error).message}`
+    );
+  }
+
+  if (createdFeeds.length === 0) {
+    throw new Error(`No feeds could be created for destination: ${destination}`);
   }
 
   logger.info(
-    `Attempting to create feed with name "${name}" for destination: ${destination} (URL: ${sourceUrl}), User ID: ${userId}`
+    `[FeedService] Successfully created ${createdFeeds.length} feed(s) for ${destination}`
+  );
+
+  return { feeds: createdFeeds, listings: allListings };
+}
+
+/**
+ * Original createFeed function - now creates multiple feeds
+ * Keeping for backward compatibility but redirects to createCityFeeds
+ */
+export async function createFeed(
+  name: string,
+  destination: string,
+  userId: string
+): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
+  // For backward compatibility, use the new function but return only the first feed
+  const result = await createCityFeeds(name, destination, userId);
+  
+  if (result.feeds.length === 0) {
+    throw new Error(`No feeds could be created for destination: ${destination}`);
+  }
+  
+  // Return the first feed (likely Craigslist) for backward compatibility
+  return { feed: result.feeds[0], listings: result.listings };
+}
+
+/**
+ * Create a single feed for a specific URL
+ * This is the refactored original createFeed function
+ */
+async function createSingleFeed(
+  name: string,
+  sourceUrl: string,
+  userId: string,
+  cityContext?: string
+): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
+
+  logger.info(
+    `Attempting to create feed with name "${name}" (URL: ${sourceUrl}), User ID: ${userId}`
   );
   let newFeedRecord: PrismaFeed | null = null;
 
@@ -66,9 +147,8 @@ export async function createFeed(
         ? groupPathMatch[1]
         : "UnknownGroup";
       sourceDisplayName = `Facebook Group - ${groupIdentifier}`;
-      // City for Facebook groups is less direct. Could be user-provided or a default.
-      // For now, let's use a placeholder or allow it to be set differently.
-      sourceCity = "Facebook Group"; // Or derive from user settings, etc.
+      // Use the city context if provided, otherwise use the group ID
+      sourceCity = cityContext || `Facebook Group ${groupIdentifier}`;
     } else if (baseUrl.includes("craigslist.org")) {
       feedSourceType = "craigslist";
       sourceCity = sourceUrlHostname.split(".")[0] || "unknown_city";

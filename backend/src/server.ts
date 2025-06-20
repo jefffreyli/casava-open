@@ -44,7 +44,11 @@ const startServer = async () => {
 
     // Unhandled rejection handler
     process.on("unhandledRejection", (reason, promise) => {
-      logger.error("Unhandled Rejection at:", promise, "reason:", reason);
+      logger.error("Unhandled Rejection", {
+        reason: reason instanceof Error ? reason.message : String(reason),
+        stack: reason instanceof Error ? reason.stack : undefined,
+        promiseInfo: String(promise)
+      });
     });
   } catch (error) {
     logger.error("Failed to start server:", error);
