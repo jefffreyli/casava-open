@@ -209,7 +209,12 @@ function generateFacebookDumpPrompt(
 3. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
 4. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
 5. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
-6. **Image Extraction**: You MUST extract image URLs from the post content. The 'images' field in your output JSON must contain these URLs. If no images are found, your output 'images' field MUST be an empty array []. DO NOT OMIT THIS FIELD.
+6. **Image Extraction**: 
+   - **CRITICAL**: The 'images' field in your output JSON must contain image URLs.
+   - If the input contains structured data with 'extractedImageUrls', USE THOSE URLS DIRECTLY.
+   - Otherwise, extract image URLs from the post content text.
+   - If no images are found, your output 'images' field MUST be an empty array []. DO NOT OMIT THIS FIELD.
+   - IGNORE ALL 50x50c THUMBNAIL IMAGES. Only include full-size, valid image URLs.
 
 You are an advanced data extraction and standardization AI. Your primary mission is to transform raw, unstructured, or semi-structured housing listing information from Facebook group posts into perfectly structured, factual, and generalized JSON objects. The goal is to capture the essential facts of each listing while minimizing resemblance to the original User Generated Content (UGC) to respect copyright and ensure data consistency.
 
@@ -825,6 +830,12 @@ function generatePrompt(
     scrapedStructuredAttributes: raw.attributes || [],
     sourceCityNameFromScraper: requiredFields.sourceCityName,
     currentISODateTimeForRelativeCalc: requiredFields.currentISODateTime,
+    // Facebook-specific fields for structured data processing
+    facebookPostId: raw.facebookPostId,
+    extractedImageUrls: raw.extractedImageUrls || raw.images || [], // For Facebook structured data
+    extractedPrice: raw.jsonDataFromDetail?.extracted_price,
+    extractedLocation: raw.jsonDataFromDetail?.extracted_location,
+    isFacebookStructuredData: Boolean(raw.facebookPostId || raw.extractedImageUrls),
   };
 
   return `
@@ -844,7 +855,12 @@ function generatePrompt(
 4. **Data Cleaning**: NEVER include marketing language like 'best deal!' or 'must see!'. Summarize only objective facts.
 5. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
 6. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
-7. **Image Extraction**: You MUST find the 'scrapedImageUrls' array in the 'Input Data Summary' below. You MUST copy the contents of that array into the 'images' field of your JSON output. If 'scrapedImageUrls' is empty, your output 'images' field MUST be an empty array []. DO NOT OMIT THIS STEP.
+7. **Image Extraction**: 
+   - **CRITICAL**: Check if 'isFacebookStructuredData' is true in the input data
+   - If Facebook structured data: Use 'extractedImageUrls' array for the 'images' field
+   - If Craigslist data: Use 'scrapedImageUrls' array for the 'images' field
+   - If both arrays are empty, your output 'images' field MUST be an empty array []
+   - DO NOT OMIT THIS STEP. The 'images' field is required in your output.
 
 You are a hyper-vigilant, detail-oriented data extraction engine. Your sole purpose is to transform raw housing listing data into a perfectly structured, factual JSON object. You must follow all instructions precisely and without deviation.
 

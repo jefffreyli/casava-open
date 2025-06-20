@@ -22,6 +22,34 @@ const RETRY_DELAY_MS = 3000;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Date normalization utility to add current year to dates that don't specify year
+function normalizeDateWithCurrentYear(dateText: string): string {
+  if (!dateText) return dateText;
+
+  const currentYear = new Date().getFullYear();
+  const cleanText = dateText.trim();
+
+  // If the text already contains a 4-digit year, return as-is
+  if (/\b\d{4}\b/.test(cleanText)) {
+    return cleanText;
+  }
+
+  // Common date patterns that need year normalization
+  const monthDayPatterns = [
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{1,2}\b/i,
+    /\b\d{1,2}\/\d{1,2}\b/, // MM/DD format
+    /\b\d{1,2}-\d{1,2}\b/, // MM-DD format
+  ];
+
+  for (const pattern of monthDayPatterns) {
+    if (pattern.test(cleanText)) {
+      return `${cleanText} ${currentYear}`;
+    }
+  }
+
+  return cleanText;
+}
+
 // URL normalization function to ensure consistent identifiers
 function normalizeUrl(url: string): string {
   if (!url) return url;
@@ -355,6 +383,7 @@ export class CraigslistScraper implements IScraper {
     let extractedPostTimeText: string | undefined;
     let extractedUpdatedTimeText: string | undefined;
     let extractedAvailableDateText: string | undefined;
+    let extractedPrice: string | undefined;
 
     logger.info(
       `[CraigslistScraper] Detail page SCRAPE (new session) for: ${rawItem.url}`
@@ -444,6 +473,21 @@ export class CraigslistScraper implements IScraper {
             }
           }
 
+          // Extract price from the title section
+          const priceElement = $d(
+            ".postingtitle .price, h1 .price, .price"
+          ).first();
+          if (priceElement.length > 0) {
+            extractedPrice = priceElement.text().trim();
+            // Add price to attributes list for comprehensive extraction
+            if (extractedPrice && !attributes.includes(extractedPrice)) {
+              attributes.unshift(extractedPrice); // Add at the beginning as it's important
+            }
+            logger.info(
+              `[CraigslistScraper] Extracted price from title: ${extractedPrice}`
+            );
+          }
+
           // Extract structured attributes from .attrgroup section
           const attrGroup = $d(".attrgroup");
           if (attrGroup.length > 0) {
@@ -454,9 +498,9 @@ export class CraigslistScraper implements IScraper {
                 attributes.push(attributeText);
                 // Check if this attribute contains availability information
                 if (attributeText.toLowerCase().includes("available")) {
-                  extractedAvailableDateText = attributeText
-                    .replace(/available/i, "")
-                    .trim();
+                  extractedAvailableDateText = normalizeDateWithCurrentYear(
+                    attributeText.replace(/available/i, "").trim()
+                  );
                 }
               }
             });
@@ -466,7 +510,9 @@ export class CraigslistScraper implements IScraper {
               'input[data-attr="housing_movein_date"][type="date"]'
             );
             if (dateInput.length > 0 && dateInput.attr("value")) {
-              extractedAvailableDateText = dateInput.attr("value");
+              extractedAvailableDateText = normalizeDateWithCurrentYear(
+                dateInput.attr("value") || ""
+              );
             }
 
             // Extract housing-specific attributes
@@ -475,8 +521,37 @@ export class CraigslistScraper implements IScraper {
               const attrText = $d(el).text().trim();
               if (attrText && !attributes.includes(attrText)) {
                 attributes.push(attrText);
+                // Check for availability in housing attributes too
+                if (attrText.toLowerCase().includes("available")) {
+                  extractedAvailableDateText = normalizeDateWithCurrentYear(
+                    attrText.replace(/available/i, "").trim()
+                  );
+                }
               }
             });
+
+            // Additional availability date extraction from common patterns in post text
+            if (!extractedAvailableDateText && rawText) {
+              const availabilityPatterns = [
+                /available\s+(?:on\s+)?([a-zA-Z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)/i,
+                /move[\s-]?in\s+(?:date\s+)?(?:on\s+)?([a-zA-Z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)/i,
+                /(?:starting|from)\s+([a-zA-Z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)/i,
+                /available\s+(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i,
+              ];
+
+              for (const pattern of availabilityPatterns) {
+                const match = rawText.match(pattern);
+                if (match && match[1]) {
+                  extractedAvailableDateText = normalizeDateWithCurrentYear(
+                    match[1].trim()
+                  );
+                  logger.info(
+                    `[CraigslistScraper] Found availability date in text: ${extractedAvailableDateText}`
+                  );
+                  break;
+                }
+              }
+            }
           }
 
           if (attributes.length > 0) {
@@ -667,7 +742,7 @@ export class CraigslistScraper implements IScraper {
             if (url.includes("600x450")) return 4;
             if (url.includes("300x300")) return 3;
             if (url.includes("50x50c")) return 1;
-            return 2; // Generic or unknown resolution
+            return 2;
           };
 
           allFoundImageSources.forEach((srcInfo) => {
@@ -748,6 +823,7 @@ export class CraigslistScraper implements IScraper {
       extractedPostTimeText,
       extractedUpdatedTimeText,
       extractedAvailableDateText,
+      extractedPrice,
     };
   }
 
@@ -772,7 +848,7 @@ export class CraigslistScraper implements IScraper {
       post_url: detailedItem.post_url,
       title: "Title to be extracted by LLM", // Will be extracted during processing
       description: detailedItem.rawText || detailedItem.rawHtml,
-      price: "", // Will be extracted during processing
+      price: detailedItem.extractedPrice || "", // Use extracted price if available
       location: "", // Will be extracted during processing
       images: detailedItem.images,
       attributes: detailedItem.attributes,

@@ -25,6 +25,7 @@ export interface DetailedItem {
   extractedPostTimeText?: string;
   extractedUpdatedTimeText?: string;
   extractedAvailableDateText?: string;
+  extractedPrice?: string;
 }
 
 // Input for LLM processing

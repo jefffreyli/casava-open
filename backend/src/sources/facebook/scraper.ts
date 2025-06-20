@@ -331,6 +331,198 @@ export class FacebookScraper implements IScraper {
     feedIdForLogging: string,
     maxPostsToFetch: number
   ): Promise<StandardizedListing[]> {
+    logger.info(
+      `[FacebookScraper] Processing Facebook data dump (${dataDump.length} bytes) for group: ${groupUrl}`
+    );
+
+    let parsedData: any[];
+    try {
+      // Try to parse the data dump as JSON
+      parsedData = JSON.parse(dataDump);
+      if (!Array.isArray(parsedData)) {
+        // If it's not an array, wrap it in an array
+        parsedData = [parsedData];
+      }
+    } catch (error) {
+      logger.error(
+        `[FacebookScraper] Failed to parse Facebook data as JSON: ${(error as Error).message}. Falling back to LLM text processing.`
+      );
+      return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+    }
+
+    logger.info(
+      `[FacebookScraper] Successfully parsed ${parsedData.length} Facebook posts from JSON data`
+    );
+
+    // Process the structured JSON data directly
+    const structuredListings: any[] = [];
+    const postsToProcess = parsedData.slice(0, maxPostsToFetch > 0 ? maxPostsToFetch : undefined);
+
+    for (const post of postsToProcess) {
+      try {
+        const structuredItem = this.extractStructuredDataFromPost(post, groupUrl, feedIdForLogging);
+        if (structuredItem) {
+          structuredListings.push(structuredItem);
+        }
+      } catch (error) {
+        logger.error(
+          `[FacebookScraper] Error processing Facebook post: ${(error as Error).message}`,
+          { post: JSON.stringify(post).substring(0, 200) }
+        );
+      }
+    }
+
+    if (structuredListings.length === 0) {
+      logger.warn(
+        `[FacebookScraper] No valid structured listings extracted from ${postsToProcess.length} Facebook posts`
+      );
+      return [];
+    }
+
+    logger.info(
+      `[FacebookScraper] Extracted ${structuredListings.length} structured listings from Facebook posts. Processing with LLM for final standardization.`
+    );
+
+    // Process the structured items with LLM for final standardization and validation
+    const processedListings: StandardizedListing[] = await batchProcessListings(
+      structuredListings,
+      3, // Higher concurrency since we have structured data
+      "system-cron",
+      feedIdForLogging,
+      "Facebook Group"
+    );
+
+    // Final data validation before return
+    const validatedListings = this.validateFacebookListingsData(
+      processedListings,
+      groupUrl,
+      feedIdForLogging
+    );
+
+    logger.info(
+      `[FacebookScraper] Processed ${structuredListings.length} structured Facebook items via LLM. ${validatedListings.length} validated listings ready.`
+    );
+    return validatedListings;
+  }
+
+  private extractStructuredDataFromPost(post: any, groupUrl: string, feedIdForLogging: string): any | null {
+    if (!post || typeof post !== 'object') {
+      logger.warn(`[FacebookScraper] Invalid post object: ${typeof post}`);
+      return null;
+    }
+
+    // Extract basic post information
+    const postId = post.id || post.post_id || `fb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const postUrl = post.url || post.post_url || `${groupUrl}/posts/${postId}`;
+    const text = post.text || post.message || post.content || "";
+    const timestamp = post.timestamp || post.created_time || post.date || new Date().toISOString();
+
+    // Extract images from attachments array
+    const images: string[] = [];
+    if (post.attachments && Array.isArray(post.attachments)) {
+      for (const attachment of post.attachments) {
+        if (attachment.downloadable_url) {
+          images.push(attachment.downloadable_url);
+        }
+        // Also check for other possible image URL fields
+        if (attachment.image_url) images.push(attachment.image_url);
+        if (attachment.src) images.push(attachment.src);
+        if (attachment.url && attachment.url.match(/\.(jpg|jpeg|png|gif|webp)($|\?)/i)) {
+          images.push(attachment.url);
+        }
+      }
+    }
+
+    // Also check for direct image fields
+    if (post.images && Array.isArray(post.images)) {
+      images.push(...post.images);
+    }
+    if (post.image_urls && Array.isArray(post.image_urls)) {
+      images.push(...post.image_urls);
+    }
+
+    // Remove duplicates and filter valid URLs
+    const uniqueImages = [...new Set(images)].filter(img => 
+      img && typeof img === 'string' && (img.startsWith('http') || img.startsWith('data:image'))
+    );
+
+    // Extract price information from text
+    let extractedPrice = "";
+    const pricePatterns = [
+      /\$\s*([\d,]+(?:\.\d{2})?)(?:\s*\/\s*mo(?:nth)?)?/i,
+      /([\d,]+(?:\.\d{2})?)\s*dollars?/i,
+      /price[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)/i
+    ];
+    
+    for (const pattern of pricePatterns) {
+      const match = text.match(pattern);
+      if (match && match[1]) {
+        extractedPrice = `$${match[1]}`;
+        break;
+      }
+    }
+
+    // Extract location hints from text
+    let locationHint = "";
+    const locationPatterns = [
+      /(?:near|close to|in)\s+([A-Za-z\s]+)(?:,|\.|$)/i,
+      /([A-Za-z\s]+)\s+area/i,
+      /location[:\s]*([A-Za-z\s,]+)/i
+    ];
+    
+    for (const pattern of locationPatterns) {
+      const match = text.match(pattern);
+      if (match && match[1]) {
+        locationHint = match[1].trim();
+        break;
+      }
+    }
+
+    // Create a structured item for LLM processing
+    const structuredItem = {
+      id: postId,
+      url: postUrl,
+      post_url: postUrl,
+      title: text.split('\n')[0].substring(0, 100) + (text.length > 100 ? '...' : ''), // First line as title
+      description: text,
+      price: extractedPrice,
+      location: locationHint,
+      images: uniqueImages,
+      post_time_iso_scraped: timestamp,
+      post_time_text_scraped: `posted: ${timestamp}`,
+      jsonDataFromDetail: {
+        original_post: post,
+        extracted_images_count: uniqueImages.length,
+        extracted_price: extractedPrice,
+        extracted_location: locationHint
+      },
+      scrapedSuccessfully: true,
+      feedIdForProcessing: feedIdForLogging,
+      userIdForProcessing: null,
+      sourceCityNameForProcessing: "Facebook Group",
+      // Add Facebook-specific metadata
+      facebookPostId: postId,
+      facebookGroupUrl: groupUrl,
+      extractedImageUrls: uniqueImages // CRITICAL: Ensure images are available for LLM
+    };
+
+    logger.debug(
+      `[FacebookScraper] Extracted structured data for post ${postId}: ${uniqueImages.length} images, price: "${extractedPrice}", location: "${locationHint}"`
+    );
+
+    return structuredItem;
+  }
+
+  private async fallbackToLLMProcessing(
+    dataDump: string,
+    groupUrl: string,
+    feedIdForLogging: string,
+    maxPostsToFetch: number
+  ): Promise<StandardizedListing[]> {
+    logger.info(
+      `[FacebookScraper] Using fallback LLM text processing for Facebook data dump`
+    );
+
     const itemsToProcessWithLLM = [
       {
         rawFacebookDump: dataDump,
@@ -351,7 +543,6 @@ export class FacebookScraper implements IScraper {
       "Facebook Group"
     );
 
-    // Final data validation before return
     const validatedListings = this.validateFacebookListingsData(
       processedListings,
       groupUrl,
@@ -359,12 +550,9 @@ export class FacebookScraper implements IScraper {
     );
 
     logger.info(
-      `[FacebookScraper] Processed Facebook data dump via LLM. Extracted ${validatedListings.length} validated listings.`
+      `[FacebookScraper] Fallback LLM processing completed. ${validatedListings.length} validated listings.`
     );
-    return validatedListings.slice(
-      0,
-      maxPostsToFetch > 0 ? maxPostsToFetch : undefined
-    );
+    return validatedListings;
   }
 
   private validateFacebookListingsData(
