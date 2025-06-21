@@ -15,6 +15,7 @@ import logger from "../utils/logger.js";
 import crypto from "crypto";
 import { craigslistMapper } from "../utils/craigslistMapper.js";
 import { getFacebookGroupForCity } from "../config/facebook-groups.js";
+import pLimit from "p-limit";
 
 /**
  * Create feeds for a city - both Craigslist and Facebook if available
@@ -618,10 +619,12 @@ async function processInitialFeedScraping(
       },
     });
 
-    // Get detailed information for each item
+    // Get detailed information for each item using parallel processing
     const detailedItems = [];
-    for (let i = 0; i < rawItems.length; i++) {
-      const rawItem = rawItems[i];
+    const limit = pLimit(3); // Process up to 3 items in parallel
+    let completedCount = 0;
+
+    const processItem = async (rawItem: any, index: number) => {
       try {
         const detail = await scraper.getItemDetails(rawItem, feedId);
         if (detail.scrapedSuccessfully) {
@@ -632,10 +635,10 @@ async function processInitialFeedScraping(
               userId,
               sourceRecord.city
             );
-            detailedItems.push(normalized);
+            return normalized;
           } else {
             // Fallback normalization
-            detailedItems.push({
+            return {
               id: rawItem.id,
               url: rawItem.url,
               post_url: rawItem.url,
@@ -654,34 +657,40 @@ async function processInitialFeedScraping(
               feedIdForProcessing: feedId,
               userIdForProcessing: userId,
               sourceCityNameForProcessing: sourceRecord.city,
-            });
+            };
           }
         }
-
-        // Update progress
-        const progress = 20 + Math.floor(((i + 1) / rawItems.length) * 30);
-        if (
-          i % Math.max(1, Math.floor(rawItems.length / 10)) === 0 ||
-          i === rawItems.length - 1
-        ) {
-          await prisma.feed.update({
-            where: { id: feedId },
-            data: {
-              initialScrapeProgress: progress,
-              initialScrapeMessage: `Fetched details for ${i + 1}/${
-                rawItems.length
-              } listings...`,
-            },
-          });
-        }
+        return null;
       } catch (error) {
         logger.error(
           `[FeedService] Error processing item ${rawItem.url}: ${
             (error as Error).message
           }`
         );
+        return null;
+      } finally {
+        completedCount++;
+        // Update progress periodically
+        const progress = 20 + Math.floor((completedCount / rawItems.length) * 30);
+        if (completedCount % Math.max(1, Math.floor(rawItems.length / 10)) === 0 || completedCount === rawItems.length) {
+          await prisma.feed.update({
+            where: { id: feedId },
+            data: {
+              initialScrapeProgress: progress,
+              initialScrapeMessage: `Fetched details for ${completedCount}/${rawItems.length} listings...`,
+            },
+          });
+        }
       }
-    }
+    };
+
+    // Process all items in parallel with concurrency limit
+    const results = await Promise.all(
+      rawItems.map((rawItem, index) => limit(() => processItem(rawItem, index)))
+    );
+
+    // Filter out null results and add to detailedItems
+    detailedItems.push(...results.filter(item => item !== null));
 
     if (detailedItems.length === 0) {
       logger.info(`[FeedService] No valid items found for feed ${feedId}`);
@@ -711,7 +720,7 @@ async function processInitialFeedScraping(
 
     const processedListings = await batchProcessListings(
       detailedItems,
-      3, // concurrent LLM calls
+      2, // reduced concurrent LLM calls to avoid API rate limits
       userId,
       feedId,
       sourceRecord.city
@@ -742,12 +751,14 @@ async function processInitialFeedScraping(
         title: listing.title || "Untitled Listing",
         description: listing.description || "No description provided.",
         price: typeof listing.price === "number" ? listing.price : 0,
-        availableFrom: listing.availableFrom
-          ? new Date(listing.availableFrom)
-          : new Date(),
-        availableTo: listing.availableTo
-          ? new Date(listing.availableTo)
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        availableFrom: (() => {
+          const fromDate = new Date(listing.availableFrom);
+          return !isNaN(fromDate.getTime()) ? fromDate : new Date();
+        })(),
+        availableTo: (() => {
+          const toDate = new Date(listing.availableTo);
+          return !isNaN(toDate.getTime()) ? toDate : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        })(),
         rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
         bathrooms:
           typeof listing.bathrooms === "number" ? listing.bathrooms : 1,

@@ -226,7 +226,7 @@ describe("FacebookScraper Integration", () => {
           price: "$800"
         })
       ]),
-      3, // concurrency
+      2, // reduced concurrency to avoid API rate limits
       "system-cron",
       "test-feed-id",
       "Facebook Group"

@@ -40,9 +40,9 @@ import logger from "@/utils/logger";
 // Define the structure for the search data
 interface SearchData {
   destination: string;
-  startDate?: string;
-  endDate?: string;
-  budget?: number;
+  // startDate?: string; // Commented out - no longer needed
+  // endDate?: string; // Commented out - no longer needed
+  // budget?: number; // Commented out - no longer needed
 }
 
 // Define the props, including the submission handler
@@ -63,6 +63,8 @@ const WizardStep = ({ children }: { children: React.ReactNode }) => (
   </motion.div>
 );
 
+// CustomCalendar component commented out since we're not using date picker
+/*
 const CustomCalendar = ({
   className,
   classNames,
@@ -130,6 +132,7 @@ const CustomCalendar = ({
     />
   );
 };
+*/
 
 export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   onSubmit,
@@ -139,7 +142,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [searchData, setSearchData] = useState<SearchData>({ destination: "" });
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  // const [dateRange, setDateRange] = useState<DateRange | undefined>(); // Commented out - no longer needed
 
   // Check for saved state on component mount
   useEffect(() => {
@@ -151,11 +154,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       );
       setSearchData({
         destination: savedState.destination,
-        startDate: savedState.startDate,
-        endDate: savedState.endDate,
-        budget: savedState.budget,
+        // startDate: savedState.startDate, // Commented out - no longer needed
+        // endDate: savedState.endDate, // Commented out - no longer needed
+        // budget: savedState.budget, // Commented out - no longer needed
       });
 
+      // Date range restoration commented out since we're not using dates
+      /*
       // Restore date range if available
       if (savedState.startDate && savedState.endDate) {
         try {
@@ -180,14 +185,15 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           logger.error("[OnboardingWizard] Error parsing saved dates:", error);
         }
       }
+      */
 
       // Clear the saved state since we're using it
       clearOnboardingState();
     }
   }, []);
 
-  const handleNext = () => setStep((s) => s + 1);
-  const handleBack = () => setStep((s) => s - 1);
+  // const handleNext = () => setStep((s) => s + 1); // Commented out - no longer needed
+  // const handleBack = () => setStep((s) => s - 1); // Commented out - no longer needed
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,9 +211,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       );
       saveOnboardingState({
         destination: searchData.destination,
-        startDate: searchData.startDate,
-        endDate: searchData.endDate,
-        budget: searchData.budget,
+        // startDate: searchData.startDate, // Commented out - no longer needed
+        // endDate: searchData.endDate, // Commented out - no longer needed
+        // budget: searchData.budget, // Commented out - no longer needed
       });
 
       // Redirect to sign in with callback URL to return to explore page
@@ -230,6 +236,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     }
   };
 
+  // Date range handling commented out since we're not using dates
+  /*
   const handleDateRangeSelect = (range: DateRange | undefined) => {
     setDateRange(range);
 
@@ -265,15 +273,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       });
     }
   };
+  */
 
   return (
     <div className="min-h-screen w-full flex flex-col">
-      {/* Progress bar */}
+      {/* Progress bar - updated for single step */}
       <div className="w-full h-0.5 bg-gray-100/50 transition-colors duration-200">
         <motion.div
           className="h-full bg-orange-500 transition-colors duration-200"
           initial={{ width: "0%" }}
-          animate={{ width: `${(step / 3) * 100}%` }}
+          animate={{ width: "100%" }} // Always 100% since we only have 1 step
           transition={{ duration: 0.2 }}
         />
       </div>
@@ -305,18 +314,27 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     </APIProvider>
                   </div>
                   <Button
-                    onClick={handleNext}
-                    disabled={!searchData.destination}
+                    onClick={handleSubmit}
+                    disabled={
+                      !searchData.destination ||
+                      isSubmitting ||
+                      sessionStatus === "loading"
+                    }
                     className="w-full h-11 rounded-full transition-colors duration-200"
                   >
+                    {isSubmitting || sessionStatus === "loading" ? (
+                      <Loader2 className="h-4 w-4 animate-spin transition-colors duration-200" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4 transition-colors duration-200" />
+                    )}
                     Continue
-                    <ArrowRight className="ml-2 h-4 w-4 transition-colors duration-200" />
                   </Button>
                 </div>
               </div>
             </WizardStep>
           )}
 
+          {/* Step 2 (Date picker) commented out
           {step === 2 && (
             <WizardStep key="step2">
               <div className="space-y-6">
@@ -400,7 +418,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </div>
             </WizardStep>
           )}
+          */}
 
+          {/* Step 3 (Budget) commented out
           {step === 3 && (
             <WizardStep key="step3">
               <div className="space-y-6">
@@ -475,6 +495,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </div>
             </WizardStep>
           )}
+          */}
         </AnimatePresence>
       </div>
     </div>

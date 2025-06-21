@@ -23,7 +23,7 @@ import {
   ListingSource as PrismaListingSourceEnum, // Import Prisma's enum for type safety
 } from "@prisma/client";
 import crypto from "crypto";
-import { simplePLimit } from "../utils/simplePLimit.js";
+import pLimit from "p-limit";
 
 // Add this type near the top of the file, after imports
 interface FacebookPost {
@@ -39,7 +39,7 @@ const MAX_NEW_LISTINGS_TO_PROCESS_PER_CRON_RUN = 10;
 const CONCURRENT_FEED_CHECKS = 2;
 const MAX_ITEMS_FOR_CHANGE_CHECK = 20; // Maximum number of items to check for changes in a feed
 const CONCURRENT_DETAIL_FETCHES_CRON = 8; // Increased from 3 for better performance
-const CONCURRENT_LLM_CALLS_CRON = 6; // Increased from 3 but kept moderate to avoid token limits
+const CONCURRENT_LLM_CALLS_CRON = 2; // Reduced to avoid hitting Gemini API rate limits
 const MAX_FB_POSTS_TO_FETCH_PER_RUN = 20; // Maximum number of Facebook posts to fetch per run
 // These might not be directly used here if scrapeAndProcessUrl handles its own concurrency
 // const CONCURRENT_DETAIL_FETCHES_CRON = 3;
@@ -93,7 +93,7 @@ const hourlyFeedCheckJob = new CronJob(
         return;
       }
 
-      const limitFeedProcessing = simplePLimit(CONCURRENT_FEED_CHECKS);
+      const limitFeedProcessing = pLimit(CONCURRENT_FEED_CHECKS);
 
       const feedProcessingPromises = activeFeeds.map((feed) =>
         limitFeedProcessing(async () => {
@@ -237,7 +237,7 @@ const hourlyFeedCheckJob = new CronJob(
 
               // Use the new scraper architecture to process new URLs
               const rawItemsForLLMFromNewUrls: any[] = [];
-              const limitDetailCron = simplePLimit(
+              const limitDetailCron = pLimit(
                 CONCURRENT_DETAIL_FETCHES_CRON
               );
 

@@ -4,71 +4,56 @@ import logger from "@/utils/logger";
 
 export interface OnboardingState {
   destination: string;
-  startDate?: string;
-  endDate?: string;
-  budget?: number;
+  // startDate?: string; // Commented out - no longer needed
+  // endDate?: string; // Commented out - no longer needed
+  // budget?: number; // Commented out - no longer needed
   timestamp: number;
 }
 
-const ONBOARDING_STATE_KEY = "casava_onboarding_state";
-const STATE_EXPIRY_HOURS = 24; // State expires after 24 hours
+const STORAGE_KEY = "onboarding_state";
 
 export const saveOnboardingState = (
   state: Omit<OnboardingState, "timestamp">
-): void => {
-  if (typeof window === "undefined") return;
-
+) => {
   try {
     const stateWithTimestamp: OnboardingState = {
       ...state,
       timestamp: Date.now(),
     };
-
-    localStorage.setItem(
-      ONBOARDING_STATE_KEY,
-      JSON.stringify(stateWithTimestamp)
-    );
-    logger.info("[OnboardingState] Onboarding state saved", stateWithTimestamp);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stateWithTimestamp));
+    logger.info("[OnboardingState] Saved onboarding state", stateWithTimestamp);
   } catch (error) {
     logger.error("[OnboardingState] Failed to save onboarding state:", error);
   }
 };
 
 export const getOnboardingState = (): OnboardingState | null => {
-  if (typeof window === "undefined") return null;
-
   try {
-    const stateString = localStorage.getItem(ONBOARDING_STATE_KEY);
-    if (!stateString) return null;
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return null;
 
-    const state: OnboardingState = JSON.parse(stateString);
+    const state: OnboardingState = JSON.parse(stored);
 
-    // Check if state is expired
-    const hoursElapsed = (Date.now() - state.timestamp) / (1000 * 60 * 60);
-    if (hoursElapsed > STATE_EXPIRY_HOURS) {
-      logger.info("[OnboardingState] Onboarding state expired, removing");
+    // Check if state is older than 1 hour (3600000 ms)
+    const isExpired = Date.now() - state.timestamp > 3600000;
+    if (isExpired) {
+      logger.info("[OnboardingState] Onboarding state expired, clearing");
       clearOnboardingState();
       return null;
     }
 
-    logger.info("[OnboardingState] Retrieved valid onboarding state", state);
+    logger.info("[OnboardingState] Retrieved onboarding state", state);
     return state;
   } catch (error) {
-    logger.error(
-      "[OnboardingState] Failed to retrieve onboarding state:",
-      error
-    );
-    clearOnboardingState();
+    logger.error("[OnboardingState] Failed to get onboarding state:", error);
     return null;
   }
 };
 
-export const clearOnboardingState = (): void => {
-  if (typeof window === "undefined") return;
-
+export const clearOnboardingState = () => {
   try {
-    localStorage.removeItem(ONBOARDING_STATE_KEY);
-    logger.info("[OnboardingState] Onboarding state cleared");
+    localStorage.removeItem(STORAGE_KEY);
+    logger.info("[OnboardingState] Cleared onboarding state");
   } catch (error) {
     logger.error("[OnboardingState] Failed to clear onboarding state:", error);
   }

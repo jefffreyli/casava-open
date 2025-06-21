@@ -206,7 +206,7 @@ describe("FacebookScraper", () => {
             facebookPostId: "post2"
           })
         ]),
-        3,
+        2,
         "system-cron",
         "test-feed-id",
         "Facebook Group"

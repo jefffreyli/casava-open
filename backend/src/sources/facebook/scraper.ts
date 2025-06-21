@@ -344,10 +344,33 @@ export class FacebookScraper implements IScraper {
         parsedData = [parsedData];
       }
     } catch (error) {
-      logger.error(
-        `[FacebookScraper] Failed to parse Facebook data as JSON: ${(error as Error).message}. Falling back to LLM text processing.`
+      logger.warn(
+        `[FacebookScraper] Failed to parse Facebook data as JSON: ${(error as Error).message}. Attempting to repair JSON...`
       );
-      return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+      
+      // Try to repair the JSON by fixing common issues
+      const repairedData = this.attemptJsonRepair(dataDump);
+      if (repairedData) {
+        try {
+          parsedData = JSON.parse(repairedData);
+          if (!Array.isArray(parsedData)) {
+            parsedData = [parsedData];
+          }
+          logger.info(
+            `[FacebookScraper] Successfully repaired and parsed JSON data with ${parsedData.length} items`
+          );
+        } catch (repairError) {
+          logger.error(
+            `[FacebookScraper] JSON repair failed: ${(repairError as Error).message}. Falling back to LLM text processing.`
+          );
+          return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+        }
+      } else {
+        logger.error(
+          `[FacebookScraper] JSON repair was unsuccessful. Falling back to LLM text processing.`
+        );
+        return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+      }
     }
 
     logger.info(
@@ -386,7 +409,7 @@ export class FacebookScraper implements IScraper {
     // Process the structured items with LLM for final standardization and validation
     const processedListings: StandardizedListing[] = await batchProcessListings(
       structuredListings,
-      3, // Higher concurrency since we have structured data
+      2, // reduced concurrency to avoid API rate limits
       "system-cron",
       feedIdForLogging,
       "Facebook Group"
@@ -553,6 +576,73 @@ export class FacebookScraper implements IScraper {
       `[FacebookScraper] Fallback LLM processing completed. ${validatedListings.length} validated listings.`
     );
     return validatedListings;
+  }
+
+  private attemptJsonRepair(dataDump: string): string | null {
+    logger.info(`[FacebookScraper] Attempting to repair malformed JSON data`);
+    
+    try {
+      // Common JSON repair strategies
+      let repairedData = dataDump;
+      
+      // 1. Remove leading/trailing whitespace and non-JSON content
+      repairedData = repairedData.trim();
+      
+      // 2. Try to find and extract valid JSON from the response
+      // Look for array or object patterns
+      const jsonArrayMatch = repairedData.match(/\[[\s\S]*\]/);
+      const jsonObjectMatch = repairedData.match(/\{[\s\S]*\}/);
+      
+      if (jsonArrayMatch) {
+        repairedData = jsonArrayMatch[0];
+        logger.debug(`[FacebookScraper] Found JSON array pattern of length ${repairedData.length}`);
+      } else if (jsonObjectMatch) {
+        repairedData = jsonObjectMatch[0];
+        logger.debug(`[FacebookScraper] Found JSON object pattern of length ${repairedData.length}`);
+      }
+      
+      // 3. Fix common JSON syntax issues
+      // Remove trailing commas before closing brackets/braces
+      repairedData = repairedData.replace(/,(\s*[\]\}])/g, '$1');
+      
+      // 4. Try to handle unescaped quotes in strings (basic attempt)
+      // This is tricky and may not work in all cases
+      repairedData = repairedData.replace(/"([^"\\]*(\\.[^"\\]*)*)",(\s*")/g, '"$1",$3');
+      
+      // 5. Basic validation attempt
+      JSON.parse(repairedData);
+      
+      logger.info(`[FacebookScraper] Successfully repaired JSON data (original: ${dataDump.length} bytes, repaired: ${repairedData.length} bytes)`);
+      return repairedData;
+      
+    } catch (error) {
+      logger.warn(`[FacebookScraper] JSON repair attempt failed: ${(error as Error).message}`);
+      
+      // Final attempt: try to extract individual JSON objects/arrays line by line
+      try {
+        const lines = dataDump.split('\n').filter(line => line.trim());
+        const validJsonObjects = [];
+        
+        for (const line of lines) {
+          try {
+            const parsed = JSON.parse(line.trim());
+            validJsonObjects.push(parsed);
+          } catch (e) {
+            // Skip invalid lines
+          }
+        }
+        
+        if (validJsonObjects.length > 0) {
+          const repairedJson = JSON.stringify(validJsonObjects);
+          logger.info(`[FacebookScraper] Line-by-line repair successful: extracted ${validJsonObjects.length} valid JSON objects`);
+          return repairedJson;
+        }
+      } catch (lineError) {
+        logger.debug(`[FacebookScraper] Line-by-line repair also failed: ${(lineError as Error).message}`);
+      }
+      
+      return null;
+    }
   }
 
   private validateFacebookListingsData(
