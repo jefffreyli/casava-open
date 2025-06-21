@@ -65,6 +65,7 @@ model User {
   refreshTokens RefreshToken[]
   sessions      Session[]
   savedListings Listing[]      @relation("UserSavedListings")
+  userCities    UserCity[]
 
   @@map("users")
 }
@@ -152,14 +153,42 @@ model Source {
   @@map("sources")
 }
 
+model City {
+  id               String     @id @default(cuid())
+  name             String     @unique // Normalized city name from Places API
+  displayName      String     // Full display name like "New York, NY, USA"
+  country          String
+  state            String?
+  placeId          String?    // Google Places API place_id for reference
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  feeds            Feed[]
+  userCities       UserCity[]
+
+  @@map("cities")
+}
+
+model UserCity {
+  id        String   @id @default(cuid())
+  userId    String
+  cityId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city      City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cityId])
+  @@map("user_cities")
+}
+
 model Feed {
   id                           String              @id @default(cuid())
   name                         String
   url                          String
   createdAt                    DateTime            @default(now())
   updatedAt                    DateTime            @updatedAt
-  userId                       String
+  userId                       String?             // Made optional for shared feeds
   sourceId                     String
+  cityId                       String              // Required city association
   cronEnabled                  Boolean             @default(true)
   cronSchedule                 String?
   lastScrapedAt                DateTime?
@@ -173,10 +202,13 @@ model Feed {
   initialScrapeStartedAt       DateTime?
   initialScrapeEndedAt         DateTime?
   source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  user                         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  city                         City                @relation(fields: [cityId], references: [id], onDelete: Cascade)
   listings                     Listing[]
 
+  @@unique([cityId, sourceId]) // Ensure one feed per city per source type
   @@index([userId])
+  @@index([cityId])
   @@index([cronEnabled, nextScrapeAt])
   @@map("feeds")
 }

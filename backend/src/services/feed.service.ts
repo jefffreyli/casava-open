@@ -16,76 +16,139 @@ import crypto from "crypto";
 import { craigslistMapper } from "../utils/craigslistMapper.js";
 import { getFacebookGroupForCity } from "../config/facebook-groups.js";
 import pLimit from "p-limit";
+import { findOrCreateCity, createUserCityAssociation, getCityFeeds } from "./city.service.js";
 
 /**
- * Create feeds for a city - both Craigslist and Facebook if available
- * This is the new main function that creates multiple feeds
+ * Create or access city feeds - checks for existing feeds first
+ * This is the new main function that implements city-based feed sharing
  */
 export async function createCityFeeds(
   name: string,
-  destination: string, // city name from the frontend
+  destination: string, // city name from Places API (e.g., "New York, NY, USA")
   userId: string
-): Promise<{ feeds: PrismaFeed[]; listings: PrismaListing[] }> {
-  const createdFeeds: PrismaFeed[] = [];
-  const allListings: PrismaListing[] = [];
-
+): Promise<{ feeds: PrismaFeed[]; listings: PrismaListing[]; isNewCity: boolean }> {
   logger.info(
-    `[FeedService] Creating feeds for city: "${destination}" with name prefix: "${name}"`
+    `[FeedService] User ${userId} requesting access to city: "${destination}"`
   );
+
+  // Step 1: Find or create the city
+  const city = await findOrCreateCity({
+    displayName: destination,
+    // TODO: Add placeId, country, state from frontend Places API response
+  });
+
+  // Step 2: Create user-city association (gives user access to city feeds)
+  await createUserCityAssociation(userId, city.id);
+
+  // Step 3: Check if feeds already exist for this city
+  const existingFeeds = await prisma.feed.findMany({
+    where: { cityId: city.id },
+    include: {
+      source: true,
+      _count: { select: { listings: true } }
+    }
+  });
+
+  let allListings: PrismaListing[] = [];
+  let isNewCity = false;
+
+  if (existingFeeds.length > 0) {
+    logger.info(
+      `[FeedService] Found ${existingFeeds.length} existing feeds for ${city.displayName}. Sharing with user.`
+    );
+    
+    // Get recent listings from existing feeds
+    const recentListings = await prisma.listing.findMany({
+      where: {
+        feedId: { in: existingFeeds.map(f => f.id) }
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50 // Return recent listings for immediate display
+    });
+    
+    allListings = recentListings;
+  } else {
+    logger.info(
+      `[FeedService] No existing feeds for ${city.displayName}. Creating new feeds...`
+    );
+    isNewCity = true;
+
+    // Step 4: Create feeds for this new city
+    const createdFeeds = await createFeedsForCity(city, name, userId);
+    allListings = []; // New feeds start with no listings
+    
+    logger.info(
+      `[FeedService] Successfully created ${createdFeeds.length} new feed(s) for ${city.displayName}`
+    );
+  }
+
+  // Step 5: Get all feeds user has access to for this city
+  const userAccessibleFeeds = await getCityFeeds(userId, city.id);
+
+  return { 
+    feeds: userAccessibleFeeds, 
+    listings: allListings,
+    isNewCity 
+  };
+}
+
+/**
+ * Create all available feeds for a city (Craigslist + Facebook)
+ */
+async function createFeedsForCity(
+  city: any,
+  namePrefix: string,
+  creatorUserId: string
+): Promise<PrismaFeed[]> {
+  const createdFeeds: PrismaFeed[] = [];
 
   // Create Craigslist feed
   try {
-    const craigslistUrl = craigslistMapper.generateSubletUrl(destination);
+    const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
     if (craigslistUrl) {
-      logger.info(`[FeedService] Creating Craigslist feed for ${destination}`);
+      logger.info(`[FeedService] Creating Craigslist feed for ${city.displayName}`);
       const clResult = await createSingleFeed(
-        `${name} - Craigslist`,
+        `${namePrefix} - Craigslist`,
         craigslistUrl,
-        userId,
-        destination
+        creatorUserId,
+        city
       );
       createdFeeds.push(clResult.feed);
-      allListings.push(...clResult.listings);
     } else {
-      logger.warn(`[FeedService] No Craigslist URL mapping found for city: ${destination}`);
+      logger.warn(`[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`);
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Craigslist feed for ${destination}: ${(error as Error).message}`
+      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${(error as Error).message}`
     );
   }
 
   // Create Facebook feed if available
   try {
-    const facebookUrl = getFacebookGroupForCity(destination);
+    const facebookUrl = getFacebookGroupForCity(city.displayName);
     if (facebookUrl) {
-      logger.info(`[FeedService] Creating Facebook feed for ${destination} with URL: ${facebookUrl}`);
+      logger.info(`[FeedService] Creating Facebook feed for ${city.displayName}`);
       const fbResult = await createSingleFeed(
-        `${name} - Facebook`,
+        `${namePrefix} - Facebook`,
         facebookUrl,
-        userId,
-        destination
+        creatorUserId,
+        city
       );
       createdFeeds.push(fbResult.feed);
-      allListings.push(...fbResult.listings);
     } else {
-      logger.info(`[FeedService] No Facebook group configured for city: ${destination}`);
+      logger.info(`[FeedService] No Facebook group configured for city: ${city.displayName}`);
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Facebook feed for ${destination}: ${(error as Error).message}`
+      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${(error as Error).message}`
     );
   }
 
   if (createdFeeds.length === 0) {
-    throw new Error(`No feeds could be created for destination: ${destination}`);
+    throw new Error(`No feeds could be created for city: ${city.displayName}`);
   }
 
-  logger.info(
-    `[FeedService] Successfully created ${createdFeeds.length} feed(s) for ${destination}`
-  );
-
-  return { feeds: createdFeeds, listings: allListings };
+  return createdFeeds;
 }
 
 /**
@@ -116,7 +179,7 @@ async function createSingleFeed(
   name: string,
   sourceUrl: string,
   userId: string,
-  cityContext?: string
+  city: any // City object with id, displayName, etc.
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
 
   logger.info(
@@ -148,12 +211,12 @@ async function createSingleFeed(
         ? groupPathMatch[1]
         : "UnknownGroup";
       sourceDisplayName = `Facebook Group - ${groupIdentifier}`;
-      // Use the city context if provided, otherwise use the group ID
-      sourceCity = cityContext || `Facebook Group ${groupIdentifier}`;
+      // Use the city's display name for consistency
+      sourceCity = city.displayName;
     } else if (baseUrl.includes("craigslist.org")) {
       feedSourceType = "craigslist";
-      sourceCity = sourceUrlHostname.split(".")[0] || "unknown_city";
-      sourceDisplayName = `Craigslist - ${sourceCity} - ${name}`;
+      sourceCity = city.displayName; // Use consistent city name
+      sourceDisplayName = `Craigslist - ${city.displayName}`;
     } else {
       // Default or throw error for unsupported URL
       logger.error(
@@ -207,6 +270,7 @@ async function createSingleFeed(
         url: baseUrl, // Store the (potentially normalized) URL in the Feed model as well
         userId,
         sourceId: sourceRecord.id,
+        cityId: city.id, // Link feed to city
         initialScrapeStatus: InitialScrapeStatus.PENDING,
         initialScrapeProgress: 0,
         initialScrapeMessage: "Queued for processing...",
@@ -385,23 +449,34 @@ export async function getActiveCronFeeds(): Promise<
 export async function getUserFeeds(
   userId: string
 ): Promise<
-  (PrismaFeed & { source: PrismaSource; _count: { listings: number } })[]
+  (PrismaFeed & { source: PrismaSource; city: any; _count: { listings: number } })[]
 > {
   logger.debug(`Fetching all feeds for User ID: ${userId}`);
   try {
-    const feeds = await prisma.feed.findMany({
+    // Get feeds from cities the user has access to
+    const userCities = await prisma.userCity.findMany({
       where: { userId },
       include: {
-        source: true,
-        _count: {
-          select: { listings: true },
+        city: {
+          include: {
+            feeds: {
+              include: {
+                source: true,
+                city: true,
+                _count: {
+                  select: { listings: true },
+                },
+              },
+            },
+          },
         },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
     });
-    logger.info(`Found ${feeds.length} feeds for User ID: ${userId}.`);
+
+    // Flatten feeds from all cities
+    const feeds = userCities.flatMap(uc => uc.city.feeds);
+    
+    logger.info(`Found ${feeds.length} feeds across ${userCities.length} cities for User ID: ${userId}.`);
     return feeds;
   } catch (error) {
     logger.error(

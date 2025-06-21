@@ -27,22 +27,32 @@ export const listingService = {
         )}`
       );
 
-      const userFeeds = await prisma.feed.findMany({
+      // Get feeds from cities the user has access to
+      const userCityFeeds = await prisma.userCity.findMany({
         where: { userId: userId },
-        select: { id: true, name: true },
+        include: {
+          city: {
+            include: {
+              feeds: { select: { id: true, name: true } }
+            }
+          }
+        }
       });
 
-      if (userFeeds.length === 0) {
+      if (userCityFeeds.length === 0) {
         logger.info(
-          `[ListingService] findAll: User ${userId} has no feeds. Returning empty list.`
+          `[ListingService] findAll: User ${userId} has no city access. Returning empty list.`
         );
         return { listings: [], totalCount: 0 };
       }
-      const feedIdsTheUserOwns = userFeeds.map((feed) => feed.id);
+      
+      const feedIdsUserCanAccess = userCityFeeds.flatMap(uc => 
+        uc.city.feeds.map(feed => feed.id)
+      );
 
       const whereClause: Prisma.ListingWhereInput = {
         feedId: {
-          in: feedIdsTheUserOwns,
+          in: feedIdsUserCanAccess,
         },
       };
 
@@ -153,12 +163,12 @@ export const listingService = {
         clientRequestedSpecificFeedId.trim() !== ""
       ) {
         const requestedFeed = clientRequestedSpecificFeedId.trim();
-        if (feedIdsTheUserOwns.includes(requestedFeed)) {
-          // If a specific feed is requested, it overrides the broader "in: feedIdsTheUserOwns"
+        if (feedIdsUserCanAccess.includes(requestedFeed)) {
+          // If a specific feed is requested, it overrides the broader "in: feedIdsUserCanAccess"
           whereClause.feedId = requestedFeed;
         } else {
           logger.warn(
-            `[ListingService] findAll: User ${userId} requested feedId ${requestedFeed} which they do not own or is invalid. Returning no listings.`
+            `[ListingService] findAll: User ${userId} requested feedId ${requestedFeed} which they cannot access. Returning no listings.`
           );
           return { listings: [], totalCount: 0 };
         }
@@ -317,16 +327,26 @@ export const listingService = {
       logger.debug(
         `[ListingService] findById: Called for listingId: ${id}, userId: ${userId}`
       );
-      const userFeeds = await prisma.feed.findMany({
+      // Get feeds from cities the user has access to
+      const userCityFeeds = await prisma.userCity.findMany({
         where: { userId: userId },
-        select: { id: true },
+        include: {
+          city: {
+            include: {
+              feeds: { select: { id: true } }
+            }
+          }
+        }
       });
 
-      if (userFeeds.length === 0) {
-        logger.info(`[ListingService] findById: User ${userId} has no feeds.`);
+      if (userCityFeeds.length === 0) {
+        logger.info(`[ListingService] findById: User ${userId} has no city access.`);
         return null;
       }
-      const feedIds = userFeeds.map((feed) => feed.id);
+      
+      const feedIds = userCityFeeds.flatMap(uc => 
+        uc.city.feeds.map(feed => feed.id)
+      );
 
       const listing = await prisma.listing.findFirst({
         where: { id: id, feedId: { in: feedIds } },
@@ -352,27 +372,38 @@ export const listingService = {
     }
   },
 
-  async findByUserId(ownerUserId: string): Promise<
+  async findByUserId(requestingUserId: string): Promise<
     Prisma.ListingGetPayload<{
       include: { user: true; feed: { include: { user: true } } };
     }>[]
   > {
     try {
       logger.debug(
-        `[ListingService] findByUserId: Called for ownerUserId: ${ownerUserId}`
+        `[ListingService] findByUserId: Called for requestingUserId: ${requestingUserId}`
       );
-      const userFeeds = await prisma.feed.findMany({
-        where: { userId: ownerUserId },
-        select: { id: true },
+      
+      // Get feeds from cities the user has access to
+      const userCityFeeds = await prisma.userCity.findMany({
+        where: { userId: requestingUserId },
+        include: {
+          city: {
+            include: {
+              feeds: { select: { id: true } }
+            }
+          }
+        }
       });
 
-      if (userFeeds.length === 0) {
+      if (userCityFeeds.length === 0) {
         logger.info(
-          `[ListingService] findByUserId: User ${ownerUserId} has no feeds.`
+          `[ListingService] findByUserId: User ${requestingUserId} has no city access.`
         );
         return [];
       }
-      const feedIds = userFeeds.map((feed) => feed.id);
+      
+      const feedIds = userCityFeeds.flatMap(uc => 
+        uc.city.feeds.map(feed => feed.id)
+      );
 
       const listings = await prisma.listing.findMany({
         where: { feedId: { in: feedIds } },
@@ -380,12 +411,12 @@ export const listingService = {
         orderBy: { createdAt: "desc" },
       });
       logger.info(
-        `[ListingService] findByUserId: Found ${listings.length} listings for ownerUserId: ${ownerUserId}.`
+        `[ListingService] findByUserId: Found ${listings.length} listings for requestingUserId: ${requestingUserId}.`
       );
       return listings;
     } catch (error) {
       logger.error(
-        `[ListingService] findByUserId: Error for ownerUserId ${ownerUserId}:`,
+        `[ListingService] findByUserId: Error for requestingUserId ${requestingUserId}:`,
         error
       );
       throw error;
@@ -406,13 +437,25 @@ export const listingService = {
         )}`
       );
 
-      const feed = await prisma.feed.findFirst({
-        where: { id: data.feedId, userId: authenticatedUserId },
+      // Check if user has access to this feed through city associations
+      const userCityFeeds = await prisma.userCity.findMany({
+        where: { userId: authenticatedUserId },
+        include: {
+          city: {
+            include: {
+              feeds: { select: { id: true } }
+            }
+          }
+        }
       });
 
-      if (!feed) {
+      const feedIdsUserCanAccess = userCityFeeds.flatMap(uc => 
+        uc.city.feeds.map(feed => feed.id)
+      );
+
+      if (!feedIdsUserCanAccess.includes(data.feedId)) {
         logger.error(
-          `[ListingService] create: User ${authenticatedUserId} tried to create listing under unauthorized/non-existent feedId ${data.feedId}.`
+          `[ListingService] create: User ${authenticatedUserId} tried to create listing under unauthorized feedId ${data.feedId}.`
         );
         throw new Error("Forbidden: Cannot create listing under this feed.");
       }

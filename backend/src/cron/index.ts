@@ -260,7 +260,7 @@ const hourlyFeedCheckJob = new CronJob(
                         return await scraper.normalize(
                           detail,
                           currentFeed.id,
-                          currentFeed.userId,
+                          currentFeed.userId || 'system-cron',
                           currentFeed.source.city
                         );
                       } else {
@@ -284,7 +284,7 @@ const hourlyFeedCheckJob = new CronJob(
                           jsonDataFromDetail: detail.jsonData,
                           scrapedSuccessfully: true,
                           feedIdForProcessing: currentFeed.id,
-                          userIdForProcessing: currentFeed.userId,
+                          userIdForProcessing: currentFeed.userId || 'system-cron',
                           sourceCityNameForProcessing: currentFeed.source.city,
                         };
                       }
@@ -326,7 +326,7 @@ const hourlyFeedCheckJob = new CronJob(
                 const llmProcessedListings = await batchProcessListings(
                   rawItemsForLLMFromNewUrls,
                   CONCURRENT_LLM_CALLS_CRON, // Use cron-specific concurrency
-                  currentFeed.userId,
+                  currentFeed.userId || 'system-cron',
                   currentFeed.id,
                   currentFeed.source.city
                 );
@@ -424,7 +424,7 @@ const hourlyFeedCheckJob = new CronJob(
                         (standardizedListing.intent as ListingIntent) ||
                         ListingIntent.OFFERING,
                       feedId: currentFeed.id,
-                      userId: currentFeed.userId,
+                      userId: currentFeed.userId || null,
                     });
                   }
 
