@@ -185,7 +185,7 @@ export function FeedList({
 
                     <div className="space-y-1">
                       <p className="text-sm text-gray-600 break-all">
-                        Craigslist:{" "}
+                        {/* Feed link:{" "} */}
                         <a
                           href={feed.craigslistUrl}
                           target="_blank"

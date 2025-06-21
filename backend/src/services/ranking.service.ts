@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const LLM_MODEL = "gemini-1.5-flash";
+const LLM_MODEL = "gemini-2.0-flash-lite";
 
 export interface UserPreferences {
   location?: string;

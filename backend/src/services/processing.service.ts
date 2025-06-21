@@ -13,13 +13,13 @@ import {
   validateAndLimitTokens,
   createTokenAwareBatches,
 } from "../utils/token-limiter.js";
-import { isRelevantHousingListing } from "./housing-filter.js";
+import { isRelevantHousingListing } from "../utils/housing-filter.js";
 
 // Load environment variables
 dotenv.config();
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const LLM_MODEL = "gemini-1.5-flash";
+const LLM_MODEL = "gemini-2.0-flash-lite";
 
 // Address schema
 export const addressSchema = {
@@ -769,7 +769,7 @@ export async function batchProcessListings(
         })
       );
 
-      batchResults.forEach((result, index) => {
+      batchResults.forEach(async (result, index) => {
         const originalListingUrl =
           batch[index]?.post_url || `unknown_url_in_batch_index_${index}`;
         if (result.status === "fulfilled") {
@@ -778,38 +778,40 @@ export async function batchProcessListings(
             // Handle array of listings (Facebook dump case)
             const relevantListings: StandardizedListing[] = [];
             const filteredListings: { title: string; reason: string }[] = [];
-            
-            processedListing.forEach((listing) => {
+
+            processedListing.forEach(async (listing) => {
               const completeListingWithContext = {
                 ...listing,
                 userId: listing.userId || userId,
                 feedId: listing.feedId || feedId,
               };
-              
+
               // Apply relevance filter for Facebook listings
-              if (!isRelevantHousingListing(completeListingWithContext)) {
+              if (!(await isRelevantHousingListing(completeListingWithContext))) {
                 filteredListings.push({
                   title: completeListingWithContext.title,
-                  reason: "Failed relevance check"
+                  reason: "Failed relevance check",
                 });
               } else {
                 relevantListings.push(completeListingWithContext);
               }
             });
-            
+
             // Add relevant listings to the final list
             standardizedListings.push(...relevantListings);
-            
+
             // Log filtering statistics
             if (filteredListings.length > 0) {
               logger.info(
-                `[ProcessingService] Filtered out ${filteredListings.length} irrelevant Facebook listings from batch ${batchIndex + 1}`
+                `[ProcessingService] Filtered out ${
+                  filteredListings.length
+                } irrelevant Facebook listings from batch ${batchIndex + 1}`
               );
               // Add to failedListings for logging purposes
-              filteredListings.forEach(filtered => {
+              filteredListings.forEach((filtered) => {
                 failedListings.push({
                   listingUrl: `filtered-${filtered.title.substring(0, 30)}...`,
-                  error: filtered.reason
+                  error: filtered.reason,
                 });
               });
             }
@@ -820,9 +822,9 @@ export async function batchProcessListings(
               userId: processedListing.userId || userId,
               feedId: processedListing.feedId || feedId,
             };
-            
+
             // Apply relevance filter to Craigslist listings too
-            if (isRelevantHousingListing(completeListingWithContext)) {
+            if (await isRelevantHousingListing(completeListingWithContext)) {
               standardizedListings.push(completeListingWithContext);
             } else {
               logger.info(
@@ -830,7 +832,7 @@ export async function batchProcessListings(
               );
               failedListings.push({
                 listingUrl: completeListingWithContext.postUrl,
-                error: "Failed relevance check"
+                error: "Failed relevance check",
               });
             }
           }
@@ -876,17 +878,17 @@ export async function batchProcessListings(
   }
 
   // Count filtered listings (those with "Failed relevance check" error)
-  const filteredListings = failedListings.filter(item => 
-    item.error === "Failed relevance check"
+  const filteredListings = failedListings.filter(
+    (item) => item.error === "Failed relevance check"
   );
-  const errorListings = failedListings.filter(item => 
-    item.error !== "Failed relevance check"
+  const errorListings = failedListings.filter(
+    (item) => item.error !== "Failed relevance check"
   );
-  
+
   logger.info(
     `[ProcessingService] Completed batch processing for feed ${feedId}. Successfully processed ${standardizedListings.length} of ${rawListings.length} listings. Failed: ${errorListings.length}. Filtered: ${filteredListings.length}`
   );
-  
+
   if (errorListings.length > 0) {
     logger.warn(
       `[ProcessingService] Summary of failed listings for feed ${feedId}:`,
@@ -896,7 +898,7 @@ export async function batchProcessListings(
       }
     );
   }
-  
+
   if (filteredListings.length > 0) {
     logger.info(
       `[ProcessingService] Summary of filtered listings for feed ${feedId}:`,
@@ -906,7 +908,7 @@ export async function batchProcessListings(
       }
     );
   }
-  
+
   return standardizedListings;
 }
 
