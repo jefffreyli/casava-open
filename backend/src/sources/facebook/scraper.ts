@@ -1,10 +1,10 @@
 // backend/src/sources/facebook/scraper.ts
 import { Source, ListingSource } from "@prisma/client";
-import { 
-  IScraper, 
-  RawItem, 
-  DetailedItem, 
-  StandardizedListingInput 
+import {
+  IScraper,
+  RawItem,
+  DetailedItem,
+  StandardizedListingInput,
 } from "../IScraper.js";
 import { StandardizedListing } from "../../types/listing.types.js";
 import { batchProcessListings } from "../../services/processing.service.js";
@@ -14,7 +14,8 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const FB_API_KEY = process.env.FB_API_KEY;
-const BRIGHTDATA_FACEBOOK_DATASET_ID = process.env.BRIGHTDATA_FACEBOOK_DATASET_ID;
+const BRIGHTDATA_FACEBOOK_DATASET_ID =
+  process.env.BRIGHTDATA_FACEBOOK_DATASET_ID;
 const BRIGHTDATA_API_BASE_URL = "https://api.brightdata.com/datasets/v3";
 
 // Constants for Bright Data polling
@@ -30,7 +31,7 @@ export class FacebookScraper implements IScraper {
     // For Facebook, we use the BrightData API which returns processed data
     // So we'll implement this differently - we'll get the full data here
     // and return synthetic RawItems that point to the processed data
-    
+
     const processedListings = await this.scrapeFacebookGroupViaBrightData(
       source.url,
       source.id,
@@ -42,7 +43,12 @@ export class FacebookScraper implements IScraper {
       id: listing.sourceId || `fb_post_${index}`,
       url: listing.postUrl || `${source.url}#post-${index}`,
       title: listing.title || "Facebook Post",
-      price: typeof listing.price === 'number' ? listing.price.toString() : (listing.price ? String(listing.price) : ""),
+      price:
+        typeof listing.price === "number"
+          ? listing.price.toString()
+          : listing.price
+          ? String(listing.price)
+          : "",
       location: listing.address?.city || "",
       postTime: listing.postTime || new Date().toISOString(),
       images: listing.images || [],
@@ -51,7 +57,10 @@ export class FacebookScraper implements IScraper {
     return rawItems;
   }
 
-  async getItemDetails(rawItem: RawItem, feedIdForLogging: string): Promise<DetailedItem> {
+  async getItemDetails(
+    rawItem: RawItem,
+    feedIdForLogging: string
+  ): Promise<DetailedItem> {
     // For Facebook, the details are already processed by the BrightData API
     // This method is mostly a pass-through since we get rich data from getLatestItems
     return {
@@ -67,7 +76,9 @@ export class FacebookScraper implements IScraper {
       },
       scrapedSuccessfully: true,
       extractedPostTime: rawItem.postTime,
-      extractedPostTimeText: rawItem.postTime ? `posted: ${rawItem.postTime}` : undefined,
+      extractedPostTimeText: rawItem.postTime
+        ? `posted: ${rawItem.postTime}`
+        : undefined,
     };
   }
 
@@ -81,9 +92,7 @@ export class FacebookScraper implements IScraper {
     );
 
     if (!FB_API_KEY) {
-      logger.error(
-        `[FacebookScraper] FB_API_KEY is not configured.`
-      );
+      logger.error(`[FacebookScraper] FB_API_KEY is not configured.`);
       throw new Error("Facebook API key not configured.");
     }
     if (!BRIGHTDATA_FACEBOOK_DATASET_ID) {
@@ -93,7 +102,9 @@ export class FacebookScraper implements IScraper {
       throw new Error("Bright Data Facebook Dataset ID not configured.");
     }
 
-    const payloadItem: { url: string; num_of_posts?: number } = { url: groupUrl };
+    const payloadItem: { url: string; num_of_posts?: number } = {
+      url: groupUrl,
+    };
     if (maxPostsToFetch > 0) {
       payloadItem.num_of_posts = maxPostsToFetch;
     }
@@ -250,7 +261,11 @@ export class FacebookScraper implements IScraper {
         );
 
         // Check for ready status
-        if (statusData.status === "ready" || statusData.status === "completed" || statusData.status === "done") {
+        if (
+          statusData.status === "ready" ||
+          statusData.status === "completed" ||
+          statusData.status === "done"
+        ) {
           logger.info(
             `[FacebookScraper] Snapshot ${snapshotId} is ready. Downloading data...`
           );
@@ -284,7 +299,10 @@ export class FacebookScraper implements IScraper {
           );
         }
         // Handle failure states
-        else if (statusData.status === "failed" || statusData.status === "error") {
+        else if (
+          statusData.status === "failed" ||
+          statusData.status === "error"
+        ) {
           const errorDetails = JSON.stringify(
             statusData.error_details || statusData.errors || statusData
           );
@@ -296,7 +314,10 @@ export class FacebookScraper implements IScraper {
           );
         }
         // Handle in-progress states
-        else if (statusData.status === "running" || statusData.status === "building") {
+        else if (
+          statusData.status === "running" ||
+          statusData.status === "building"
+        ) {
           logger.info(
             `[FacebookScraper] Snapshot ${snapshotId} is still processing (${statusData.status}). Continuing to poll.`
           );
@@ -345,9 +366,11 @@ export class FacebookScraper implements IScraper {
       }
     } catch (error) {
       logger.warn(
-        `[FacebookScraper] Failed to parse Facebook data as JSON: ${(error as Error).message}. Attempting to repair JSON...`
+        `[FacebookScraper] Failed to parse Facebook data as JSON: ${
+          (error as Error).message
+        }. Attempting to repair JSON...`
       );
-      
+
       // Try to repair the JSON by fixing common issues
       const repairedData = this.attemptJsonRepair(dataDump);
       if (repairedData) {
@@ -361,15 +384,27 @@ export class FacebookScraper implements IScraper {
           );
         } catch (repairError) {
           logger.error(
-            `[FacebookScraper] JSON repair failed: ${(repairError as Error).message}. Falling back to LLM text processing.`
+            `[FacebookScraper] JSON repair failed: ${
+              (repairError as Error).message
+            }. Falling back to LLM text processing.`
           );
-          return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+          return this.fallbackToLLMProcessing(
+            dataDump,
+            groupUrl,
+            feedIdForLogging,
+            maxPostsToFetch
+          );
         }
       } else {
         logger.error(
           `[FacebookScraper] JSON repair was unsuccessful. Falling back to LLM text processing.`
         );
-        return this.fallbackToLLMProcessing(dataDump, groupUrl, feedIdForLogging, maxPostsToFetch);
+        return this.fallbackToLLMProcessing(
+          dataDump,
+          groupUrl,
+          feedIdForLogging,
+          maxPostsToFetch
+        );
       }
     }
 
@@ -379,17 +414,26 @@ export class FacebookScraper implements IScraper {
 
     // Process the structured JSON data directly
     const structuredListings: any[] = [];
-    const postsToProcess = parsedData.slice(0, maxPostsToFetch > 0 ? maxPostsToFetch : undefined);
+    const postsToProcess = parsedData.slice(
+      0,
+      maxPostsToFetch > 0 ? maxPostsToFetch : undefined
+    );
 
     for (const post of postsToProcess) {
       try {
-        const structuredItem = this.extractStructuredDataFromPost(post, groupUrl, feedIdForLogging);
+        const structuredItem = this.extractStructuredDataFromPost(
+          post,
+          groupUrl,
+          feedIdForLogging
+        );
         if (structuredItem) {
           structuredListings.push(structuredItem);
         }
       } catch (error) {
         logger.error(
-          `[FacebookScraper] Error processing Facebook post: ${(error as Error).message}`,
+          `[FacebookScraper] Error processing Facebook post: ${
+            (error as Error).message
+          }`,
           { post: JSON.stringify(post).substring(0, 200) }
         );
       }
@@ -428,17 +472,28 @@ export class FacebookScraper implements IScraper {
     return validatedListings;
   }
 
-  private extractStructuredDataFromPost(post: any, groupUrl: string, feedIdForLogging: string): any | null {
-    if (!post || typeof post !== 'object') {
+  private extractStructuredDataFromPost(
+    post: any,
+    groupUrl: string,
+    feedIdForLogging: string
+  ): any | null {
+    if (!post || typeof post !== "object") {
       logger.warn(`[FacebookScraper] Invalid post object: ${typeof post}`);
       return null;
     }
 
     // Extract basic post information
-    const postId = post.id || post.post_id || `fb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const postId =
+      post.id ||
+      post.post_id ||
+      `fb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const postUrl = post.url || post.post_url || `${groupUrl}/posts/${postId}`;
     const text = post.text || post.message || post.content || "";
-    const timestamp = post.timestamp || post.created_time || post.date || new Date().toISOString();
+    const timestamp =
+      post.timestamp ||
+      post.created_time ||
+      post.date ||
+      new Date().toISOString();
 
     // Extract images from attachments array
     const images: string[] = [];
@@ -450,7 +505,10 @@ export class FacebookScraper implements IScraper {
         // Also check for other possible image URL fields
         if (attachment.image_url) images.push(attachment.image_url);
         if (attachment.src) images.push(attachment.src);
-        if (attachment.url && attachment.url.match(/\.(jpg|jpeg|png|gif|webp)($|\?)/i)) {
+        if (
+          attachment.url &&
+          attachment.url.match(/\.(jpg|jpeg|png|gif|webp)($|\?)/i)
+        ) {
           images.push(attachment.url);
         }
       }
@@ -465,8 +523,11 @@ export class FacebookScraper implements IScraper {
     }
 
     // Remove duplicates and filter valid URLs
-    const uniqueImages = [...new Set(images)].filter(img => 
-      img && typeof img === 'string' && (img.startsWith('http') || img.startsWith('data:image'))
+    const uniqueImages = [...new Set(images)].filter(
+      (img) =>
+        img &&
+        typeof img === "string" &&
+        (img.startsWith("http") || img.startsWith("data:image"))
     );
 
     // Extract price information from text
@@ -474,9 +535,9 @@ export class FacebookScraper implements IScraper {
     const pricePatterns = [
       /\$\s*([\d,]+(?:\.\d{2})?)(?:\s*\/\s*mo(?:nth)?)?/i,
       /([\d,]+(?:\.\d{2})?)\s*dollars?/i,
-      /price[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)/i
+      /price[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)/i,
     ];
-    
+
     for (const pattern of pricePatterns) {
       const match = text.match(pattern);
       if (match && match[1]) {
@@ -490,9 +551,9 @@ export class FacebookScraper implements IScraper {
     const locationPatterns = [
       /(?:near|close to|in)\s+([A-Za-z\s]+)(?:,|\.|$)/i,
       /([A-Za-z\s]+)\s+area/i,
-      /location[:\s]*([A-Za-z\s,]+)/i
+      /location[:\s]*([A-Za-z\s,]+)/i,
     ];
-    
+
     for (const pattern of locationPatterns) {
       const match = text.match(pattern);
       if (match && match[1]) {
@@ -506,7 +567,9 @@ export class FacebookScraper implements IScraper {
       id: postId,
       url: postUrl,
       post_url: postUrl,
-      title: text.split('\n')[0].substring(0, 100) + (text.length > 100 ? '...' : ''), // First line as title
+      title:
+        text.split("\n")[0].substring(0, 100) +
+        (text.length > 100 ? "..." : ""), // First line as title
       description: text,
       price: extractedPrice,
       location: locationHint,
@@ -517,7 +580,7 @@ export class FacebookScraper implements IScraper {
         original_post: post,
         extracted_images_count: uniqueImages.length,
         extracted_price: extractedPrice,
-        extracted_location: locationHint
+        extracted_location: locationHint,
       },
       scrapedSuccessfully: true,
       feedIdForProcessing: feedIdForLogging,
@@ -526,7 +589,7 @@ export class FacebookScraper implements IScraper {
       // Add Facebook-specific metadata
       facebookPostId: postId,
       facebookGroupUrl: groupUrl,
-      extractedImageUrls: uniqueImages // CRITICAL: Ensure images are available for LLM
+      extractedImageUrls: uniqueImages, // CRITICAL: Ensure images are available for LLM
     };
 
     logger.debug(
@@ -580,49 +643,61 @@ export class FacebookScraper implements IScraper {
 
   private attemptJsonRepair(dataDump: string): string | null {
     logger.info(`[FacebookScraper] Attempting to repair malformed JSON data`);
-    
+
     try {
       // Common JSON repair strategies
       let repairedData = dataDump;
-      
+
       // 1. Remove leading/trailing whitespace and non-JSON content
       repairedData = repairedData.trim();
-      
+
       // 2. Try to find and extract valid JSON from the response
       // Look for array or object patterns
       const jsonArrayMatch = repairedData.match(/\[[\s\S]*\]/);
       const jsonObjectMatch = repairedData.match(/\{[\s\S]*\}/);
-      
+
       if (jsonArrayMatch) {
         repairedData = jsonArrayMatch[0];
-        logger.debug(`[FacebookScraper] Found JSON array pattern of length ${repairedData.length}`);
+        logger.debug(
+          `[FacebookScraper] Found JSON array pattern of length ${repairedData.length}`
+        );
       } else if (jsonObjectMatch) {
         repairedData = jsonObjectMatch[0];
-        logger.debug(`[FacebookScraper] Found JSON object pattern of length ${repairedData.length}`);
+        logger.debug(
+          `[FacebookScraper] Found JSON object pattern of length ${repairedData.length}`
+        );
       }
-      
+
       // 3. Fix common JSON syntax issues
       // Remove trailing commas before closing brackets/braces
-      repairedData = repairedData.replace(/,(\s*[\]\}])/g, '$1');
-      
+      repairedData = repairedData.replace(/,(\s*[\]\}])/g, "$1");
+
       // 4. Try to handle unescaped quotes in strings (basic attempt)
       // This is tricky and may not work in all cases
-      repairedData = repairedData.replace(/"([^"\\]*(\\.[^"\\]*)*)",(\s*")/g, '"$1",$3');
-      
+      repairedData = repairedData.replace(
+        /"([^"\\]*(\\.[^"\\]*)*)",(\s*")/g,
+        '"$1",$3'
+      );
+
       // 5. Basic validation attempt
       JSON.parse(repairedData);
-      
-      logger.info(`[FacebookScraper] Successfully repaired JSON data (original: ${dataDump.length} bytes, repaired: ${repairedData.length} bytes)`);
+
+      logger.info(
+        `[FacebookScraper] Successfully repaired JSON data (original: ${dataDump.length} bytes, repaired: ${repairedData.length} bytes)`
+      );
       return repairedData;
-      
     } catch (error) {
-      logger.warn(`[FacebookScraper] JSON repair attempt failed: ${(error as Error).message}`);
-      
+      logger.warn(
+        `[FacebookScraper] JSON repair attempt failed: ${
+          (error as Error).message
+        }`
+      );
+
       // Final attempt: try to extract individual JSON objects/arrays line by line
       try {
-        const lines = dataDump.split('\n').filter(line => line.trim());
+        const lines = dataDump.split("\n").filter((line) => line.trim());
         const validJsonObjects = [];
-        
+
         for (const line of lines) {
           try {
             const parsed = JSON.parse(line.trim());
@@ -631,16 +706,22 @@ export class FacebookScraper implements IScraper {
             // Skip invalid lines
           }
         }
-        
+
         if (validJsonObjects.length > 0) {
           const repairedJson = JSON.stringify(validJsonObjects);
-          logger.info(`[FacebookScraper] Line-by-line repair successful: extracted ${validJsonObjects.length} valid JSON objects`);
+          logger.info(
+            `[FacebookScraper] Line-by-line repair successful: extracted ${validJsonObjects.length} valid JSON objects`
+          );
           return repairedJson;
         }
       } catch (lineError) {
-        logger.debug(`[FacebookScraper] Line-by-line repair also failed: ${(lineError as Error).message}`);
+        logger.debug(
+          `[FacebookScraper] Line-by-line repair also failed: ${
+            (lineError as Error).message
+          }`
+        );
       }
-      
+
       return null;
     }
   }

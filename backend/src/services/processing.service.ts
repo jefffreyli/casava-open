@@ -9,7 +9,11 @@ import logger from "../utils/logger.js";
 import { GoogleGenAI, Type } from "@google/genai";
 import crypto from "crypto";
 import dotenv from "dotenv";
-import { validateAndLimitTokens, createTokenAwareBatches } from "../utils/token-limiter.js";
+import {
+  validateAndLimitTokens,
+  createTokenAwareBatches,
+} from "../utils/token-limiter.js";
+import { isRelevantHousingListing } from "./housing-filter.js";
 
 // Load environment variables
 dotenv.config();
@@ -403,7 +407,7 @@ export async function processListingService(
       rawItem.rawFacebookDump,
       `fb-dump-${feedIdForPrompt}`
     );
-    
+
     if (tokenLimited.truncated) {
       logger.warn(
         `[ProcessingService] Facebook dump truncated from ${tokenLimited.originalLength} chars to fit token limit. Estimated tokens: ${tokenLimited.estimatedTokens}`
@@ -739,10 +743,16 @@ export async function batchProcessListings(
     `[ProcessingService] Created ${tokenAwareBatches.length} token-aware batches from ${rawListings.length} listings`
   );
 
-  for (let batchIndex = 0; batchIndex < tokenAwareBatches.length; batchIndex++) {
+  for (
+    let batchIndex = 0;
+    batchIndex < tokenAwareBatches.length;
+    batchIndex++
+  ) {
     const batch = tokenAwareBatches[batchIndex];
     logger.info(
-      `[ProcessingService] Processing batch ${batchIndex + 1} of ${tokenAwareBatches.length} with ${batch.length} items for feed ${feedId}`
+      `[ProcessingService] Processing batch ${batchIndex + 1} of ${
+        tokenAwareBatches.length
+      } with ${batch.length} items for feed ${feedId}`
     );
 
     try {
@@ -766,20 +776,63 @@ export async function batchProcessListings(
           const processedListing = result.value;
           if (Array.isArray(processedListing)) {
             // Handle array of listings (Facebook dump case)
+            const relevantListings: StandardizedListing[] = [];
+            const filteredListings: { title: string; reason: string }[] = [];
+            
             processedListing.forEach((listing) => {
-              standardizedListings.push({
+              const completeListingWithContext = {
                 ...listing,
                 userId: listing.userId || userId,
                 feedId: listing.feedId || feedId,
-              });
+              };
+              
+              // Apply relevance filter for Facebook listings
+              if (!isRelevantHousingListing(completeListingWithContext)) {
+                filteredListings.push({
+                  title: completeListingWithContext.title,
+                  reason: "Failed relevance check"
+                });
+              } else {
+                relevantListings.push(completeListingWithContext);
+              }
             });
+            
+            // Add relevant listings to the final list
+            standardizedListings.push(...relevantListings);
+            
+            // Log filtering statistics
+            if (filteredListings.length > 0) {
+              logger.info(
+                `[ProcessingService] Filtered out ${filteredListings.length} irrelevant Facebook listings from batch ${batchIndex + 1}`
+              );
+              // Add to failedListings for logging purposes
+              filteredListings.forEach(filtered => {
+                failedListings.push({
+                  listingUrl: `filtered-${filtered.title.substring(0, 30)}...`,
+                  error: filtered.reason
+                });
+              });
+            }
           } else {
-            // Handle single listing
-            standardizedListings.push({
+            // Handle single listing (typically Craigslist)
+            const completeListingWithContext = {
               ...processedListing,
               userId: processedListing.userId || userId,
               feedId: processedListing.feedId || feedId,
-            });
+            };
+            
+            // Apply relevance filter to Craigslist listings too
+            if (isRelevantHousingListing(completeListingWithContext)) {
+              standardizedListings.push(completeListingWithContext);
+            } else {
+              logger.info(
+                `[ProcessingService] Filtered out irrelevant Craigslist listing: ${completeListingWithContext.title}`
+              );
+              failedListings.push({
+                listingUrl: completeListingWithContext.postUrl,
+                error: "Failed relevance check"
+              });
+            }
           }
           logger.debug(
             `[ProcessingService] Successfully processed listing ${originalListingUrl} in batch for feed ${feedId}`
@@ -822,18 +875,38 @@ export async function batchProcessListings(
     }
   }
 
-  logger.info(
-    `[ProcessingService] Completed batch processing for feed ${feedId}. Successfully processed ${standardizedListings.length} of ${rawListings.length} listings. Failed: ${failedListings.length}`
+  // Count filtered listings (those with "Failed relevance check" error)
+  const filteredListings = failedListings.filter(item => 
+    item.error === "Failed relevance check"
   );
-  if (failedListings.length > 0) {
+  const errorListings = failedListings.filter(item => 
+    item.error !== "Failed relevance check"
+  );
+  
+  logger.info(
+    `[ProcessingService] Completed batch processing for feed ${feedId}. Successfully processed ${standardizedListings.length} of ${rawListings.length} listings. Failed: ${errorListings.length}. Filtered: ${filteredListings.length}`
+  );
+  
+  if (errorListings.length > 0) {
     logger.warn(
       `[ProcessingService] Summary of failed listings for feed ${feedId}:`,
       {
-        count: failedListings.length,
-        failures: failedListings,
+        count: errorListings.length,
+        failures: errorListings,
       }
     );
   }
+  
+  if (filteredListings.length > 0) {
+    logger.info(
+      `[ProcessingService] Summary of filtered listings for feed ${feedId}:`,
+      {
+        count: filteredListings.length,
+        filtered: filteredListings.slice(0, 10), // Log only first 10 to avoid excessive logging
+      }
+    );
+  }
+  
   return standardizedListings;
 }
 
@@ -878,7 +951,9 @@ function generatePrompt(
     extractedImageUrls: raw.extractedImageUrls || raw.images || [], // For Facebook structured data
     extractedPrice: raw.jsonDataFromDetail?.extracted_price,
     extractedLocation: raw.jsonDataFromDetail?.extracted_location,
-    isFacebookStructuredData: Boolean(raw.facebookPostId || raw.extractedImageUrls),
+    isFacebookStructuredData: Boolean(
+      raw.facebookPostId || raw.extractedImageUrls
+    ),
   };
 
   return `
