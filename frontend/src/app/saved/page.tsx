@@ -1,63 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Listing } from "@/types";
-import { SavedListingsGrid } from "@/components/saved/SavedListingsGrid";
+import { SavedListingsGrid } from "@/components/saved/savedListingsGrid";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Bookmark } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
+import { useSavedListings } from "@/hooks/useSavedListings";
 
 export default function SavedListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { getSavedListings, checkSavedStatus } = useSavedListings();
+
+  const fetchListings = useCallback(async () => {
+    if (session) {
+      setIsLoading(true);
+      const data = await getSavedListings();
+      setListings(data);
+      setIsLoading(false);
+    }
+  }, [session, getSavedListings]);
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/auth/signin");
-      return;
+    } else if (status === "authenticated") {
+      fetchListings();
     }
+  }, [status, router, fetchListings]);
 
-    const fetchSavedListings = async () => {
-      try {
-        const response = await fetch(
-          `http://localhost:3001/api/listings/saved`,
-          {
-            credentials: "include",
-          }
-        );
-        if (!response.ok) throw new Error("Failed to fetch saved listings");
-        const data = await response.json();
-        setListings(data);
-      } catch (error) {
-        console.error("Error fetching saved listings:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (status === "authenticated") {
-      fetchSavedListings();
-    }
-  }, [status, router]);
-
-  const handleRefresh = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`http://localhost:3001/api/listings/saved`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch saved listings");
-      const data = await response.json();
-      setListings(data);
-    } catch (error) {
-      console.error("Error refreshing saved listings:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // Filter the list on every render based on the global state from the hook.
+  // When a listing is unsaved, the hook broadcasts an update, this component re-renders,
+  // and the unsaved item is filtered out.
+  const visibleListings = listings.filter((listing) =>
+    checkSavedStatus(listing.id)
+  );
 
   if (status === "loading") {
     return (
@@ -84,8 +66,8 @@ export default function SavedListingsPage() {
 
           <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
             <div className="flex items-center">
-              <div className="bg-orange-500 p-2 rounded-lg mr-3">
-                <Bookmark className="h-8 w-8 text-white" />
+              <div className="bg-primary p-3 rounded-lg mr-4">
+                <BookmarkSimple className="h-6 w-6 text-white" weight="fill" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">
@@ -113,9 +95,9 @@ export default function SavedListingsPage() {
           </div>
 
           <SavedListingsGrid
-            listings={listings}
+            listings={visibleListings}
             isLoading={isLoading}
-            onRefresh={handleRefresh}
+            onRefresh={fetchListings}
           />
         </div>
       </main>

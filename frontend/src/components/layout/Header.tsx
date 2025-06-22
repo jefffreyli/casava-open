@@ -52,7 +52,7 @@ export function Header() {
               className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
               aria-label="Saved Listings"
             >
-              <Bookmark className="h-5 w-5" />
+              <Bookmark className="h-5 w-5 text-primary" />
             </Link>
           </div>
 

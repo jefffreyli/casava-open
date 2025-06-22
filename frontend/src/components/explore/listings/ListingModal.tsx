@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Heart,
   MapPin,
   BedDouble,
   Bath,
@@ -14,6 +13,7 @@ import {
   FileText,
   Info,
   CheckCircle,
+  Bookmark,
 } from "lucide-react";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -25,16 +25,16 @@ interface ListingModalProps {
   listing: Listing;
   isOpen: boolean;
   onClose: () => void;
-  isFavorite: boolean;
-  onFavoriteToggle: (isFavorite: boolean) => void;
+  isSaved: boolean;
+  onSavedToggle: () => void;
 }
 
 export function ListingModal({
   listing,
   isOpen,
   onClose,
-  isFavorite,
-  onFavoriteToggle,
+  isSaved,
+  onSavedToggle,
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const { toggleSave } = useSavedListings();
@@ -58,10 +58,9 @@ export function ListingModal({
 
   const isValidPostUrl = listing.postUrl && listing.postUrl.startsWith("http");
 
-  const handleFavoriteClick = async (e: React.MouseEvent) => {
+  const handleSavedClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const newSaveStatus = await toggleSave(listing.id);
-    onFavoriteToggle(newSaveStatus);
+    onSavedToggle();
   };
 
   const capitalizeCityName = (city: string): string => {
@@ -280,14 +279,12 @@ export function ListingModal({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-red-500"
-                  onClick={handleFavoriteClick}
-                  aria-label={
-                    isFavorite ? "Remove from favorites" : "Add to favorites"
-                  }
+                  onClick={handleSavedClick}
+                  aria-label={isSaved ? "Remove from saves" : "Add to saves"}
                 >
-                  <Heart
+                  <Bookmark
                     className={`h-5 w-5 transition-colors ${
-                      isFavorite ? "fill-red-500 text-red-500" : ""
+                      isSaved ? "fill-red-500 text-red-500" : ""
                     }`}
                   />
                 </Button>

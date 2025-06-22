@@ -7,13 +7,13 @@ const Features = () => {
   return (
     <div className="py-16">
       <div className="flex justify-center">
-      <button
-        className="flex items-center gap-2 px-3 py-1 mb-4 rounded-full bg-white border border-gray-200 text-xs font-medium shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-300"
-        aria-label="How it works"
-      >
-        <Sparkle />
-        Features
-      </button>
+        <button
+          className="flex items-center gap-2 px-3 py-1 mb-4 rounded-full bg-white border border-gray-200 text-xs font-medium shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-300"
+          aria-label="How it works"
+        >
+          <Sparkle />
+          Features
+        </button>
       </div>
 
       <div>
@@ -63,7 +63,7 @@ const Features = () => {
               aria-label="saved icon"
             />
           }
-          title="Save Your Favorite Listings"
+          title="Save Your Saved Listings"
           description="Easily save and organize listings you're interested in. Access your saved items anytime and keep track of potential deals."
           image={
             <span

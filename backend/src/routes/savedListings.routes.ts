@@ -26,4 +26,10 @@ router.get(
   savedListingsController.checkSaveStatus.bind(savedListingsController)
 );
 
+// Batch check save status for multiple listings
+router.post(
+  "/batch/status",
+  savedListingsController.batchCheckSaveStatus.bind(savedListingsController)
+);
+
 export default router;

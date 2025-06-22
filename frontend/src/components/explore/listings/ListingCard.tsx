@@ -1,9 +1,9 @@
 // src/components/listings/ListingCard.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { truncateText, calculateRelativeTime } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
-import { BookmarkSimple, FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
+import { FacebookLogo, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
@@ -11,13 +11,14 @@ import { useSavedListings } from "@/hooks/useSavedListings";
 
 // Add JetBrains Mono font import
 import "@fontsource/jetbrains-mono";
+import { toast } from "sonner";
 
 interface ListingCardProps {
   listing: Listing;
   position: "left" | "middle" | "right";
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
+export function ListingCard({ listing, position }: ListingCardProps) {
   const {
     id,
     price,
@@ -40,15 +41,8 @@ export function ListingCard({ listing }: ListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { toggleSave, checkSavedStatus } = useSavedListings();
-  const [isFavorite, setIsFavorite] = useState(false);
 
-  useEffect(() => {
-    const checkInitialSaveStatus = async () => {
-      const isSaved = await checkSavedStatus(listing.id);
-      setIsFavorite(isSaved);
-    };
-    checkInitialSaveStatus();
-  }, [listing.id, checkSavedStatus]);
+  const isSaved = checkSavedStatus(listing.id);
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -168,10 +162,25 @@ export function ListingCard({ listing }: ListingCardProps) {
       .join(" ");
   };
 
-  const handleFavoriteClick = async (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent opening modal when clicking heart
-    const newSaveStatus = await toggleSave(listing.id);
-    setIsFavorite(newSaveStatus);
+  const handleSavedClick = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent opening modal when clicking save
+    if (isSaved) {
+      toast.success("", {
+        description: "Removed from saved listings",
+        style: {
+          color: "red",
+        },
+      });
+    }
+    else {
+      toast.success("", {
+        description: "Added to saved listings",
+        style: {
+          color: "green",
+        },
+      });
+    }
+    await toggleSave(listing.id);
   };
 
   // Convert price to number if it's a string
@@ -281,17 +290,16 @@ export function ListingCard({ listing }: ListingCardProps) {
         >
           {/* Image container with fixed height */}
           <div className="relative w-full h-64 bg-gray-100">
-            {/* Favorite heart icon */}
             <button
               className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
-              onClick={handleFavoriteClick}
+              onClick={handleSavedClick}
               aria-label={
-                isFavorite ? "Remove from favorites" : "Add to favorites"
+                isSaved ? "Remove from favorites" : "Add to favorites"
               }
             >
-              <BookmarkSimple
+              <Bookmark
                 className={`h-3 w-3 ${
-                  isFavorite ? "fill-red-500 text-red-500" : "text-gray-600"
+                  isSaved ? "fill-red-500 text-red-500" : "text-gray-600"
                 }`}
               />
             </button>
@@ -438,8 +446,8 @@ export function ListingCard({ listing }: ListingCardProps) {
         listing={listing}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        isFavorite={isFavorite}
-        onFavoriteToggle={setIsFavorite}
+        isSaved={isSaved}
+        onSavedToggle={() => toggleSave(listing.id)}
       />
     </>
   );

@@ -70,4 +70,41 @@ export class SavedListingsController {
       res.status(500).json({ message: "Internal server error" });
     }
   }
+
+  async batchCheckSaveStatus(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      const { listingIds } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (
+        !listingIds ||
+        !Array.isArray(listingIds) ||
+        listingIds.length === 0
+      ) {
+        return res
+          .status(400)
+          .json({ message: "listingIds array is required" });
+      }
+
+      // Limit batch size to prevent abuse
+      if (listingIds.length > 100) {
+        return res
+          .status(400)
+          .json({ message: "Batch size cannot exceed 100" });
+      }
+
+      const results = await savedListingsService.batchIsListingSaved(
+        userId,
+        listingIds
+      );
+      res.json(results);
+    } catch (error) {
+      console.error("Error in batchCheckSaveStatus controller:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  }
 }
