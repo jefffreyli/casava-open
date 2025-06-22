@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link"; // Import Link for the sign-in prompt
 import { Button } from "@/components/ui/button"; // Assuming you want to use your Button component
-import { ArrowLeft, User, Bell } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { ArrowLeft, User } from "lucide-react";
+import NotificationSettings from "@/components/profile/NotificationSettings";
 
 // Helper function to get the appropriate API base URL
 // For server-to-server calls, use internal URLs in production if available
@@ -153,49 +153,7 @@ export default async function ProfilePage() {
                 </div>
               </div>
 
-              <div className="bg-white p-6 rounded-lg border border-gray-200">
-                <div className="flex items-center mb-6">
-                  <Bell className="h-5 w-5 text-gray-500 mr-2" />
-                  <h2 className="text-xl font-semibold">
-                    Manage Notifications
-                  </h2>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700">
-                        Email Notifications
-                      </label>
-                      <p className="text-sm text-gray-500">
-                        Receive updates about your saved listings
-                      </p>
-                    </div>
-                    <Switch defaultChecked />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700">
-                        Price Alerts
-                      </label>
-                      <p className="text-sm text-gray-500">
-                        Get notified when prices change
-                      </p>
-                    </div>
-                    <Switch defaultChecked />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700">
-                        New Listings
-                      </label>
-                      <p className="text-sm text-gray-500">
-                        Be the first to know about new listings
-                      </p>
-                    </div>
-                    <Switch defaultChecked />
-                  </div>
-                </div>
-              </div>
+              <NotificationSettings />
             </div>
           ) : (
             <div className="bg-white p-6 rounded-lg border border-gray-200 text-center">
