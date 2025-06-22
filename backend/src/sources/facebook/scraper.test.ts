@@ -7,7 +7,7 @@ import logger from "../../utils/logger.js";
 
 // Mock the dependencies
 vi.mock("../../services/processing.service.js", () => ({
-  batchProcessListings: vi.fn()
+  batchProcessListings: vi.fn(),
 }));
 
 vi.mock("../../utils/logger.js", () => ({
@@ -15,8 +15,8 @@ vi.mock("../../utils/logger.js", () => ({
     info: vi.fn(),
     error: vi.fn(),
     warn: vi.fn(),
-    debug: vi.fn()
-  }
+    debug: vi.fn(),
+  },
 }));
 
 // Mock fetch globally
@@ -25,7 +25,7 @@ global.fetch = vi.fn();
 describe("FacebookScraper", () => {
   let scraper: FacebookScraper;
   let mockSource: Source;
-  
+
   beforeEach(() => {
     vi.clearAllMocks();
     scraper = new FacebookScraper();
@@ -38,9 +38,9 @@ describe("FacebookScraper", () => {
       maxPosts: 15,
       city: "Seattle",
       lastScrape: null,
-      config: null
+      config: null,
     };
-    
+
     // Set environment variables
     process.env.FB_API_KEY = "test-api-key";
     process.env.BRIGHTDATA_FACEBOOK_DATASET_ID = "test-dataset-id";
@@ -55,13 +55,18 @@ describe("FacebookScraper", () => {
         attachments: [
           { downloadable_url: "https://example.com/image1.jpg" },
           { downloadable_url: "https://example.com/image2.jpg" },
-          { image_url: "https://example.com/image3.jpg" }
-        ]
+          { image_url: "https://example.com/image3.jpg" },
+        ],
       };
 
       // Access private method through prototype
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
       expect(result).toBeTruthy();
       expect(result.images).toHaveLength(3);
@@ -75,11 +80,16 @@ describe("FacebookScraper", () => {
       const mockPost = {
         id: "123456789",
         text: "Cozy studio available! $950/month includes utilities",
-        timestamp: "2024-01-20T10:00:00Z"
+        timestamp: "2024-01-20T10:00:00Z",
       };
 
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
       expect(result.price).toBe("$950");
       expect(result.jsonDataFromDetail.extracted_price).toBe("$950");
@@ -89,25 +99,37 @@ describe("FacebookScraper", () => {
       const mockPost = {
         id: "123456789",
         text: "Room for rent near Amazon campus in South Lake Union area",
-        timestamp: "2024-01-20T10:00:00Z"
+        timestamp: "2024-01-20T10:00:00Z",
       };
 
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
       expect(result.location).toBe("Amazon campus in South Lake Union area");
-      expect(result.jsonDataFromDetail.extracted_location).toBe("Amazon campus in South Lake Union area");
+      expect(result.jsonDataFromDetail.extracted_location).toBe(
+        "Amazon campus in South Lake Union area"
+      );
     });
 
     it("should handle posts without images", () => {
       const mockPost = {
         id: "123456789",
         text: "Looking for roommate to share 2BR apartment",
-        timestamp: "2024-01-20T10:00:00Z"
+        timestamp: "2024-01-20T10:00:00Z",
       };
 
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
       expect(result.images).toEqual([]);
       expect(result.extractedImageUrls).toEqual([]);
@@ -117,20 +139,32 @@ describe("FacebookScraper", () => {
       const mockPost = {
         id: "123456789",
         text: "Test post",
-        timestamp: "2024-01-20T10:00:00Z"
+        timestamp: "2024-01-20T10:00:00Z",
       };
 
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
-      expect(result.post_url).toBe("https://www.facebook.com/groups/testgroup/posts/123456789");
+      expect(result.post_url).toBe(
+        "https://www.facebook.com/groups/testgroup/posts/123456789"
+      );
     });
 
     it("should handle malformed post data gracefully", () => {
       const mockPost = null;
 
       const extractMethod = (scraper as any).extractStructuredDataFromPost;
-      const result = extractMethod.call(scraper, mockPost, mockSource.url, "test-feed-id");
+      const result = extractMethod.call(
+        scraper,
+        mockPost,
+        mockSource.url,
+        "test-feed-id"
+      );
 
       expect(result).toBeNull();
     });
@@ -143,23 +177,23 @@ describe("FacebookScraper", () => {
           id: "post1",
           text: "1BR apartment $1200/mo near downtown",
           timestamp: "2024-01-20T10:00:00Z",
-          attachments: [
-            { downloadable_url: "https://example.com/apt1.jpg" }
-          ]
+          attachments: [{ downloadable_url: "https://example.com/apt1.jpg" }],
         },
         {
           id: "post2",
           text: "Studio for rent $800 in Capitol Hill",
           timestamp: "2024-01-20T11:00:00Z",
           attachments: [
-            { downloadable_url: "https://example.com/studio1.jpg" }
-          ]
-        }
+            { downloadable_url: "https://example.com/studio1.jpg" },
+          ],
+        },
       ];
 
-      const { batchProcessListings } = await import("../../services/processing.service.js");
+      const { batchProcessListings } = await import(
+        "../../services/processing/processing.service.js"
+      );
       const mockBatchProcess = vi.mocked(batchProcessListings);
-      
+
       mockBatchProcess.mockResolvedValueOnce([
         {
           casavaId: "fb-seattle-post1",
@@ -168,7 +202,7 @@ describe("FacebookScraper", () => {
           description: "One bedroom apartment near downtown",
           price: 1200,
           images: ["https://example.com/apt1.jpg"],
-          postUrl: "https://www.facebook.com/groups/testgroup/posts/post1"
+          postUrl: "https://www.facebook.com/groups/testgroup/posts/post1",
         } as StandardizedListing,
         {
           casavaId: "fb-seattle-post2",
@@ -177,8 +211,8 @@ describe("FacebookScraper", () => {
           description: "Studio apartment in Capitol Hill",
           price: 800,
           images: ["https://example.com/studio1.jpg"],
-          postUrl: "https://www.facebook.com/groups/testgroup/posts/post2"
-        } as StandardizedListing
+          postUrl: "https://www.facebook.com/groups/testgroup/posts/post2",
+        } as StandardizedListing,
       ]);
 
       const processMethod = (scraper as any).processDataDump;
@@ -197,14 +231,14 @@ describe("FacebookScraper", () => {
             images: ["https://example.com/apt1.jpg"],
             extractedImageUrls: ["https://example.com/apt1.jpg"],
             price: "$1200",
-            facebookPostId: "post1"
+            facebookPostId: "post1",
           }),
           expect.objectContaining({
             images: ["https://example.com/studio1.jpg"],
             extractedImageUrls: ["https://example.com/studio1.jpg"],
             price: "$800",
-            facebookPostId: "post2"
-          })
+            facebookPostId: "post2",
+          }),
         ]),
         2,
         "system-cron",
@@ -216,9 +250,11 @@ describe("FacebookScraper", () => {
     it("should fall back to LLM text processing for non-JSON data", async () => {
       const mockTextDump = "This is not valid JSON - some random text data";
 
-      const { batchProcessListings } = await import("../../services/processing.service.js");
+      const { batchProcessListings } = await import(
+        "../../services/processing/processing.service.js"
+      );
       const mockBatchProcess = vi.mocked(batchProcessListings);
-      
+
       mockBatchProcess.mockResolvedValueOnce([]);
 
       const processMethod = (scraper as any).processDataDump;
@@ -235,8 +271,8 @@ describe("FacebookScraper", () => {
         expect.arrayContaining([
           expect.objectContaining({
             rawFacebookDump: mockTextDump,
-            sourceType: "facebook"
-          })
+            sourceType: "facebook",
+          }),
         ]),
         1,
         "system-cron",
@@ -246,13 +282,17 @@ describe("FacebookScraper", () => {
     });
 
     it("should respect maxPostsToFetch limit", async () => {
-      const mockData = Array(20).fill(null).map((_, i) => ({
-        id: `post${i}`,
-        text: `Post ${i}`,
-        timestamp: "2024-01-20T10:00:00Z"
-      }));
+      const mockData = Array(20)
+        .fill(null)
+        .map((_, i) => ({
+          id: `post${i}`,
+          text: `Post ${i}`,
+          timestamp: "2024-01-20T10:00:00Z",
+        }));
 
-      const { batchProcessListings } = await import("../../services/processing.service.js");
+      const { batchProcessListings } = await import(
+        "../../services/processing/processing.service.js"
+      );
       const mockBatchProcess = vi.mocked(batchProcessListings);
       mockBatchProcess.mockResolvedValueOnce([]);
 
@@ -267,9 +307,7 @@ describe("FacebookScraper", () => {
 
       // Should only process 5 posts
       expect(mockBatchProcess).toHaveBeenCalledWith(
-        expect.arrayContaining(
-          Array(5).fill(expect.any(Object))
-        ),
+        expect.arrayContaining(Array(5).fill(expect.any(Object))),
         expect.any(Number),
         expect.any(String),
         expect.any(String),
@@ -288,12 +326,15 @@ describe("FacebookScraper", () => {
           title: "Nice Apartment",
           price: 1500,
           images: ["https://example.com/image1.jpg"],
-          postUrl: "https://www.facebook.com/groups/testgroup/posts/post1"
-        } as StandardizedListing
+          postUrl: "https://www.facebook.com/groups/testgroup/posts/post1",
+        } as StandardizedListing,
       ];
 
       // Mock the scrapeFacebookGroupViaBrightData method to return structured data
-      const mockScrapeMethod = vi.spyOn(scraper as any, "scrapeFacebookGroupViaBrightData");
+      const mockScrapeMethod = vi.spyOn(
+        scraper as any,
+        "scrapeFacebookGroupViaBrightData"
+      );
       mockScrapeMethod.mockResolvedValueOnce(mockProcessedListings);
 
       const result = await scraper.getLatestItems(mockSource, 10);
@@ -304,7 +345,7 @@ describe("FacebookScraper", () => {
         url: expect.stringContaining("post1"),
         title: "Nice Apartment",
         price: "1500",
-        images: ["https://example.com/image1.jpg"]
+        images: ["https://example.com/image1.jpg"],
       });
 
       expect(mockScrapeMethod).toHaveBeenCalledWith(
@@ -321,18 +362,18 @@ describe("FacebookScraper", () => {
         {
           sourceId: "post1",
           title: "Valid listing",
-          postUrl: ""
+          postUrl: "",
         },
         {
           sourceId: "",
           title: "Missing sourceId",
-          postUrl: "https://facebook.com/posts/123"
+          postUrl: "https://facebook.com/posts/123",
         },
         {
           sourceId: "post3",
           title: "",
-          postUrl: "https://facebook.com/posts/456"
-        }
+          postUrl: "https://facebook.com/posts/456",
+        },
       ] as StandardizedListing[];
 
       const validateMethod = (scraper as any).validateFacebookListingsData;
@@ -345,10 +386,12 @@ describe("FacebookScraper", () => {
 
       // Should return 2 valid listings (3rd has no title)
       expect(result).toHaveLength(2);
-      
+
       // First listing should have postUrl generated
-      expect(result[0].postUrl).toBe("https://www.facebook.com/groups/testgroup#post-post1");
-      
+      expect(result[0].postUrl).toBe(
+        "https://www.facebook.com/groups/testgroup#post-post1"
+      );
+
       // Second listing should use postUrl as sourceId
       expect(result[1].sourceId).toBe("https://facebook.com/posts/123");
     });

@@ -9,7 +9,7 @@ import {
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
 import { getScraper } from "../sources/scraperFactory.js";
-import { batchProcessListings } from "./processing.service.js";
+import { batchProcessListings } from "./processing/processing.service.js";
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";

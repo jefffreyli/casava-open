@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { processListingService } from "../services/processing.service.js";
+import { processListingService } from "../services/processing/processing.service.js";
 import logger from "../utils/logger.js";
 
 /**

@@ -10,7 +10,7 @@ import {
 } from "../types/listing.types.js";
 
 import { getScraper } from "../sources/scraperFactory.js";
-import { batchProcessListings } from "../services/processing.service.js";
+import { batchProcessListings } from "../services/processing/processing.service.js";
 import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
@@ -237,9 +237,7 @@ const hourlyFeedCheckJob = new CronJob(
 
               // Use the new scraper architecture to process new URLs
               const rawItemsForLLMFromNewUrls: any[] = [];
-              const limitDetailCron = pLimit(
-                CONCURRENT_DETAIL_FETCHES_CRON
-              );
+              const limitDetailCron = pLimit(CONCURRENT_DETAIL_FETCHES_CRON);
 
               // Filter the raw items we got earlier to only include new ones
               const newRawItems = latestRawItems.filter((item) =>
@@ -260,7 +258,7 @@ const hourlyFeedCheckJob = new CronJob(
                         return await scraper.normalize(
                           detail,
                           currentFeed.id,
-                          currentFeed.userId || 'system-cron',
+                          currentFeed.userId || "system-cron",
                           currentFeed.source.city
                         );
                       } else {
@@ -284,7 +282,8 @@ const hourlyFeedCheckJob = new CronJob(
                           jsonDataFromDetail: detail.jsonData,
                           scrapedSuccessfully: true,
                           feedIdForProcessing: currentFeed.id,
-                          userIdForProcessing: currentFeed.userId || 'system-cron',
+                          userIdForProcessing:
+                            currentFeed.userId || "system-cron",
                           sourceCityNameForProcessing: currentFeed.source.city,
                         };
                       }
@@ -326,7 +325,7 @@ const hourlyFeedCheckJob = new CronJob(
                 const llmProcessedListings = await batchProcessListings(
                   rawItemsForLLMFromNewUrls,
                   CONCURRENT_LLM_CALLS_CRON, // Use cron-specific concurrency
-                  currentFeed.userId || 'system-cron',
+                  currentFeed.userId || "system-cron",
                   currentFeed.id,
                   currentFeed.source.city
                 );

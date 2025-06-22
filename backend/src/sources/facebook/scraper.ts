@@ -7,7 +7,7 @@ import {
   StandardizedListingInput,
 } from "../IScraper.js";
 import { StandardizedListing } from "../../types/listing.types.js";
-import { batchProcessListings } from "../../services/processing.service.js";
+import { batchProcessListings } from "../../services/processing/processing.service.js";
 import logger from "../../utils/logger.js";
 import dotenv from "dotenv";
 
