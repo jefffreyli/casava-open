@@ -16,7 +16,11 @@ import crypto from "crypto";
 import { craigslistMapper } from "../utils/craigslistMapper.js";
 import { getFacebookGroupForCity } from "../config/facebook-groups.js";
 import pLimit from "p-limit";
-import { findOrCreateCity, createUserCityAssociation, getCityFeeds } from "./city.service.js";
+import {
+  findOrCreateCity,
+  createUserCityAssociation,
+  getCityFeeds,
+} from "./city.service.js";
 
 /**
  * Create or access city feeds - checks for existing feeds first
@@ -26,7 +30,11 @@ export async function createCityFeeds(
   name: string,
   destination: string, // city name from Places API (e.g., "New York, NY, USA")
   userId: string
-): Promise<{ feeds: PrismaFeed[]; listings: PrismaListing[]; isNewCity: boolean }> {
+): Promise<{
+  feeds: PrismaFeed[];
+  listings: PrismaListing[];
+  isNewCity: boolean;
+}> {
   logger.info(
     `[FeedService] User ${userId} requesting access to city: "${destination}"`
   );
@@ -45,8 +53,8 @@ export async function createCityFeeds(
     where: { cityId: city.id },
     include: {
       source: true,
-      _count: { select: { listings: true } }
-    }
+      _count: { select: { listings: true } },
+    },
   });
 
   let allListings: PrismaListing[] = [];
@@ -56,16 +64,16 @@ export async function createCityFeeds(
     logger.info(
       `[FeedService] Found ${existingFeeds.length} existing feeds for ${city.displayName}. Sharing with user.`
     );
-    
+
     // Get recent listings from existing feeds
     const recentListings = await prisma.listing.findMany({
       where: {
-        feedId: { in: existingFeeds.map(f => f.id) }
+        feedId: { in: existingFeeds.map((f) => f.id) },
       },
-      orderBy: { createdAt: 'desc' },
-      take: 50 // Return recent listings for immediate display
+      orderBy: { createdAt: "desc" },
+      take: 50, // Return recent listings for immediate display
     });
-    
+
     allListings = recentListings;
   } else {
     logger.info(
@@ -76,7 +84,7 @@ export async function createCityFeeds(
     // Step 4: Create feeds for this new city
     const createdFeeds = await createFeedsForCity(city, name, userId);
     allListings = []; // New feeds start with no listings
-    
+
     logger.info(
       `[FeedService] Successfully created ${createdFeeds.length} new feed(s) for ${city.displayName}`
     );
@@ -85,10 +93,10 @@ export async function createCityFeeds(
   // Step 5: Get all feeds user has access to for this city
   const userAccessibleFeeds = await getCityFeeds(userId, city.id);
 
-  return { 
-    feeds: userAccessibleFeeds, 
+  return {
+    feeds: userAccessibleFeeds,
     listings: allListings,
-    isNewCity 
+    isNewCity,
   };
 }
 
@@ -106,7 +114,9 @@ async function createFeedsForCity(
   try {
     const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
     if (craigslistUrl) {
-      logger.info(`[FeedService] Creating Craigslist feed for ${city.displayName}`);
+      logger.info(
+        `[FeedService] Creating Craigslist feed for ${city.displayName}`
+      );
       const clResult = await createSingleFeed(
         `${namePrefix} - Craigslist`,
         craigslistUrl,
@@ -115,11 +125,15 @@ async function createFeedsForCity(
       );
       createdFeeds.push(clResult.feed);
     } else {
-      logger.warn(`[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`);
+      logger.warn(
+        `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
+      );
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${(error as Error).message}`
+      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
+        (error as Error).message
+      }`
     );
   }
 
@@ -127,7 +141,9 @@ async function createFeedsForCity(
   try {
     const facebookUrl = getFacebookGroupForCity(city.displayName);
     if (facebookUrl) {
-      logger.info(`[FeedService] Creating Facebook feed for ${city.displayName}`);
+      logger.info(
+        `[FeedService] Creating Facebook feed for ${city.displayName}`
+      );
       const fbResult = await createSingleFeed(
         `${namePrefix} - Facebook`,
         facebookUrl,
@@ -136,11 +152,15 @@ async function createFeedsForCity(
       );
       createdFeeds.push(fbResult.feed);
     } else {
-      logger.info(`[FeedService] No Facebook group configured for city: ${city.displayName}`);
+      logger.info(
+        `[FeedService] No Facebook group configured for city: ${city.displayName}`
+      );
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${(error as Error).message}`
+      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
+        (error as Error).message
+      }`
     );
   }
 
@@ -162,11 +182,13 @@ export async function createFeed(
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
   // For backward compatibility, use the new function but return only the first feed
   const result = await createCityFeeds(name, destination, userId);
-  
+
   if (result.feeds.length === 0) {
-    throw new Error(`No feeds could be created for destination: ${destination}`);
+    throw new Error(
+      `No feeds could be created for destination: ${destination}`
+    );
   }
-  
+
   // Return the first feed (likely Craigslist) for backward compatibility
   return { feed: result.feeds[0], listings: result.listings };
 }
@@ -181,7 +203,6 @@ async function createSingleFeed(
   userId: string,
   city: any // City object with id, displayName, etc.
 ): Promise<{ feed: PrismaFeed; listings: PrismaListing[] }> {
-
   logger.info(
     `Attempting to create feed with name "${name}" (URL: ${sourceUrl}), User ID: ${userId}`
   );
@@ -382,8 +403,18 @@ export async function getFeedById(
   // Adjusted return type
   logger.debug(`Fetching feed by ID: ${feedId} for User ID: ${userId}`);
   try {
+    // Check if user has access to this feed through city-based access model
     const feed = await prisma.feed.findFirst({
-      where: { id: feedId, userId },
+      where: {
+        id: feedId,
+        city: {
+          userCities: {
+            some: {
+              userId: userId,
+            },
+          },
+        },
+      },
       include: {
         source: true, // Crucial for knowing the type (Craigslist/Facebook)
         listings: {
@@ -446,10 +477,12 @@ export async function getActiveCronFeeds(): Promise<
 
 // --- Other existing functions like updateFeed, getUserFeeds, deleteFeed, updateFeedSnapshot, updateFeedStatus remain largely the same ---
 // Ensure getUserFeeds also includes the source type.
-export async function getUserFeeds(
-  userId: string
-): Promise<
-  (PrismaFeed & { source: PrismaSource; city: any; _count: { listings: number } })[]
+export async function getUserFeeds(userId: string): Promise<
+  (PrismaFeed & {
+    source: PrismaSource;
+    city: any;
+    _count: { listings: number };
+  })[]
 > {
   logger.debug(`Fetching all feeds for User ID: ${userId}`);
   try {
@@ -474,9 +507,11 @@ export async function getUserFeeds(
     });
 
     // Flatten feeds from all cities
-    const feeds = userCities.flatMap(uc => uc.city.feeds);
-    
-    logger.info(`Found ${feeds.length} feeds across ${userCities.length} cities for User ID: ${userId}.`);
+    const feeds = userCities.flatMap((uc) => uc.city.feeds);
+
+    logger.info(
+      `Found ${feeds.length} feeds across ${userCities.length} cities for User ID: ${userId}.`
+    );
     return feeds;
   } catch (error) {
     logger.error(
@@ -506,8 +541,18 @@ export async function updateFeed(
     )}`
   );
   try {
+    // Check if user has access to this feed through city-based access model
     const existingFeed = await prisma.feed.findFirst({
-      where: { id: feedId, userId },
+      where: {
+        id: feedId,
+        city: {
+          userCities: {
+            some: {
+              userId: userId,
+            },
+          },
+        },
+      },
     });
 
     if (!existingFeed) {
@@ -552,8 +597,21 @@ export async function deleteFeed(
 ): Promise<boolean> {
   logger.info(`Attempting to delete feed ID: ${feedId} for User ID: ${userId}`);
   try {
+    // Check if user has access to this feed through city-based access model
     const feed = await prisma.feed.findFirst({
-      where: { id: feedId, userId },
+      where: {
+        id: feedId,
+        city: {
+          userCities: {
+            some: {
+              userId: userId,
+            },
+          },
+        },
+      },
+      include: {
+        city: true,
+      },
     });
 
     if (!feed) {
@@ -746,8 +804,13 @@ async function processInitialFeedScraping(
       } finally {
         completedCount++;
         // Update progress periodically
-        const progress = 20 + Math.floor((completedCount / rawItems.length) * 30);
-        if (completedCount % Math.max(1, Math.floor(rawItems.length / 10)) === 0 || completedCount === rawItems.length) {
+        const progress =
+          20 + Math.floor((completedCount / rawItems.length) * 30);
+        if (
+          completedCount % Math.max(1, Math.floor(rawItems.length / 10)) ===
+            0 ||
+          completedCount === rawItems.length
+        ) {
           await prisma.feed.update({
             where: { id: feedId },
             data: {
@@ -765,7 +828,7 @@ async function processInitialFeedScraping(
     );
 
     // Filter out null results and add to detailedItems
-    detailedItems.push(...results.filter(item => item !== null));
+    detailedItems.push(...results.filter((item) => item !== null));
 
     if (detailedItems.length === 0) {
       logger.info(`[FeedService] No valid items found for feed ${feedId}`);
@@ -832,7 +895,9 @@ async function processInitialFeedScraping(
         })(),
         availableTo: (() => {
           const toDate = new Date(listing.availableTo);
-          return !isNaN(toDate.getTime()) ? toDate : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+          return !isNaN(toDate.getTime())
+            ? toDate
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
         })(),
         rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
         bathrooms:
