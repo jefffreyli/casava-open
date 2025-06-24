@@ -172,6 +172,7 @@ export async function processListingService(
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        responseSchema: listingSchema,
       },
     });
 
@@ -373,6 +374,7 @@ export async function processListingService(
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        responseSchema: listingSchema,
       },
     });
     const responseText =
@@ -394,6 +396,7 @@ export async function processListingService(
       const finalCasavaId =
         parsedData.casavaId || `${feedIdFromContext}-${finalSourceId}`;
 
+      console.log("parsed timeframe", parsedData.availableFrom, parsedData.availableTo);
       const standardizedListing: StandardizedListing = {
         casavaId: finalCasavaId,
         sourceId: finalSourceId,
@@ -470,6 +473,7 @@ export async function batchProcessListings(
   // Create token-aware batches
   const getListingContent = (listing: any): string => {
     if (listing.rawFacebookDump) {
+      console.log("rawFacebookDump", listing.rawFacebookDump);
       return listing.rawFacebookDump;
     }
     return JSON.stringify(listing);
@@ -527,6 +531,8 @@ export async function batchProcessListings(
                 userId: listing.userId || userId,
                 feedId: listing.feedId || feedId,
               };
+              // Add the listing to relevantListings array
+              relevantListings.push(completeListingWithContext);
             });
 
             // Add relevant listings to the final list
@@ -554,6 +560,8 @@ export async function batchProcessListings(
               userId: processedListing.userId || userId,
               feedId: processedListing.feedId || feedId,
             };
+            // Add the single listing to standardizedListings array
+            standardizedListings.push(completeListingWithContext);
           }
           logger.debug(
             `[ProcessingService] Successfully processed listing ${originalListingUrl} in batch for feed ${feedId}`
