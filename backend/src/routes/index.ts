@@ -9,6 +9,7 @@ import rankingRoutes from "./ranking.routes.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 import logger from "../utils/logger.js";
 import checkoutRoutes from "./checkout.routes.js";
+import testRoutes from "./test.routes.js";
 
 const router = Router();
 
@@ -50,5 +51,11 @@ router.get("/health", (req, res) => {
   logger.info("[Router] Health check accessed.");
   res.status(200).json({ status: "UP", timestamp: new Date().toISOString() });
 });
+
+// Test routes for development (only in development mode)
+if (process.env.NODE_ENV !== "production") {
+  router.use("/test", testRoutes);
+  logger.info("[Router] /api/test routes configured (development only).");
+}
 
 export default router;

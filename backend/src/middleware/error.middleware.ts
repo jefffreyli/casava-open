@@ -12,6 +12,7 @@
 import { Request, Response, NextFunction } from "express";
 import logger from "../utils/logger.js";
 import { AppError } from "../types/error.types.js";
+import { getFirstAppReference, formatFileLineReference } from "../utils/stackTrace.js";
 
 export const errorMiddleware = (
   error: Error | AppError,
@@ -24,18 +25,24 @@ export const errorMiddleware = (
   // Default error values
   const status = (error as AppError).status || 500;
   const message = error.message || "Something went wrong";
+  
+  // Extract file:line reference
+  const fileLineRef = getFirstAppReference(error.stack);
+  const fileLineString = fileLineRef ? formatFileLineReference(fileLineRef) : null;
 
   // Log error for server-side debugging
   if (status >= 500) {
-    logger.error(`[${status}] ${error.message}`, {
+    logger.error(`[${status}] ${error.message}${fileLineString ? ` at ${fileLineString}` : ''}`, {
       stack: error.stack,
       path: req.path,
       method: req.method,
+      fileLineRef: fileLineRef || undefined,
     });
   } else {
-    logger.warn(`[${status}] ${error.message}`, {
+    logger.warn(`[${status}] ${error.message}${fileLineString ? ` at ${fileLineString}` : ''}`, {
       path: req.path,
       method: req.method,
+      fileLineRef: fileLineRef || undefined,
     });
   }
 
@@ -44,7 +51,11 @@ export const errorMiddleware = (
     error: {
       status,
       message,
-      ...(isDevelopment && { stack: error.stack }),
+      ...(isDevelopment && { 
+        stack: error.stack,
+        fileLineRef: fileLineString,
+        location: fileLineRef || undefined
+      }),
     },
   });
 };

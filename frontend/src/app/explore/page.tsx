@@ -502,6 +502,13 @@ export default function ExplorePage() {
                       ? displayError
                       : (displayError as Error).message}
                   </p>
+                  {process.env.NODE_ENV === 'development' && 
+                   typeof displayError === 'object' && 
+                   (displayError as any).fileLineRef && (
+                    <p className="text-sm mt-1 font-mono text-red-500">
+                      at {(displayError as any).fileLineRef}
+                    </p>
+                  )}
                   <Button
                     onClick={handleRefreshAction}
                     variant="outline"

@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import mainRouter from "./routes/index.js";
 import logger from "./utils/logger.js";
 import cookieParser from "cookie-parser";
+import { errorMiddleware } from "./middleware/error.middleware.js";
 
 dotenv.config();
 
@@ -40,22 +41,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 app.use("/api", mainRouter);
 logger.info("[App] Main API router configured under /api.");
 
-// Centralized error handling middleware
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  logger.error(
-    `[ErrorHandler] Unhandled error for ${req.method} ${req.originalUrl}: ${err.message}`,
-    {
-      stack: err.stack,
-    }
-  );
-
-  const isDevelopment = process.env.NODE_ENV !== "production";
-  const statusCode = (err as any).status || 500; // Use error's status or default to 500
-
-  res.status(statusCode).json({
-    message: (err as any).isOperational ? err.message : "Internal Server Error",
-    ...(isDevelopment && { errorDetails: err.message, stack: err.stack }),
-  });
-});
+// Use the centralized error handling middleware
+app.use(errorMiddleware);
 
 export default app;

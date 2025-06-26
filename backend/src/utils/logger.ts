@@ -1,5 +1,6 @@
 // backend/src/utils/logger.ts
 import winston from "winston";
+import { getFirstAppReference, formatFileLineReference } from "./stackTrace.js";
 
 const { createLogger, format, transports } = winston;
 const { combine, timestamp, printf, colorize, errors } = format;
@@ -7,8 +8,14 @@ const { combine, timestamp, printf, colorize, errors } = format;
 const logFormat = printf(
   ({ level, message, timestamp: ts, stack, ...metadata }) => {
     let msg = `${ts} ${level}: ${message}`;
-    if (stack) {
-      // For errors, the stack trace might already be part of the message or in the 'stack' property
+    
+    // Extract file:line reference from stack if available
+    if (stack && typeof stack === 'string') {
+      const fileLineRef = getFirstAppReference(stack);
+      if (fileLineRef) {
+        msg += ` at ${formatFileLineReference(fileLineRef)}`;
+      }
+      // Add full stack trace after the file:line reference
       msg += ` - Stack: ${stack}`;
     }
 

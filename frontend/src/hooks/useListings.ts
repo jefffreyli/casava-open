@@ -56,11 +56,22 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       `[useListings fetcher] Failed to fetch listings from ${url}. Status: ${response.status}`,
       errorBody
     );
+    
+    // Create error with backend error details
     const error = new Error(
-      errorBody.message ||
+      errorBody.error?.message || errorBody.message ||
         `Failed to fetch listings: ${response.status} ${response.statusText}`
     );
     (error as any).status = response.status; // Attach status to error object for SWR
+    
+    // Attach file:line reference if available from backend
+    if (errorBody.error?.fileLineRef) {
+      (error as any).fileLineRef = errorBody.error.fileLineRef;
+    }
+    if (errorBody.error?.location) {
+      (error as any).location = errorBody.error.location;
+    }
+    
     throw error;
   }
 
