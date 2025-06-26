@@ -137,20 +137,20 @@ async function createFeedsForCity(
     );
   }
 
-  // Create Facebook feed if available
+  // Create Facebook Apify feed
   try {
     const facebookUrl = getFacebookGroupForCity(city.displayName);
     if (facebookUrl) {
       logger.info(
-        `[FeedService] Creating Facebook feed for ${city.displayName}`
+        `[FeedService] Creating Facebook Apify feed for ${city.displayName}`
       );
-      const fbResult = await createSingleFeed(
+      const fbApifyResult = await createSingleFeed(
         `${namePrefix} - Facebook`,
         facebookUrl,
         creatorUserId,
         city
       );
-      createdFeeds.push(fbResult.feed);
+      createdFeeds.push(fbApifyResult.feed);
     } else {
       logger.info(
         `[FeedService] No Facebook group configured for city: ${city.displayName}`
@@ -158,9 +158,9 @@ async function createFeedsForCity(
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
-        (error as Error).message
-      }`
+      `[FeedService] Error creating Facebook Apify feed for ${
+        city.displayName
+      }: ${(error as Error).message}`
     );
   }
 
@@ -168,9 +168,7 @@ async function createFeedsForCity(
   try {
     const airbnbUrl = generateAirbnbSearchUrl(city.displayName);
     if (airbnbUrl) {
-      logger.info(
-        `[FeedService] Creating Airbnb feed for ${city.displayName}`
-      );
+      logger.info(`[FeedService] Creating Airbnb feed for ${city.displayName}`);
       const airbnbResult = await createSingleFeed(
         `${namePrefix} - Airbnb`,
         airbnbUrl,
@@ -212,7 +210,7 @@ function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
 
   // Extract the primary location (before the first comma)
   const primaryLocation = cityDisplayName.split(",")[0].trim();
-  
+
   if (!primaryLocation) {
     logger.warn(
       `[FeedService] Could not extract primary location from city name: ${cityDisplayName}`
@@ -225,7 +223,7 @@ function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
   logger.info(
     `[FeedService] Generated Airbnb search URL for city: ${cityDisplayName}`
   );
-  
+
   return cityDisplayName;
 }
 
@@ -289,9 +287,11 @@ async function createSingleFeed(
       baseUrl = urlObject.toString();
 
       if (baseUrl.includes("facebook.com/groups/")) {
-        feedSourceType = "facebook";
+        feedSourceType = "facebook-apify";
         // Extract group name or use a generic name if hard to get
-        const groupPathMatch = baseUrl.match(/facebook\.com\/groups\/([^/?#]+)/);
+        const groupPathMatch = baseUrl.match(
+          /facebook\.com\/groups\/([^/?#]+)/
+        );
         const groupIdentifier = groupPathMatch
           ? groupPathMatch[1]
           : "UnknownGroup";
@@ -947,13 +947,15 @@ async function processInitialFeedScraping(
       const listingsToSave = processedListings.map((listing) => ({
         casavaId:
           listing.casavaId ||
-          `${feedSourceType === "facebook" 
-            ? "fb" 
-            : feedSourceType === "airbnb"
-            ? "airbnb"
-            : "cl"}-${
-            sourceRecord.city
-          }-${listing.sourceId || crypto.randomBytes(8).toString("hex")}`,
+          `${
+            feedSourceType === "facebook" || feedSourceType === "facebook-apify"
+              ? "fb"
+              : feedSourceType === "airbnb"
+              ? "airbnb"
+              : "cl"
+          }-${sourceRecord.city}-${
+            listing.sourceId || crypto.randomBytes(8).toString("hex")
+          }`,
         sourceId:
           listing.sourceId ||
           listing.postUrl?.split("/").pop()?.replace(".html", "") ||
@@ -992,7 +994,7 @@ async function processInitialFeedScraping(
           : new Date().toISOString(),
         postUrl: listing.postUrl,
         source:
-          feedSourceType === "facebook"
+          feedSourceType === "facebook" || feedSourceType === "facebook-apify"
             ? ListingSource.facebook
             : feedSourceType === "airbnb"
             ? ListingSource.airbnb

@@ -49,6 +49,10 @@ export function ListingCard({ listing, position }: ListingCardProps) {
 
   // Determine source for display
   const isFromCraigslist = source === ListingSource.CRAIGSLIST;
+  const isFromFacebook =
+    source === ListingSource.FACEBOOK ||
+    source === ListingSource.FACEBOOK_APIFY;
+  const isFromAirbnb = source === ListingSource.AIRBNB;
 
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
@@ -63,10 +67,14 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     ? "bg-blue-100 border border-blue-300 text-blue-700"
     : "bg-primary/10 border border-primary text-primary";
 
-  // Source badge style
+  // Source badge style based on platform
   const sourceBadgeStyle = isFromCraigslist
     ? "bg-purple-100 border border-purple-300 text-purple-700"
-    : "bg-blue-100 border border-blue-300 text-blue-700";
+    : isFromFacebook
+    ? "bg-blue-100 border border-blue-300 text-blue-700"
+    : isFromAirbnb
+    ? "bg-red-100 border border-red-300 text-red-700"
+    : "bg-gray-100 border border-gray-300 text-gray-700";
 
   // Customize display text based on intent
   const titleText =
@@ -81,7 +89,10 @@ export function ListingCard({ listing, position }: ListingCardProps) {
 
   const badgeIcon = isLookingForHousing ? (
     <MagnifyingGlass size={14} weight="fill" />
+  ) : isFromFacebook ? (
+    <FacebookLogo size={14} weight="fill" />
   ) : (
+    // For Airbnb and other sources, we can use a generic home icon or the Facebook icon as fallback
     <FacebookLogo size={14} weight="fill" />
   );
 
@@ -171,8 +182,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
           color: "red",
         },
       });
-    }
-    else {
+    } else {
       toast.success("", {
         description: "Added to saved listings",
         style: {
@@ -393,7 +403,13 @@ export function ListingCard({ listing, position }: ListingCardProps) {
               <span
                 className={`${sourceBadgeStyle} px-2 py-1 rounded-full text-xs font-bold`}
               >
-                {isFromCraigslist ? "Craigslist" : "Facebook"}
+                {isFromCraigslist
+                  ? "Craigslist"
+                  : isFromFacebook
+                  ? "Facebook"
+                  : isFromAirbnb
+                  ? "Airbnb"
+                  : "Other"}
               </span>
             </div>
 

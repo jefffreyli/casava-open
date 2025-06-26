@@ -52,6 +52,10 @@ export function AnimatedPanel({
   } = listing;
 
   const isFromCraigslist = source === ListingSource.CRAIGSLIST;
+  const isFromFacebook =
+    source === ListingSource.FACEBOOK ||
+    source === ListingSource.FACEBOOK_APIFY;
+  const isFromAirbnb = source === ListingSource.AIRBNB;
 
   const originalPostTimeAgo = React.useMemo(() => {
     if (!postTime) return "Unknown time";
@@ -127,15 +131,29 @@ export function AnimatedPanel({
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs ${
               isFromCraigslist
                 ? "bg-purple-100 text-purple-700"
-                : "bg-blue-100 text-blue-700"
+                : isFromFacebook
+                ? "bg-blue-100 text-blue-700"
+                : isFromAirbnb
+                ? "bg-red-100 text-red-700"
+                : "bg-gray-100 text-gray-700"
             }`}
           >
             {isFromCraigslist ? (
               <Globe className="h-3 w-3" />
-            ) : (
+            ) : isFromFacebook ? (
               <FacebookLogo size={12} weight="fill" />
+            ) : (
+              <Globe className="h-3 w-3" />
             )}
-            <span>{isFromCraigslist ? "Craigslist" : "Facebook"}</span>
+            <span>
+              {isFromCraigslist
+                ? "Craigslist"
+                : isFromFacebook
+                ? "Facebook"
+                : isFromAirbnb
+                ? "Airbnb"
+                : "Other"}
+            </span>
           </div>
         </div>
 

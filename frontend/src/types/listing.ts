@@ -6,6 +6,7 @@ export enum ListingIntent {
 
 export enum ListingSource {
   FACEBOOK = "facebook",
+  FACEBOOK_APIFY = "facebook-apify",
   CRAIGSLIST = "craigslist",
   AIRBNB = "airbnb",
 }

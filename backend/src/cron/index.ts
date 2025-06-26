@@ -357,8 +357,9 @@ const hourlyFeedCheckJob = new CronJob(
                     const casava_id =
                       standardizedListing.casavaId ||
                       `${
-                        currentFeed.source.type === "facebook" 
-                          ? "fb" 
+                        currentFeed.source.type === "facebook" ||
+                        currentFeed.source.type === "facebook-apify"
+                          ? "fb"
                           : currentFeed.source.type === "airbnb"
                           ? "airbnb"
                           : "cl"
@@ -420,7 +421,8 @@ const hourlyFeedCheckJob = new CronJob(
                       postTime: finalPostTime,
                       postUrl: standardizedListing.postUrl,
                       source:
-                        currentFeed.source.type === "facebook"
+                        currentFeed.source.type === "facebook" ||
+                        currentFeed.source.type === "facebook-apify"
                           ? PrismaListingSourceEnum.facebook
                           : currentFeed.source.type === "airbnb"
                           ? PrismaListingSourceEnum.airbnb

@@ -114,7 +114,10 @@ export default function useFeeds(): UseFeedsReturn {
   ): Feed => {
     let sourceName: FeedSource = "Craigslist";
     if (backendFeed.source?.type) {
-      if (backendFeed.source.type.toLowerCase() === "facebook") {
+      if (
+        backendFeed.source.type.toLowerCase() === "facebook" ||
+        backendFeed.source.type.toLowerCase() === "facebook-apify"
+      ) {
         sourceName = "Facebook";
       } else if (backendFeed.source.type.toLowerCase() === "craigslist") {
         sourceName = "Craigslist";

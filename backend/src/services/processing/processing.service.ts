@@ -149,10 +149,14 @@ export async function processListingService(
       );
     }
 
-    logger.warn(`[ProcessingService] Calling isSubletListing for Facebook DUMP from ${sourceUrlForPrompt}`);
+    logger.warn(
+      `[ProcessingService] Calling isSubletListing for Facebook DUMP from ${sourceUrlForPrompt}`
+    );
     const isSublet = await isSubletListing(tokenLimited.content);
-    if(!isSublet) {
-      logger.info(`[ProcessingService] Filtered out non-sublet Facebook listing from ${sourceUrlForPrompt}`);
+    if (!isSublet) {
+      logger.info(
+        `[ProcessingService] Filtered out non-sublet Facebook listing from ${sourceUrlForPrompt}`
+      );
       return [];
     }
 
@@ -396,7 +400,11 @@ export async function processListingService(
       const finalCasavaId =
         parsedData.casavaId || `${feedIdFromContext}-${finalSourceId}`;
 
-      console.log("parsed timeframe", parsedData.availableFrom, parsedData.availableTo);
+      console.log(
+        "parsed timeframe",
+        parsedData.availableFrom,
+        parsedData.availableTo
+      );
       const standardizedListing: StandardizedListing = {
         casavaId: finalCasavaId,
         sourceId: finalSourceId,
@@ -435,7 +443,9 @@ export async function processListingService(
             ? ListingSource.CRAIGSLIST
             : postUrl.includes("facebook.com")
             ? ListingSource.FACEBOOK
-            : ListingSource.AIRBNB),
+            : postUrl.includes("airbnb.com")
+            ? ListingSource.AIRBNB
+            : ListingSource.CRAIGSLIST), // Default to craigslist for unknown URLs
         intent: parsedData.intent || ListingIntent.OFFERING,
         userId: userIdFromContext || null,
         feedId: feedIdFromContext,
@@ -640,4 +650,3 @@ export async function batchProcessListings(
 
   return standardizedListings;
 }
-
