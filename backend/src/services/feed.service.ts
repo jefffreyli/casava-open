@@ -111,58 +111,58 @@ async function createFeedsForCity(
   const createdFeeds: PrismaFeed[] = [];
 
   // Create Craigslist feed
-  // try {
-  //   const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
-  //   if (craigslistUrl) {
-  //     logger.info(
-  //       `[FeedService] Creating Craigslist feed for ${city.displayName}`
-  //     );
-  //     const clResult = await createSingleFeed(
-  //       `${namePrefix} - Craigslist`,
-  //       craigslistUrl,
-  //       creatorUserId,
-  //       city
-  //     );
-  //     createdFeeds.push(clResult.feed);
-  //   } else {
-  //     logger.warn(
-  //       `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
-  //     );
-  //   }
-  // } catch (error) {
-  //   logger.error(
-  //     `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
-  //       (error as Error).message
-  //     }`
-  //   );
-  // }
+  try {
+    const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
+    if (craigslistUrl) {
+      logger.info(
+        `[FeedService] Creating Craigslist feed for ${city.displayName}`
+      );
+      const clResult = await createSingleFeed(
+        `${namePrefix} - Craigslist`,
+        craigslistUrl,
+        creatorUserId,
+        city
+      );
+      createdFeeds.push(clResult.feed);
+    } else {
+      logger.warn(
+        `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
+      );
+    }
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
+        (error as Error).message
+      }`
+    );
+  }
 
-  // // Create Facebook feed if available
-  // try {
-  //   const facebookUrl = getFacebookGroupForCity(city.displayName);
-  //   if (facebookUrl) {
-  //     logger.info(
-  //       `[FeedService] Creating Facebook feed for ${city.displayName}`
-  //     );
-  //     const fbResult = await createSingleFeed(
-  //       `${namePrefix} - Facebook`,
-  //       facebookUrl,
-  //       creatorUserId,
-  //       city
-  //     );
-  //     createdFeeds.push(fbResult.feed);
-  //   } else {
-  //     logger.info(
-  //       `[FeedService] No Facebook group configured for city: ${city.displayName}`
-  //     );
-  //   }
-  // } catch (error) {
-  //   logger.error(
-  //     `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
-  //       (error as Error).message
-  //     }`
-  //   );
-  // }
+  // Create Facebook feed if available
+  try {
+    const facebookUrl = getFacebookGroupForCity(city.displayName);
+    if (facebookUrl) {
+      logger.info(
+        `[FeedService] Creating Facebook feed for ${city.displayName}`
+      );
+      const fbResult = await createSingleFeed(
+        `${namePrefix} - Facebook`,
+        facebookUrl,
+        creatorUserId,
+        city
+      );
+      createdFeeds.push(fbResult.feed);
+    } else {
+      logger.info(
+        `[FeedService] No Facebook group configured for city: ${city.displayName}`
+      );
+    }
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
+        (error as Error).message
+      }`
+    );
+  }
 
   // Create Airbnb feed
   try {
