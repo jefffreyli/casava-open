@@ -433,7 +433,9 @@ export async function processListingService(
           parsedData.source ||
           (postUrl.includes("craigslist.org")
             ? ListingSource.CRAIGSLIST
-            : ListingSource.FACEBOOK),
+            : postUrl.includes("facebook.com")
+            ? ListingSource.FACEBOOK
+            : ListingSource.AIRBNB),
         intent: parsedData.intent || ListingIntent.OFFERING,
         userId: userIdFromContext || null,
         feedId: feedIdFromContext,

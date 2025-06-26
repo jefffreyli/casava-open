@@ -101,7 +101,7 @@ export async function createCityFeeds(
 }
 
 /**
- * Create all available feeds for a city (Craigslist + Facebook)
+ * Create all available feeds for a city (Craigslist + Facebook + Airbnb)
  */
 async function createFeedsForCity(
   city: any,
@@ -111,54 +111,81 @@ async function createFeedsForCity(
   const createdFeeds: PrismaFeed[] = [];
 
   // Create Craigslist feed
+  // try {
+  //   const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
+  //   if (craigslistUrl) {
+  //     logger.info(
+  //       `[FeedService] Creating Craigslist feed for ${city.displayName}`
+  //     );
+  //     const clResult = await createSingleFeed(
+  //       `${namePrefix} - Craigslist`,
+  //       craigslistUrl,
+  //       creatorUserId,
+  //       city
+  //     );
+  //     createdFeeds.push(clResult.feed);
+  //   } else {
+  //     logger.warn(
+  //       `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
+  //     );
+  //   }
+  // } catch (error) {
+  //   logger.error(
+  //     `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
+  //       (error as Error).message
+  //     }`
+  //   );
+  // }
+
+  // // Create Facebook feed if available
+  // try {
+  //   const facebookUrl = getFacebookGroupForCity(city.displayName);
+  //   if (facebookUrl) {
+  //     logger.info(
+  //       `[FeedService] Creating Facebook feed for ${city.displayName}`
+  //     );
+  //     const fbResult = await createSingleFeed(
+  //       `${namePrefix} - Facebook`,
+  //       facebookUrl,
+  //       creatorUserId,
+  //       city
+  //     );
+  //     createdFeeds.push(fbResult.feed);
+  //   } else {
+  //     logger.info(
+  //       `[FeedService] No Facebook group configured for city: ${city.displayName}`
+  //     );
+  //   }
+  // } catch (error) {
+  //   logger.error(
+  //     `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
+  //       (error as Error).message
+  //     }`
+  //   );
+  // }
+
+  // Create Airbnb feed
   try {
-    const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
-    if (craigslistUrl) {
+    const airbnbUrl = generateAirbnbSearchUrl(city.displayName);
+    if (airbnbUrl) {
       logger.info(
-        `[FeedService] Creating Craigslist feed for ${city.displayName}`
+        `[FeedService] Creating Airbnb feed for ${city.displayName}`
       );
-      const clResult = await createSingleFeed(
-        `${namePrefix} - Craigslist`,
-        craigslistUrl,
+      const airbnbResult = await createSingleFeed(
+        `${namePrefix} - Airbnb`,
+        airbnbUrl,
         creatorUserId,
         city
       );
-      createdFeeds.push(clResult.feed);
+      createdFeeds.push(airbnbResult.feed);
     } else {
       logger.warn(
-        `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
+        `[FeedService] Could not generate Airbnb URL for city: ${city.displayName}`
       );
     }
   } catch (error) {
     logger.error(
-      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
-        (error as Error).message
-      }`
-    );
-  }
-
-  // Create Facebook feed if available
-  try {
-    const facebookUrl = getFacebookGroupForCity(city.displayName);
-    if (facebookUrl) {
-      logger.info(
-        `[FeedService] Creating Facebook feed for ${city.displayName}`
-      );
-      const fbResult = await createSingleFeed(
-        `${namePrefix} - Facebook`,
-        facebookUrl,
-        creatorUserId,
-        city
-      );
-      createdFeeds.push(fbResult.feed);
-    } else {
-      logger.info(
-        `[FeedService] No Facebook group configured for city: ${city.displayName}`
-      );
-    }
-  } catch (error) {
-    logger.error(
-      `[FeedService] Error creating Facebook feed for ${city.displayName}: ${
+      `[FeedService] Error creating Airbnb feed for ${city.displayName}: ${
         (error as Error).message
       }`
     );
@@ -169,6 +196,37 @@ async function createFeedsForCity(
   }
 
   return createdFeeds;
+}
+
+/**
+ * Generate Airbnb search URL for a city
+ * Airbnb scraper uses location search strings instead of URLs
+ */
+function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
+  if (!cityDisplayName || typeof cityDisplayName !== "string") {
+    logger.warn(
+      `[FeedService] Received invalid city name for Airbnb URL generation: ${cityDisplayName}`
+    );
+    return null;
+  }
+
+  // Extract the primary location (before the first comma)
+  const primaryLocation = cityDisplayName.split(",")[0].trim();
+  
+  if (!primaryLocation) {
+    logger.warn(
+      `[FeedService] Could not extract primary location from city name: ${cityDisplayName}`
+    );
+    return null;
+  }
+
+  // For Airbnb, we use the full city display name as the search location
+  // This provides better context for the Apify scraper
+  logger.info(
+    `[FeedService] Generated Airbnb search URL for city: ${cityDisplayName}`
+  );
+  
+  return cityDisplayName;
 }
 
 /**
@@ -209,44 +267,54 @@ async function createSingleFeed(
   let newFeedRecord: PrismaFeed | null = null;
 
   try {
-    const urlObject = new URL(sourceUrl);
-    // Basic normalization for Craigslist, Facebook URLs might not need this.
-    if (sourceUrl.includes("craigslist.org")) {
-      urlObject.searchParams.delete("format"); // Craigslist specific
-      urlObject.hash = "";
-    }
-    const baseUrl = urlObject.toString();
-
-    const feedInternalId = crypto.randomBytes(12).toString("hex");
-    const sourceUrlHostname = urlObject.hostname;
-
+    let baseUrl: string;
     let feedSourceType: string;
     let sourceDisplayName: string;
     let sourceCity: string;
 
-    if (baseUrl.includes("facebook.com/groups/")) {
-      feedSourceType = "facebook";
-      // Extract group name or use a generic name if hard to get
-      const groupPathMatch = baseUrl.match(/facebook\.com\/groups\/([^/?#]+)/);
-      const groupIdentifier = groupPathMatch
-        ? groupPathMatch[1]
-        : "UnknownGroup";
-      sourceDisplayName = `Facebook Group - ${groupIdentifier}`;
-      // Use the city's display name for consistency
+    // Check if this is an Airbnb feed (by name) first
+    if (name.includes("Airbnb")) {
+      feedSourceType = "airbnb";
       sourceCity = city.displayName;
-    } else if (baseUrl.includes("craigslist.org")) {
-      feedSourceType = "craigslist";
-      sourceCity = city.displayName; // Use consistent city name
-      sourceDisplayName = `Craigslist - ${city.displayName}`;
+      sourceDisplayName = `Airbnb - ${city.displayName}`;
+      baseUrl = sourceUrl; // For Airbnb, the sourceUrl is just the place name
     } else {
-      // Default or throw error for unsupported URL
-      logger.error(
-        `[FeedService] Unsupported URL type for feed creation: ${sourceUrl}`
-      );
-      throw new Error(
-        "Unsupported feed URL type. Only Craigslist and Facebook Group URLs are supported."
-      );
+      // Handle URL-based sources (Craigslist, Facebook)
+      const urlObject = new URL(sourceUrl);
+      // Basic normalization for Craigslist, Facebook URLs might not need this.
+      if (sourceUrl.includes("craigslist.org")) {
+        urlObject.searchParams.delete("format"); // Craigslist specific
+        urlObject.hash = "";
+      }
+      baseUrl = urlObject.toString();
+
+      if (baseUrl.includes("facebook.com/groups/")) {
+        feedSourceType = "facebook";
+        // Extract group name or use a generic name if hard to get
+        const groupPathMatch = baseUrl.match(/facebook\.com\/groups\/([^/?#]+)/);
+        const groupIdentifier = groupPathMatch
+          ? groupPathMatch[1]
+          : "UnknownGroup";
+        sourceDisplayName = `Facebook Group - ${groupIdentifier}`;
+        // Use the city's display name for consistency
+        sourceCity = city.displayName;
+      } else if (baseUrl.includes("craigslist.org")) {
+        feedSourceType = "craigslist";
+        sourceCity = city.displayName; // Use consistent city name
+        sourceDisplayName = `Craigslist - ${city.displayName}`;
+      } else {
+        // Default or throw error for unsupported URL
+        logger.error(
+          `[FeedService] Unsupported URL type for feed creation: ${sourceUrl}`
+        );
+        throw new Error(
+          "Unsupported feed URL type. Only Craigslist, Facebook Group, and Airbnb URLs are supported."
+        );
+      }
     }
+
+    const feedInternalId = crypto.randomBytes(12).toString("hex");
+    // Note: sourceUrlHostname is only available for URL-based sources, not Airbnb
 
     let sourceRecord = await prisma.source.findUnique({
       where: { url: baseUrl }, // Unique by the exact URL provided for the feed
@@ -879,7 +947,11 @@ async function processInitialFeedScraping(
       const listingsToSave = processedListings.map((listing) => ({
         casavaId:
           listing.casavaId ||
-          `${feedSourceType === "facebook" ? "fb" : "cl"}-${
+          `${feedSourceType === "facebook" 
+            ? "fb" 
+            : feedSourceType === "airbnb"
+            ? "airbnb"
+            : "cl"}-${
             sourceRecord.city
           }-${listing.sourceId || crypto.randomBytes(8).toString("hex")}`,
         sourceId:
@@ -922,6 +994,8 @@ async function processInitialFeedScraping(
         source:
           feedSourceType === "facebook"
             ? ListingSource.facebook
+            : feedSourceType === "airbnb"
+            ? ListingSource.airbnb
             : ListingSource.craigslist,
         intent: listing.intent || "OFFERING",
         feedId: feedId,

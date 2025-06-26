@@ -357,7 +357,11 @@ const hourlyFeedCheckJob = new CronJob(
                     const casava_id =
                       standardizedListing.casavaId ||
                       `${
-                        currentFeed.source.type === "facebook" ? "fb" : "cl"
+                        currentFeed.source.type === "facebook" 
+                          ? "fb" 
+                          : currentFeed.source.type === "airbnb"
+                          ? "airbnb"
+                          : "cl"
                       }-${currentFeed.source.city}-${sId}`;
 
                     let finalPostTime =
@@ -418,6 +422,8 @@ const hourlyFeedCheckJob = new CronJob(
                       source:
                         currentFeed.source.type === "facebook"
                           ? PrismaListingSourceEnum.facebook
+                          : currentFeed.source.type === "airbnb"
+                          ? PrismaListingSourceEnum.airbnb
                           : PrismaListingSourceEnum.craigslist,
                       intent:
                         (standardizedListing.intent as ListingIntent) ||

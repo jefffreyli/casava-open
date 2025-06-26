@@ -28,6 +28,7 @@
     "@types/node": "^22.14.0",
     "@types/nodemailer": "^6.4.17",
     "@types/rss": "^0.0.32",
+    "apify-client": "^2.12.5",
     "axios": "^1.9.0",
     "cheerio": "^1.0.0",
     "cookie-parser": "^1.4.7",

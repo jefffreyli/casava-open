@@ -3,6 +3,7 @@ import { Source } from "@prisma/client";
 import { IScraper } from "./IScraper.js";
 import { CraigslistScraper } from "./craigslist/index.js";
 import { FacebookScraper } from "./facebook/index.js";
+import { AirbnbScraper } from "./airbnb/index.js";
 
 /**
  * Factory function to get the appropriate scraper instance for a given source
@@ -18,6 +19,9 @@ export function getScraper(source: Source): IScraper {
     case "facebook":
       return new FacebookScraper();
     
+    case "airbnb":
+      return new AirbnbScraper();
+    
     default:
       throw new Error(`Unsupported source type: ${source.type}`);
   }
@@ -28,7 +32,7 @@ export function getScraper(source: Source): IScraper {
  * @returns Array of supported scraper type strings
  */
 export function getSupportedScraperTypes(): string[] {
-  return ["craigslist", "facebook"];
+  return ["craigslist", "facebook", "airbnb"];
 }
 
 /**

@@ -217,6 +217,7 @@ enum ListingSource {
   facebook
   craigslist
   rednote
+  airbnb
 }
 
 enum ListingIntent {

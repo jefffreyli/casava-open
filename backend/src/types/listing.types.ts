@@ -2,6 +2,7 @@
 export enum ListingSource {
   FACEBOOK = "facebook",
   CRAIGSLIST = "craigslist",
+  AIRBNB = "airbnb",
 }
 
 // Enumerate the possible listing intents

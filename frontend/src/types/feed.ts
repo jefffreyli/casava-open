@@ -1,5 +1,5 @@
 // frontend/src/types/feed.ts
-export type FeedSource = "Facebook" | "Craigslist" | string;
+export type FeedSource = "Facebook" | "Craigslist" | "Airbnb" | string;
 
 export type InitialScrapeStatusType =
   | "NONE"

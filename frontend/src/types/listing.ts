@@ -7,6 +7,7 @@ export enum ListingIntent {
 export enum ListingSource {
   FACEBOOK = "facebook",
   CRAIGSLIST = "craigslist",
+  AIRBNB = "airbnb",
 }
 
 export enum ContactMethod {
