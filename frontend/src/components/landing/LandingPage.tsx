@@ -223,8 +223,8 @@ const LandingPage = () => {
             </div>
 
             <p className="max-w-xl text-sm">
-              Casava gives you the upper hand to find that needle in the
-              haystack - the perfect mid-term rental.
+              Don't just search. Gain an unbeatable advantage with Casava and
+              ensure your next move is the right one.
             </p>
 
             {/* CTA Buttons */}
