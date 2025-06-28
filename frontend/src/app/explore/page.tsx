@@ -27,7 +27,6 @@ import {
   getOnboardingState,
   clearOnboardingState,
 } from "@/utils/onboardingState";
-import { useBackendSession } from "@/contexts/BackendSessionContext";
 
 // Helper to format date to YYYY-MM-DD for API
 const formatDateForApi = (
@@ -90,7 +89,6 @@ const applyClientFilters = (
 export default function ExplorePage() {
   const { data: session, status: sessionStatus } = useSession();
   const currentBackendUserId = session?.user?.backendUserId;
-  const { isBackendSessionReady } = useBackendSession();
 
   const [selectedFeedObject, setSelectedFeedObject] = useState<Feed | null>(
     null
@@ -417,6 +415,26 @@ export default function ExplorePage() {
   }
 
   if (showProcessingUI) {
+    // Calculate overall progress across all processing feeds
+    const totalFeeds = processingFeeds.length;
+    const completedFeeds = availableFeeds.filter(
+      feed => feed.initialScrapeStatus === "COMPLETED"
+    ).length;
+    const allFeeds = availableFeeds.length;
+    
+    // Calculate progress percentage (0-100)
+    let progressPercentage = 0;
+    if (totalFeeds > 0) {
+      // Sum up individual feed progress
+      const totalProgress = processingFeeds.reduce((sum, feed) => {
+        return sum + (feed.initialScrapeProgress || 0);
+      }, 0);
+      progressPercentage = Math.round(totalProgress / totalFeeds);
+    } else if (allFeeds > 0) {
+      // All feeds are completed
+      progressPercentage = 100;
+    }
+
     return (
       <div className="flex flex-col items-center justify-center min-h-screen container mx-auto p-8">
         <h1 className="text-2xl font-bold text-center mb-2">
@@ -429,6 +447,26 @@ export default function ExplorePage() {
             ? "We're creating your personalized feed"
             : "Hang tight! We're gathering listings from across the web"}
         </p>
+        
+        {/* Progress Bar */}
+        <div className="w-full max-w-md mb-6">
+          <div className="flex justify-between text-sm text-gray-600 mb-2">
+            <span>Progress</span>
+            <span>{progressPercentage}%</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-3">
+            <div 
+              className="bg-blue-600 h-3 rounded-full transition-all duration-500 ease-out"
+              style={{ width: `${progressPercentage}%` }}
+            />
+          </div>
+          {totalFeeds > 0 && (
+            <div className="mt-2 text-xs text-gray-500 text-center">
+              Scraping {totalFeeds} source{totalFeeds !== 1 ? 's' : ''} • {completedFeeds} completed
+            </div>
+          )}
+        </div>
+
         <div className="w-full max-w-md">
           <LoadingTips />
         </div>

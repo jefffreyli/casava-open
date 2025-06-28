@@ -43,37 +43,61 @@ export async function createNewFeed(
       `[FeedController] User ${userId} is creating new feed. Name: "${name}", Destination: ${destination}`
     );
 
-    // feedService.createFeed now starts the process and returns the feed with PENDING status
-    const { feed } = await feedService.createFeed(
+    // Use createCityFeeds to check for existing feeds and share them
+    const result = await feedService.createCityFeeds(
       name.trim(),
       destination,
       userId
     );
 
-    logger.info(
-      `[FeedController] Feed creation initiated for ID ${feed.id}, User ${userId}. Initial processing started in background.`
-    );
-
-    // Return the feed object with its initial PENDING status.
-    // The actual listings will be populated in the background.
-    return res.status(202).json({
-      // 202 Accepted is more appropriate
-      message:
-        "Feed creation initiated. Initial listings are being processed in the background.",
-      feed: {
-        id: feed.id,
-        name: feed.name,
-        url: feed.url,
-        userId: feed.userId,
-        sourceId: feed.sourceId,
-        createdAt: feed.createdAt,
-        updatedAt: feed.updatedAt,
-        initialScrapeStatus: feed.initialScrapeStatus,
-        initialScrapeProgress: feed.initialScrapeProgress,
-        initialScrapeMessage: feed.initialScrapeMessage,
-        // include other relevant fields if needed by frontend immediately
-      },
-    });
+    if (result.isNewCity) {
+      logger.info(
+        `[FeedController] New city feeds created for "${destination}". User ${userId} now has access to ${result.feeds.length} feeds.`
+      );
+      
+      // Return 202 for new feeds being processed
+      return res.status(202).json({
+        message: "Feed creation initiated. Initial listings are being processed in the background.",
+        feeds: result.feeds.map(feed => ({
+          id: feed.id,
+          name: feed.name,
+          url: feed.url,
+          userId: feed.userId,
+          sourceId: feed.sourceId,
+          createdAt: feed.createdAt,
+          updatedAt: feed.updatedAt,
+          initialScrapeStatus: feed.initialScrapeStatus,
+          initialScrapeProgress: feed.initialScrapeProgress,
+          initialScrapeMessage: feed.initialScrapeMessage,
+        })),
+        feed: result.feeds[0], // Backward compatibility
+        isNewCity: true
+      });
+    } else {
+      logger.info(
+        `[FeedController] User ${userId} now has access to existing feeds for "${destination}". Found ${result.feeds.length} feeds with ${result.listings.length} recent listings.`
+      );
+      
+      // Return 200 for existing feeds with immediate data
+      return res.status(200).json({
+        message: `Access granted to existing feeds for ${destination}. ${result.listings.length} recent listings available.`,
+        feeds: result.feeds.map(feed => ({
+          id: feed.id,
+          name: feed.name,
+          url: feed.url,
+          userId: feed.userId,
+          sourceId: feed.sourceId,
+          createdAt: feed.createdAt,
+          updatedAt: feed.updatedAt,
+          initialScrapeStatus: feed.initialScrapeStatus || "COMPLETED", // Existing feeds are completed
+          initialScrapeProgress: feed.initialScrapeProgress,
+          initialScrapeMessage: feed.initialScrapeMessage,
+        })),
+        feed: result.feeds[0], // Backward compatibility  
+        isNewCity: false,
+        existingListings: result.listings.length
+      });
+    }
   } catch (error) {
     logger.error(
       `[FeedController] Error creating feed for user ${

@@ -101,122 +101,140 @@ export async function createCityFeeds(
 }
 
 /**
- * Create all available feeds for a city (Craigslist + Facebook + Airbnb)
+ * Create all available feeds for a city (Craigslist + Facebook + Airbnb + RedNote) in parallel
  */
 async function createFeedsForCity(
   city: any,
   namePrefix: string,
   creatorUserId: string
 ): Promise<PrismaFeed[]> {
-  const createdFeeds: PrismaFeed[] = [];
+  logger.info(
+    `[FeedService] Creating feeds in parallel for ${city.displayName}: Craigslist + Facebook + Airbnb + RedNote`
+  );
 
-  // Create Craigslist feed
-  try {
-    const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
-    if (craigslistUrl) {
-      logger.info(
-        `[FeedService] Creating Craigslist feed for ${city.displayName}`
-      );
-      const clResult = await createSingleFeed(
+  // Prepare all feed creation promises
+  const feedPromises: Promise<PrismaFeed | null>[] = [];
+
+  // Craigslist feed
+  const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
+  if (craigslistUrl) {
+    logger.info(`[FeedService] Queuing Craigslist feed creation for ${city.displayName}`);
+    feedPromises.push(
+      createSingleFeed(
         `${namePrefix} - Craigslist`,
         craigslistUrl,
         creatorUserId,
         city
-      );
-      createdFeeds.push(clResult.feed);
-    } else {
-      logger.warn(
-        `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
-      );
-    }
-  } catch (error) {
-    logger.error(
-      `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${
-        (error as Error).message
-      }`
+      ).then(result => result.feed).catch(error => {
+        logger.error(
+          `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${error.message}`
+        );
+        return null;
+      })
+    );
+  } else {
+    logger.warn(
+      `[FeedService] No Craigslist URL mapping found for city: ${city.displayName}`
     );
   }
 
-  // Create Facebook Apify feed
-  try {
-    const facebookUrl = getFacebookGroupForCity(city.displayName);
-    if (facebookUrl) {
-      logger.info(
-        `[FeedService] Creating Facebook Apify feed for ${city.displayName}`
-      );
-      const fbApifyResult = await createSingleFeed(
+  // Facebook Apify feed
+  const facebookUrl = getFacebookGroupForCity(city.displayName);
+  if (facebookUrl) {
+    logger.info(`[FeedService] Queuing Facebook Apify feed creation for ${city.displayName}`);
+    feedPromises.push(
+      createSingleFeed(
         `${namePrefix} - Facebook`,
         facebookUrl,
         creatorUserId,
         city
-      );
-      createdFeeds.push(fbApifyResult.feed);
-    } else {
-      logger.info(
-        `[FeedService] No Facebook group configured for city: ${city.displayName}`
-      );
-    }
-  } catch (error) {
-    logger.error(
-      `[FeedService] Error creating Facebook Apify feed for ${
-        city.displayName
-      }: ${(error as Error).message}`
+      ).then(result => result.feed).catch(error => {
+        logger.error(
+          `[FeedService] Error creating Facebook Apify feed for ${city.displayName}: ${error.message}`
+        );
+        return null;
+      })
+    );
+  } else {
+    logger.info(
+      `[FeedService] No Facebook group configured for city: ${city.displayName}`
     );
   }
 
-  // Create Airbnb feed
-  try {
-    const airbnbUrl = generateAirbnbSearchUrl(city.displayName);
-    if (airbnbUrl) {
-      logger.info(`[FeedService] Creating Airbnb feed for ${city.displayName}`);
-      const airbnbResult = await createSingleFeed(
+  // Airbnb feed
+  const airbnbUrl = generateAirbnbSearchUrl(city.displayName);
+  if (airbnbUrl) {
+    logger.info(`[FeedService] Queuing Airbnb feed creation for ${city.displayName}`);
+    feedPromises.push(
+      createSingleFeed(
         `${namePrefix} - Airbnb`,
         airbnbUrl,
         creatorUserId,
         city
-      );
-      createdFeeds.push(airbnbResult.feed);
-    } else {
-      logger.warn(
-        `[FeedService] Could not generate Airbnb URL for city: ${city.displayName}`
-      );
-    }
-  } catch (error) {
-    logger.error(
-      `[FeedService] Error creating Airbnb feed for ${city.displayName}: ${
-        (error as Error).message
-      }`
+      ).then(result => result.feed).catch(error => {
+        logger.error(
+          `[FeedService] Error creating Airbnb feed for ${city.displayName}: ${error.message}`
+        );
+        return null;
+      })
+    );
+  } else {
+    logger.warn(
+      `[FeedService] Could not generate Airbnb URL for city: ${city.displayName}`
     );
   }
 
-  // Create RedNote feed
-  try {
-    const rednoteConfig = generateRedNoteSearchConfig(city.displayName);
-    if (rednoteConfig) {
-      logger.info(`[FeedService] Creating RedNote feed for ${city.displayName}`);
-      const rednoteResult = await createSingleFeed(
+  // RedNote feed
+  const rednoteConfig = generateRedNoteSearchConfig(city.displayName);
+  if (rednoteConfig) {
+    logger.info(`[FeedService] Queuing RedNote feed creation for ${city.displayName}`);
+    feedPromises.push(
+      createSingleFeed(
         `${namePrefix} - RedNote`,
         rednoteConfig.url,
         creatorUserId,
         city
-      );
-      createdFeeds.push(rednoteResult.feed);
-    } else {
-      logger.info(
-        `[FeedService] No RedNote configuration available for city: ${city.displayName}`
-      );
-    }
-  } catch (error) {
-    logger.error(
-      `[FeedService] Error creating RedNote feed for ${city.displayName}: ${
-        (error as Error).message
-      }`
+      ).then(result => result.feed).catch(error => {
+        logger.error(
+          `[FeedService] Error creating RedNote feed for ${city.displayName}: ${error.message}`
+        );
+        return null;
+      })
+    );
+  } else {
+    logger.info(
+      `[FeedService] No RedNote configuration available for city: ${city.displayName}`
     );
   }
+
+  // Execute all feed creations in parallel
+  logger.info(
+    `[FeedService] Starting ${feedPromises.length} feed creation(s) in parallel for ${city.displayName}`
+  );
+  
+  const results = await Promise.allSettled(feedPromises);
+  const createdFeeds: PrismaFeed[] = [];
+
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled' && result.value) {
+      createdFeeds.push(result.value);
+      logger.info(
+        `[FeedService] Successfully created feed ${index + 1}: ${result.value.name} (ID: ${result.value.id})`
+      );
+    } else if (result.status === 'rejected') {
+      logger.error(
+        `[FeedService] Feed creation ${index + 1} failed: ${result.reason}`
+      );
+    }
+  });
 
   if (createdFeeds.length === 0) {
     throw new Error(`No feeds could be created for city: ${city.displayName}`);
   }
+
+  logger.info(
+    `[FeedService] Successfully created ${createdFeeds.length} out of ${feedPromises.length} possible feeds for ${city.displayName}. All scraping processes have started in parallel.`
+  );
 
   return createdFeeds;
 }

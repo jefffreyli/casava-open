@@ -56,7 +56,10 @@ interface BackendFeedResponseData {
 interface CreateFeedApiResponse {
   message: string;
   feed: BackendFeedResponseData;
+  feeds?: BackendFeedResponseData[]; // Multiple feeds for city-based sharing
   listings?: any[];
+  isNewCity?: boolean; // Whether this is a new city or existing
+  existingListings?: number; // Number of existing listings available
 }
 
 interface UseFeedsReturn {
@@ -164,18 +167,16 @@ export default function useFeeds(): UseFeedsReturn {
     async (isPollingCall: boolean = false) => {
       if (
         sessionStatus !== "authenticated" ||
-        !activeBackendUserId ||
-        !isBackendSessionReady
+        !activeBackendUserId
       ) {
         if (!isPollingCall) {
           logger.debug(
-            `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}, activeBackendUserId: ${activeBackendUserId}, isBackendSessionReady: ${isBackendSessionReady}`
+            `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}, activeBackendUserId: ${activeBackendUserId}`
           );
           setFeeds([]);
           setIsLoading(
             sessionStatus === "loading" ||
-              (sessionStatus === "authenticated" &&
-                (!activeBackendUserId || !isBackendSessionReady))
+              (sessionStatus === "authenticated" && !activeBackendUserId)
           );
         }
         return;
@@ -183,7 +184,7 @@ export default function useFeeds(): UseFeedsReturn {
 
       if (!isPollingCall) {
         logger.info(
-          `[useFeeds] Fetching feeds for user ID: ${activeBackendUserId}. Backend session ready: ${isBackendSessionReady}`
+          `[useFeeds] Fetching feeds for user ID: ${activeBackendUserId}`
         );
         setIsLoading(true);
       }
@@ -329,18 +330,40 @@ export default function useFeeds(): UseFeedsReturn {
         throw err;
       }
       const apiResponse: CreateFeedApiResponse = await response.json();
-      logger.info(
-        `[useFeeds] Feed creation for "${apiResponse.feed.name}" (ID: ${apiResponse.feed.id}) initiated. Status: ${apiResponse.feed.initialScrapeStatus}`
-      );
+      
+      if (apiResponse.isNewCity === false) {
+        // Existing feeds found - user now has access to them
+        logger.info(
+          `[useFeeds] User granted access to existing feeds for "${feedData.destination}". Found ${apiResponse.feeds?.length || 1} feeds with ${apiResponse.existingListings || 0} listings.`
+        );
+        
+        // Update feeds list with all accessible feeds for this city
+        const accessibleFeeds = (apiResponse.feeds || [apiResponse.feed]).map(mapBackendFeedToFrontend);
+        setFeeds((prevFeeds) => {
+          // Add new feeds to the list, avoiding duplicates
+          const existingIds = new Set(prevFeeds.map(f => f.id));
+          const newFeeds = accessibleFeeds.filter(f => !existingIds.has(f.id));
+          return [...newFeeds, ...prevFeeds].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        });
+        
+        return accessibleFeeds[0]; // Return the primary feed
+      } else {
+        // New city - feeds are being created and processed
+        logger.info(
+          `[useFeeds] Feed creation for "${apiResponse.feed.name}" (ID: ${apiResponse.feed.id}) initiated. Status: ${apiResponse.feed.initialScrapeStatus}`
+        );
 
-      const newFeed = mapBackendFeedToFrontend(apiResponse.feed);
-      setFeeds((prevFeeds) =>
-        [newFeed, ...prevFeeds].sort(
-          (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-      );
-      return newFeed;
+        const newFeed = mapBackendFeedToFrontend(apiResponse.feed);
+        setFeeds((prevFeeds) =>
+          [newFeed, ...prevFeeds].sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )
+        );
+        return newFeed;
+      }
     } catch (err: any) {
       handleApiError(err, "createFeed");
       return null;
