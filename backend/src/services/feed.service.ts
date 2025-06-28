@@ -189,6 +189,31 @@ async function createFeedsForCity(
     );
   }
 
+  // Create RedNote feed
+  try {
+    const rednoteConfig = generateRedNoteSearchConfig(city.displayName);
+    if (rednoteConfig) {
+      logger.info(`[FeedService] Creating RedNote feed for ${city.displayName}`);
+      const rednoteResult = await createSingleFeed(
+        `${namePrefix} - RedNote`,
+        rednoteConfig.url,
+        creatorUserId,
+        city
+      );
+      createdFeeds.push(rednoteResult.feed);
+    } else {
+      logger.info(
+        `[FeedService] No RedNote configuration available for city: ${city.displayName}`
+      );
+    }
+  } catch (error) {
+    logger.error(
+      `[FeedService] Error creating RedNote feed for ${city.displayName}: ${
+        (error as Error).message
+      }`
+    );
+  }
+
   if (createdFeeds.length === 0) {
     throw new Error(`No feeds could be created for city: ${city.displayName}`);
   }
@@ -225,6 +250,81 @@ function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
   );
 
   return cityDisplayName;
+}
+
+/**
+ * Generate RedNote search configuration for a city
+ * RedNote scraper uses keywords and location for searching
+ */
+function generateRedNoteSearchConfig(cityDisplayName: string): { url: string; config: any } | null {
+  if (!cityDisplayName || typeof cityDisplayName !== "string") {
+    logger.warn(
+      `[FeedService] Received invalid city name for RedNote configuration generation: ${cityDisplayName}`
+    );
+    return null;
+  }
+
+  // Extract the primary location (before the first comma)
+  const primaryLocation = cityDisplayName.split(",")[0].trim().toLowerCase();
+
+  if (!primaryLocation) {
+    logger.warn(
+      `[FeedService] Could not extract primary location from city name: ${cityDisplayName}`
+    );
+    return null;
+  }
+
+  // Map supported cities to Chinese sublease keywords only
+  const cityKeywordMap: { [key: string]: string[] } = {
+    // Seattle (matches "Seattle, WA, USA")
+    "seattle": ["西雅图转租"],
+    
+    // New York (matches "New York, NY, USA") 
+    "new york": ["纽约转租"],
+    
+    // San Francisco (matches "San Francisco, CA, USA")
+    "san francisco": ["旧金山转租"],
+  };
+
+  // Find matching keywords for the city
+  let keywords: string[] = [];
+  for (const [cityKey, cityKeywords] of Object.entries(cityKeywordMap)) {
+    if (primaryLocation.includes(cityKey)) {
+      keywords = cityKeywords;
+      break;
+    }
+  }
+
+  // If no specific city match found, use generic sublease keywords
+  if (keywords.length === 0) {
+    logger.warn(
+      `[FeedService] No Chinese keywords found for city: ${primaryLocation}. Using generic sublease keywords.`
+    );
+    keywords = ["转租"];
+  }
+
+  logger.info(
+    `[FeedService] Generated RedNote search config for: "${primaryLocation}" with Chinese keywords: ${keywords.join(", ")}`
+  );
+
+  // Create RedNote search configuration
+  const config = {
+    location: primaryLocation,
+    keywords: keywords,
+    maxPosts: 20,
+  };
+
+  // Return a pseudo-URL that encodes the search configuration
+  const searchParams = new URLSearchParams({
+    location: primaryLocation,
+    keywords: config.keywords.join(","),
+    maxPosts: config.maxPosts.toString(),
+  });
+  
+  return {
+    url: `rednote-search://housing?${searchParams.toString()}`,
+    config,
+  };
 }
 
 /**
@@ -276,6 +376,11 @@ async function createSingleFeed(
       sourceCity = city.displayName;
       sourceDisplayName = `Airbnb - ${city.displayName}`;
       baseUrl = sourceUrl; // For Airbnb, the sourceUrl is just the place name
+    } else if (name.includes("RedNote") || sourceUrl.startsWith("rednote-search://")) {
+      feedSourceType = "rednote-apify";
+      sourceCity = city.displayName;
+      sourceDisplayName = `RedNote - ${city.displayName}`;
+      baseUrl = sourceUrl; // For RedNote, the sourceUrl is the search configuration
     } else {
       // Handle URL-based sources (Craigslist, Facebook)
       const urlObject = new URL(sourceUrl);
@@ -934,17 +1039,44 @@ async function processInitialFeedScraping(
 
     // Save to database (similar logic to the original scrapeAndProcessUrl function)
     if (processedListings.length > 0) {
+      // Filter out non-sublease listings before saving to database
+      const subleaseListings = processedListings.filter(
+        (listing) => listing.isSubleaseListing === true
+      );
+      
+      if (subleaseListings.length !== processedListings.length) {
+        logger.info(
+          `[FeedService] Filtered out ${processedListings.length - subleaseListings.length} non-sublease posts for feed ${feedId}. Saving ${subleaseListings.length} actual sublease listings.`
+        );
+      }
+
+      if (subleaseListings.length === 0) {
+        logger.info(`[FeedService] No valid sublease listings found for feed ${feedId} after filtering`);
+        await prisma.feed.update({
+          where: { id: feedId },
+          data: {
+            initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+            initialScrapeProgress: 100,
+            initialScrapeMessage: "No valid sublease listings found after filtering.",
+            initialScrapeEndedAt: new Date(),
+            scrapeStatus: ScrapeStatus.IDLE,
+            lastScrapedAt: new Date(),
+          },
+        });
+        return [];
+      }
+
       await prisma.feed.update({
         where: { id: feedId },
         data: {
           initialScrapeStatus: InitialScrapeStatus.SAVING_LISTINGS,
           initialScrapeProgress: 90,
-          initialScrapeMessage: `Saving ${processedListings.length} processed listings...`,
+          initialScrapeMessage: `Saving ${subleaseListings.length} sublease listings...`,
         },
       });
 
-      // Save ALL processed listings to database (not just those with images)
-      const listingsToSave = processedListings.map((listing) => ({
+      // Save ONLY sublease listings to database
+      const listingsToSave = subleaseListings.map((listing) => ({
         casavaId:
           listing.casavaId ||
           `${
@@ -998,6 +1130,8 @@ async function processInitialFeedScraping(
             ? ListingSource.facebook
             : feedSourceType === "airbnb"
             ? ListingSource.airbnb
+            : feedSourceType === "rednote" || feedSourceType === "rednote-apify"
+            ? ListingSource.rednote
             : ListingSource.craigslist,
         intent: listing.intent || "OFFERING",
         feedId: feedId,
@@ -1013,7 +1147,7 @@ async function processInitialFeedScraping(
         logger.info(
           `[FeedService] Saved ${
             creationResult.count
-          } listings to database for feed ${feedId} (${
+          } sublease listings to database for feed ${feedId} (${
             listingsToSave.length - creationResult.count
           } duplicates skipped)`
         );
@@ -1033,21 +1167,36 @@ async function processInitialFeedScraping(
         );
         throw dbError;
       }
+
+      await prisma.feed.update({
+        where: { id: feedId },
+        data: {
+          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeProgress: 100,
+          initialScrapeMessage: `Initial scrape completed. ${subleaseListings.length} sublease listings saved (${processedListings.length - subleaseListings.length} non-sublease posts filtered out).`,
+          initialScrapeEndedAt: new Date(),
+          scrapeStatus: ScrapeStatus.IDLE,
+          lastScrapedAt: new Date(),
+        },
+      });
+
+      return subleaseListings;
     }
 
+    // Handle case where no listings passed the housing filter
     await prisma.feed.update({
       where: { id: feedId },
       data: {
         initialScrapeStatus: InitialScrapeStatus.COMPLETED,
         initialScrapeProgress: 100,
-        initialScrapeMessage: `Initial scrape completed. ${processedListings.length} listings processed.`,
+        initialScrapeMessage: "Initial scrape completed. No housing listings found.",
         initialScrapeEndedAt: new Date(),
         scrapeStatus: ScrapeStatus.IDLE,
         lastScrapedAt: new Date(),
       },
     });
 
-    return processedListings;
+    return [];
   } catch (error) {
     logger.error(
       `[FeedService] Error in processInitialFeedScraping for feed ${feedId}: ${

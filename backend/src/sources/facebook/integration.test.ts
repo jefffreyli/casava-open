@@ -206,6 +206,7 @@ describe("FacebookScraper Integration", () => {
         postTime: item.post_time_iso_scraped || new Date().toISOString(),
         intent: ListingIntent.OFFERING,
         source: ListingSource.FACEBOOK,
+        isSubleaseListing: true,
         address: {
           street: "Not specified",
           city: "Seattle",

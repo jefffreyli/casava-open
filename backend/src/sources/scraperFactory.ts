@@ -4,6 +4,7 @@ import { IScraper } from "./IScraper.js";
 import { CraigslistScraper } from "./craigslist/index.js";
 import { FacebookScraper } from "./facebook/index.js";
 import { FacebookApifyScraper } from "./facebook-apify/index.js";
+import { RednoteApifyScraper } from "./rednote-apify/index.js";
 import { AirbnbScraper } from "./airbnb/index.js";
 
 /**
@@ -23,6 +24,9 @@ export function getScraper(source: Source): IScraper {
     case "facebook-apify":
       return new FacebookApifyScraper();
 
+    case "rednote-apify":
+      return new RednoteApifyScraper();
+
     case "airbnb":
       return new AirbnbScraper();
 
@@ -36,7 +40,7 @@ export function getScraper(source: Source): IScraper {
  * @returns Array of supported scraper type strings
  */
 export function getSupportedScraperTypes(): string[] {
-  return ["craigslist", "facebook", "facebook-apify", "airbnb"];
+  return ["craigslist", "facebook", "facebook-apify", "rednote-apify", "airbnb"];
 }
 
 /**

@@ -155,7 +155,15 @@ export function generateFacebookDumpPrompt(
   18. **source (string):**
       * This MUST be "facebook"
   
-  19. **Placeholder Fields (MUST be empty strings):**
+  19. **isSubleaseListing (boolean):**
+      * **CRITICAL**: Determine if this post is an ACTUAL SUBLEASE LISTING offering a specific property
+      * **TRUE ONLY IF**: Post is offering a specific apartment/room/house for SUBLEASE with concrete details (price, location, availability)
+      * **FALSE FOR**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, general rental listings (not subleases), or any non-listing content
+      * **Examples that should be FALSE**: "Tips for avoiding lease break penalties", "Anyone know good neighborhoods?", "Rant about my roommate", "Looking for housing advice", "ISO apartment", "Seeking roommate", "Apartment for rent (long-term lease)"
+      * **Examples that should be TRUE**: "Subletting my 1BR apartment June-August, $1200/month", "Subletting my room in 3BR house", "Studio sublease available downtown"
+      * When uncertain, use false to avoid false positives
+  
+  20. **Placeholder Fields (MUST be empty strings):**
       * casavaId: ""
       * userId: ""
       * feedId: ""
@@ -189,14 +197,15 @@ export function generateFacebookDumpPrompt(
       "postUrl": "${context.groupUrl}#post-fb_post_12345",
       "intent": "OFFERING",
       "source": "facebook",
+      "isSubleaseListing": true,
       "userId": "",
       "feedId": ""
     }
   ]
   
   Remember:
-  1. Focus on posts clearly related to housing sublets, rentals, or roommate searches
-  2. Ignore event announcements, items for sale (unless it's a housing listing with items), general discussions, etc.
+  1. **ONLY extract posts that are ACTUAL SUBLEASE/RENTAL LISTINGS offering specific properties with concrete details (price, location, availability)**
+  2. **IGNORE**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, event announcements, items for sale, general discussions, or any non-listing content
   3. If the input text is very short, garbled, or clearly not Facebook group content with multiple posts, return an empty array []
   4. The output must be a valid JSON array [ {post1}, {post2}, ... ]`;
 }
@@ -245,6 +254,14 @@ export function generatePrompt(
     isFacebookStructuredData: Boolean(
       raw.facebookPostId || raw.extractedImageUrls
     ),
+    // RedNote-specific fields for Chinese content processing
+    rednotePostId: raw.jsonDataFromDetail?.rednote_post_id,
+    rednoteExtractedTitle: raw.jsonDataFromDetail?.extracted_title,
+    rednoteExtractedContent: raw.jsonDataFromDetail?.extracted_content,
+    rednoteExtractedAuthor: raw.jsonDataFromDetail?.extracted_author,
+    isRednoteStructuredData: Boolean(
+      raw.jsonDataFromDetail?.rednote_post_id || raw.jsonDataFromDetail?.extracted_title
+    ),
   };
 
   return `
@@ -265,11 +282,30 @@ export function generatePrompt(
   5. **City Names**: ALWAYS capitalize every word in the city name (e.g., 'New York', 'Los Angeles', 'Salt Lake City'). Correct common misspellings like 'Newyork' to 'New York'.
   6. **Image Processing**: **CRITICAL: IGNORE ALL 50x50c IMAGES.** Only include full-size, valid image URLs.
   7. **Image Extraction**: 
-     - **CRITICAL**: Check if 'isFacebookStructuredData' is true in the input data
-     - If Facebook structured data: Use 'extractedImageUrls' array for the 'images' field
+     - **CRITICAL**: Check data source type in the input data
+     - If Facebook structured data (isFacebookStructuredData=true): Use 'extractedImageUrls' array
+     - If RedNote structured data (isRednoteStructuredData=true): Use 'scrapedImageUrls' array
      - If Craigslist data: Use 'scrapedImageUrls' array for the 'images' field
-     - If both arrays are empty, your output 'images' field MUST be an empty array []
+     - If all arrays are empty, your output 'images' field MUST be an empty array []
      - DO NOT OMIT THIS STEP. The 'images' field is required in your output.
+  8. **RedNote Chinese Content Processing**:
+     - **CRITICAL**: If 'isRednoteStructuredData' is true, you are processing Chinese content from RedNote (小红书)
+     - Use 'rednoteExtractedTitle' and 'rednoteExtractedContent' as primary sources
+     - Translate Chinese content to English for title and description fields
+     - Look for Chinese housing keywords: 出租, 租房, 房屋, 公寓, 卧室, 室友, 搬家, 租金, 房间, 合租, 整租, 短租, 长租
+     - Chinese price formats: Use both ¥ (Yuan) and $ symbols, convert if needed
+     - Chinese location names: Translate city/district names to English equivalents when possible
+  9. **Sublease Listing Validation (CRITICAL)**:
+     - **MUST DETERMINE**: Is this post an ACTUAL SUBLEASE LISTING offering a specific property?
+     - **TRUE ONLY IF**: Post is offering a specific apartment/room/house for SUBLEASE (temporary lease transfer) with concrete details (price, location, availability)
+     - **FALSE FOR ALL**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, travel posts, food reviews, lifestyle content, product reviews, general social media posts, event announcements, general rental listings (not subleases), or any non-listing content
+     - **English Examples that should be FALSE**: "Tips for avoiding lease break penalties", "Anyone know good neighborhoods?", "Rant about my roommate", "Looking for housing advice", "ISO apartment", "Seeking roommate", "Best areas to live in Seattle", "How to break a lease", "Apartment for rent (long-term lease)"
+     - **Chinese Examples that should be FALSE**: "租房经验分享" (sharing rental experience), "寻找室友建议" (seeking roommate advice), "搬家小贴士" (moving tips), "房租太贵了" (rent is too expensive rant), "长期出租" (long-term rental)
+     - **English Examples that should be TRUE**: "Subletting my 1BR apartment June-August, $1200/month", "Subletting my room in 3BR house", "Studio sublease available downtown"
+     - **Chinese Examples that should be TRUE**: "转租我的一居室公寓，6-8月，$1200/月" (subletting my 1BR apartment, June-August, $1200/month), "转租我的房间，三室公寓" (subletting my room, 3BR apartment)
+     - **Keywords for ACTUAL SUBLEASE listings**: sublease, sublet, 转租 + SPECIFIC details (price, dates, location)
+     - **Chinese keywords for ACTUAL SUBLEASE listings**: 转租, 短租, 临时出租 + SPECIFIC details (价格, 时间, 位置)
+     - **If uncertain**: Set to false - better to be conservative and filter out questionable posts
   
   You are a hyper-vigilant, detail-oriented data extraction engine. Your sole purpose is to transform raw housing listing data into a perfectly structured, factual JSON object. You must follow all instructions precisely and without deviation.
   
@@ -343,7 +379,10 @@ export function generatePrompt(
      - **Never duplicate**: If "laundry" is in structured attributes, don't add "laundry" from description
   
   10. **images (array of strings):**
-     - Directly copy the array of URLs from the 'scrapedImageUrls' field in the 'Input Data Summary' provided above. This is a mandatory action.
+     - Apply the Image Extraction rules from CRITICAL RULES section based on data source type
+     - For RedNote: Use 'scrapedImageUrls' field from the Input Data Summary
+     - For Facebook: Use 'extractedImageUrls' field from the Input Data Summary  
+     - For Craigslist: Use 'scrapedImageUrls' field from the Input Data Summary
   
   11. **postTime (string, yyyy-MM-ddTHH:mm:ssZ):**
      - Use prioritizedScrapedPostTimeISO if available
@@ -351,6 +390,12 @@ export function generatePrompt(
        requiredFields.currentISODateTime
      }
      - NEVER infer or modify the timestamp
+  
+  12. **isSubleaseListing (boolean):**
+     - **CRITICAL**: Apply the Sublease Listing Validation rules from CRITICAL RULES section
+     - **TRUE ONLY IF**: Post is offering a specific apartment/room/house for SUBLEASE (temporary lease transfer) with concrete details (price, location, availability)
+     - **FALSE FOR**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, travel, food, lifestyle, products, events, general rental listings (not subleases), or any non-listing content
+     - When in doubt, use false to avoid false positives
   
   **REQUIRED JSON OUTPUT FORMAT:**
   {
@@ -377,10 +422,16 @@ export function generatePrompt(
     "genderPreference": "Any",
     "postTime": "2025-05-13T18:17:13-0700",
     "postUrl": "${requiredFields.postUrl}",
-    "intent": "OFFERING",
+    "intent": "OFFERING", 
     "source": "craigslist",
+    "isSubleaseListing": true,
     "userId": "",
     "feedId": ""
   }
+  
+  **IMPORTANT**: For the 'source' field:
+  - If 'isRednoteStructuredData' is true, use "rednote"
+  - If 'isFacebookStructuredData' is true, use "facebook" 
+  - Otherwise, use "craigslist"
   `;
 }

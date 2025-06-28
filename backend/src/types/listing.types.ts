@@ -2,6 +2,7 @@
 export enum ListingSource {
   FACEBOOK = "facebook",
   CRAIGSLIST = "craigslist",
+  REDNOTE = "rednote",
   AIRBNB = "airbnb",
 }
 
@@ -48,6 +49,7 @@ export interface StandardizedListing {
   postUrl: string; // Maps to Prisma String
   source: ListingSource; // Maps to Prisma ListingSource enum
   intent: ListingIntent; // Maps to Prisma ListingIntent enum
+  isSubleaseListing: boolean; // Maps to Prisma Boolean
   userId?: string | null; // Maps to Prisma String? (optional)
   feedId: string; // Maps to Prisma String
   // DealRank properties (optional, not in Prisma)

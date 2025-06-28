@@ -275,6 +275,7 @@ export const listingService = {
           postUrl: listing.postUrl,
           source: listing.source as ListingSource,
           intent: listing.intent as ListingIntent,
+          isSubleaseListing: true, // Listings from database are assumed to be valid sublease listings
           feedId: listing.feedId,
           userId: listing.userId,
         }));

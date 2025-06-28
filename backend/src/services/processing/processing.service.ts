@@ -76,6 +76,7 @@ export const listingSchema = {
       type: Type.STRING,
       enum: Object.values(ListingIntent),
     },
+          isSubleaseListing: { type: Type.BOOLEAN },
     userId: { type: Type.STRING },
     feedId: { type: Type.STRING },
   },
@@ -95,6 +96,7 @@ export const listingSchema = {
     "postUrl",
     "source",
     "intent",
+    "isSubleaseListing",
     "feedId",
   ],
   propertyOrdering: [
@@ -117,6 +119,7 @@ export const listingSchema = {
     "postUrl",
     "source",
     "intent",
+    "isSubleaseListing",
     "userId",
     "feedId",
   ],
@@ -243,6 +246,7 @@ export async function processListingService(
           postUrl,
           source: ListingSource.FACEBOOK,
           intent: item.intent || ListingIntent.OFFERING,
+          isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
           userId: userIdForPrompt || "",
           feedId: feedIdForPrompt,
         };
@@ -305,6 +309,7 @@ export async function processListingService(
             postUrl,
             source: ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
+            isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
             userId: userIdForPrompt || null,
             feedId: feedIdForPrompt,
           };
@@ -447,6 +452,7 @@ export async function processListingService(
             ? ListingSource.AIRBNB
             : ListingSource.CRAIGSLIST), // Default to craigslist for unknown URLs
         intent: parsedData.intent || ListingIntent.OFFERING,
+        isSubleaseListing: typeof parsedData.isSubleaseListing === "boolean" ? parsedData.isSubleaseListing : true,
         userId: userIdFromContext || null,
         feedId: feedIdFromContext,
       };

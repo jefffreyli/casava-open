@@ -99,6 +99,7 @@ export const rankingController = {
         postUrl: listing.postUrl,
         source: listing.source as ListingSource,
         intent: listing.intent as ListingIntent,
+        isSubleaseListing: true, // Listings from database are assumed to be valid sublease listings
         userId: listing.userId || "",
         feedId: listing.feedId,
       }));
@@ -205,6 +206,7 @@ export const rankingController = {
         postUrl: listing.postUrl,
         source: listing.source as ListingSource,
         intent: listing.intent as ListingIntent,
+        isSubleaseListing: true, // Listings from database are assumed to be valid sublease listings
         userId: listing.userId || "",
         feedId: listing.feedId,
       }));
