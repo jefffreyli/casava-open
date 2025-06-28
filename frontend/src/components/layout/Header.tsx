@@ -12,7 +12,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, Pin, Plus, Compass, Bookmark } from "lucide-react";
+import {
+  User,
+  LogOut,
+  Pin,
+  Plus,
+  Compass,
+  Bookmark,
+  Sparkles,
+} from "lucide-react";
 
 export function Header() {
   const { data: session } = useSession();
@@ -46,13 +54,14 @@ export function Header() {
               <Pin className="h-5 w-5" />
             </Link>
 
-            {/* Saved Listings */}
+            {/* Personal Sublet Assistant */}
             <Link
-              href="/saved"
-              className="h-10 w-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center hover:bg-orange-200 transition-colors"
-              aria-label="Saved Listings"
+              href="/assistant/preferences"
+              className="h-10 w-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center hover:bg-purple-200 transition-colors"
+              aria-label="Your Personal Sublet Assistant"
+              title="Your Personal Sublet Assistant"
             >
-              <Bookmark className="h-5 w-5 text-primary" />
+              <Sparkles className="h-5 w-5" />
             </Link>
           </div>
 
