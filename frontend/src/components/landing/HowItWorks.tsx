@@ -1,6 +1,5 @@
 import { Wrench } from "@phosphor-icons/react/dist/ssr";
 import React from "react";
-import CustomVideoPlayer from "./CustomVideoPlayer";
 
 const HowItWorks = () => {
   return (
@@ -78,9 +77,6 @@ const HowItWorks = () => {
             </div>
           </div>
         </div>
-      </div>
-      <div className="relative max-w-5xl mx-auto aspect-video overflow-hidden rounded-lg border border-gray-200/50 shadow-sm">
-        <CustomVideoPlayer videoSrc="/demo.mp4" />
       </div>
     </div>
   );
