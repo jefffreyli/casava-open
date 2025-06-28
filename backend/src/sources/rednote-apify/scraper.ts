@@ -19,7 +19,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const APIFY_API_TOKEN = process.env.APIFY_API_TOKEN;
-const APIFY_ACTOR_ID = process.env.REDNOTE_APIFY_ACTOR_ID || "your-rednote-actor-id"; // TODO: Replace with actual actor ID
+const APIFY_ACTOR_ID = "easyapi/rednote-xiaohongshu-search-scraper"; // TODO: Replace with actual actor ID
 const BRIGHTDATA_WEBSOCKET_URL = process.env.BRIGHTDATA_SCRAPING_BROWSER_URL;
 const DETAIL_PAGE_FETCH_TIMEOUT_MS = 75000;
 const MAX_RETRIES_PER_PAGE = 2;
