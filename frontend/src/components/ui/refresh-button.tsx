@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowClockwise } from "@phosphor-icons/react/dist/ssr";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 interface RefreshButtonProps {
   onClick: () => void;
@@ -16,9 +16,7 @@ export function RefreshButton({ onClick, isLoading }: RefreshButtonProps) {
       onClick={onClick}
       disabled={isLoading}
     >
-      <ArrowClockwise
-        className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
-      />
+      <ArrowPathIcon className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
       {isLoading ? "Refreshing..." : "Refresh Listings"}
     </Button>
   );

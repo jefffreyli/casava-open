@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 const LOADING_TIPS = [
   "Grinding my gears...",
@@ -27,7 +27,7 @@ export function LoadingTips() {
 
   return (
     <div className="flex flex-col items-center justify-center space-y-4">
-      <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+      <ArrowPathIcon className="h-8 w-8 animate-spin text-orange-500" />
       <AnimatePresence mode="wait">
         <motion.p
           key={currentTipIndex}

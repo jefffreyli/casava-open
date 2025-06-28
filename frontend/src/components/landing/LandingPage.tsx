@@ -2,17 +2,18 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
+// LinkedIn logo will be handled with a custom SVG
 import {
-  ArrowRight,
-  Sparkles,
-  Users,
-  ChevronDown,
-  CheckCircle,
-  BarChart2,
+  ArrowRightIcon,
+  SparklesIcon,
+  UsersIcon,
+  ChevronDownIcon,
+  CheckCircleIcon,
+  ChartBarIcon,
   PlayIcon,
-} from "lucide-react"; // Added icons
+} from "@heroicons/react/24/outline"; // Added icons
 import CustomVideoPlayer from "./CustomVideoPlayer";
 import TrustedByOrganizations from "./TrustedByOrganizations";
 import { Footer } from "../layout/Footer";
@@ -77,7 +78,7 @@ const HeroShowcase = () => {
       >
         <div className="flex items-center space-x-2.5">
           <div className="w-9 h-9 flex items-center justify-center bg-green-100 rounded-full">
-            <BarChart2 className="w-5 h-5 text-green-600" />
+            <ChartBarIcon className="w-5 h-5 text-green-600" />
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-800">1.2k+</p>
@@ -94,7 +95,7 @@ const HeroShowcase = () => {
         className="absolute z-20 bottom-4 -left-4 lg:-left-10 w-60 bg-white/70 backdrop-blur-md border border-gray-200/80 rounded-2xl p-3.5 shadow-xl"
       >
         <div className="flex items-start space-x-2.5">
-          <CheckCircle className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
+          <CheckCircleIcon className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-gray-700 leading-snug">
             "Finally found a clean, safe, and affordable place for my summer
             internship. A total lifesaver!"
@@ -229,7 +230,10 @@ const LandingPage = () => {
 
             {/* CTA Buttons */}
             <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-              <button className="inline-flex items-center justify-center rounded-xl bg-orange-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-[#EB3F00]">
+              <Link
+                href="/signup"
+                className="inline-flex items-center justify-center rounded-xl bg-orange-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-[#EB3F00]"
+              >
                 <Image
                   src="/favicon.svg"
                   alt="Casava"
@@ -238,9 +242,9 @@ const LandingPage = () => {
                   className="mr-3"
                 />
                 <span>Start for $0</span>
-              </button>
+              </Link>
               <button className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-3 text-base font-medium text-gray-700 transition-colors hover:bg-gray-50">
-                <PlayIcon className="mr-3" size={20} />
+                <PlayIcon className="mr-3 h-5 w-5" />
                 <span>See a demo</span>
               </button>
             </div>
@@ -279,7 +283,7 @@ const LandingPage = () => {
                       ease: "easeInOut",
                     }}
                   >
-                    <ChevronDown className="h-5 w-5" />
+                    <ChevronDownIcon className="h-5 w-5" />
                   </motion.div>
                 </button>
               </div>

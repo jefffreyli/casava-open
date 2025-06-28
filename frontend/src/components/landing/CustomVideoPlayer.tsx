@@ -2,12 +2,12 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import {
-  Play,
-  Pause,
-  SpeakerHigh,
-  SpeakerSlash,
-  ArrowsOut,
-} from "@phosphor-icons/react/dist/ssr";
+  PlayIcon,
+  PauseIcon,
+  SpeakerWaveIcon,
+  SpeakerXMarkIcon,
+  ArrowsPointingOutIcon,
+} from "@heroicons/react/24/solid";
 
 // Custom Video Player Component
 const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
@@ -114,7 +114,7 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
           className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/50 rounded-full p-4 cursor-pointer"
           onClick={togglePlay}
         >
-          <Play size={30} weight="fill" className="text-white" />
+          <PlayIcon className="w-8 h-8 text-white" />
         </div>
       )}
 
@@ -139,14 +139,22 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
               onClick={togglePlay}
               className="p-1 hover:bg-gray-700 rounded"
             >
-              {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+              {isPlaying ? (
+                <PauseIcon className="w-5 h-5" />
+              ) : (
+                <PlayIcon className="w-5 h-5" />
+              )}
             </button>
 
             <button
               onClick={toggleMute}
               className="p-1 hover:bg-gray-700 rounded"
             >
-              {isMuted ? <SpeakerSlash size={20} /> : <SpeakerHigh size={20} />}
+              {isMuted ? (
+                <SpeakerXMarkIcon className="w-5 h-5" />
+              ) : (
+                <SpeakerWaveIcon className="w-5 h-5" />
+              )}
             </button>
 
             <span className="text-xs">
@@ -158,7 +166,7 @@ const CustomVideoPlayer = ({ videoSrc }: { videoSrc: string }) => {
             onClick={toggleFullscreen}
             className="p-1 hover:bg-gray-700 rounded"
           >
-            <ArrowsOut size={20} />
+            <ArrowsPointingOutIcon className="w-5 h-5" />
           </button>
         </div>
       </div>

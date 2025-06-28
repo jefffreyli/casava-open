@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  ChevronUp,
-  ChevronDown,
-} from "lucide-react";
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SparklesIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
+} from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingTips } from "@/components/explore/LoadingTips";
@@ -81,7 +81,7 @@ export default function AssistantPreferences() {
 
   const handleSubmit = async () => {
     setIsLoading(true);
-    
+
     // Store preferences in localStorage for the results page
     const preferences = {
       budget: {
@@ -90,18 +90,21 @@ export default function AssistantPreferences() {
       },
       bedrooms: formData.bedrooms.toString(),
       bathrooms: formData.bathrooms,
-      lifestyle: formData.lifestyle.split(',').map(s => s.trim()).filter(Boolean),
+      lifestyle: formData.lifestyle
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
       priorities: formData.priorities,
-      moveInDate: new Date().toISOString().split('T')[0], // Default to today
+      moveInDate: new Date().toISOString().split("T")[0], // Default to today
       leaseDuration: "flexible",
     };
-    
+
     localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
-    
+
     // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 3000));
     setIsLoading(false);
-    
+
     // Navigate to results page
     router.push("/assistant/results");
   };
@@ -241,7 +244,7 @@ export default function AssistantPreferences() {
                   className="px-8 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
                 >
                   Continue
-                  <ChevronRight className="ml-2 h-4 w-4" />
+                  <ChevronRightIcon className="ml-2 h-4 w-4" />
                 </Button>
               </div>
             </motion.div>
@@ -326,7 +329,7 @@ export default function AssistantPreferences() {
                               disabled={index === 0}
                               className="h-6 w-6 p-0 hover:bg-gray-200"
                             >
-                              <ChevronUp className="h-3 w-3" />
+                              <ChevronUpIcon className="h-3 w-3" />
                             </Button>
                             <Button
                               type="button"
@@ -338,7 +341,7 @@ export default function AssistantPreferences() {
                               }
                               className="h-6 w-6 p-0 hover:bg-gray-200"
                             >
-                              <ChevronDown className="h-3 w-3" />
+                              <ChevronDownIcon className="h-3 w-3" />
                             </Button>
                           </div>
                         </div>
@@ -358,7 +361,7 @@ export default function AssistantPreferences() {
                   variant="outline"
                   className="px-8 py-3 rounded-full"
                 >
-                  <ChevronLeft className="mr-2 h-4 w-4" />
+                  <ChevronLeftIcon className="mr-2 h-4 w-4" />
                   Back
                 </Button>
                 <Button
@@ -366,7 +369,7 @@ export default function AssistantPreferences() {
                   disabled={formData.lifestyle.trim().length < 10}
                   className="px-8 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
                 >
-                  <Sparkles className="mr-2 h-4 w-4" />
+                  <SparklesIcon className="mr-2 h-4 w-4" />
                   Find My Matches
                 </Button>
               </div>

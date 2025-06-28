@@ -1,5 +1,5 @@
 import React from "react";
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FilterDialog } from "./FilterDialog";
@@ -66,7 +66,7 @@ export function SearchSection({
               activeFilterCount={activeFilterCount}
             />
             <Button onClick={onSearch} className="flex items-center gap-2">
-              <Search className="h-4 w-4" />
+              <MagnifyingGlassIcon className="h-4 w-4" />
               Search
             </Button>
           </div>

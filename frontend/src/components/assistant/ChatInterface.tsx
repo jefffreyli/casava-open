@@ -4,7 +4,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Sparkles, User } from "lucide-react";
+import {
+  PaperAirplaneIcon,
+  SparklesIcon,
+  UserIcon,
+} from "@heroicons/react/24/outline";
 import { useSession } from "next-auth/react";
 
 interface ChatMessage {
@@ -48,23 +52,35 @@ export function ChatInterface({
   // Simple mock responses for POC
   const getMockResponse = (userInput: string): string => {
     const input = userInput.toLowerCase();
-    
-    if (input.includes("price") || input.includes("cost") || input.includes("budget")) {
+
+    if (
+      input.includes("price") ||
+      input.includes("cost") ||
+      input.includes("budget")
+    ) {
       return "Looking at your top 3 listings, here's the price breakdown:\n\n• Capitol Hill Studio: $1,800/month (utilities included)\n• Amazon Area 1BR: $2,400/month (utilities separate)\n• Fremont Shared House: $1,200/month (utilities included)\n\nThe Fremont option offers the best value, while the Amazon location provides premium amenities.";
     }
-    
-    if (input.includes("location") || input.includes("neighborhood") || input.includes("area")) {
+
+    if (
+      input.includes("location") ||
+      input.includes("neighborhood") ||
+      input.includes("area")
+    ) {
       return "Each location has unique advantages:\n\n• Capitol Hill: Vibrant nightlife, walkable, great restaurants\n• South Lake Union: Tech hub, close to Amazon, modern amenities\n• Fremont: Artistic community, dog-friendly, more affordable\n\nBased on your preferences, which neighborhood appeals most to you?";
     }
-    
+
     if (input.includes("compare") || input.includes("difference")) {
       return "Here's a quick comparison of your top matches:\n\n**Best Value**: Fremont house at $1,200 with utilities\n**Best Commute**: Amazon area at $2,400 for tech workers\n**Best Lifestyle**: Capitol Hill at $1,800 for social scene\n\nWould you like me to dive deeper into any specific aspect?";
     }
-    
-    if (input.includes("commute") || input.includes("transport") || input.includes("transit")) {
+
+    if (
+      input.includes("commute") ||
+      input.includes("transport") ||
+      input.includes("transit")
+    ) {
       return "Transportation analysis:\n\n• Capitol Hill: Excellent bus connections, walkable to downtown\n• Amazon Area: Walking distance to major tech offices\n• Fremont: More residential, but good bus routes to downtown\n\nWhat's your primary commute destination?";
     }
-    
+
     // Default response
     return "I can help you analyze these listings in detail. I can compare prices, discuss neighborhood benefits, evaluate commute times, or highlight specific amenities. What aspect interests you most?";
   };
@@ -85,7 +101,9 @@ export function ChatInterface({
     setIsLoading(true);
 
     // Simulate thinking time
-    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
+    await new Promise((resolve) =>
+      setTimeout(resolve, 1000 + Math.random() * 1000)
+    );
 
     const assistantMessage: ChatMessage = {
       id: (Date.now() + 1).toString(),
@@ -118,7 +136,7 @@ export function ChatInterface({
       {/* Chat Header */}
       <div className="p-4 border-b">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-orange-500" />
+          <SparklesIcon className="w-5 h-5 text-orange-500" />
           <h2 className="font-semibold">Casava Assistant</h2>
         </div>
         <p className="text-sm text-gray-500 mt-1">
@@ -133,7 +151,8 @@ export function ChatInterface({
             <div className="text-sm">
               <span className="font-medium">Your preferences:</span>
               <span className="text-gray-600 ml-2">
-                ${preferences.budget?.min || 0} - ${preferences.budget?.max || 3000}/mo,{" "}
+                ${preferences.budget?.min || 0} - $
+                {preferences.budget?.max || 3000}/mo,{" "}
                 {preferences.bedrooms || "Any"} bed,{" "}
                 {preferences.lifestyle?.join(", ") || "Any lifestyle"}
               </span>
@@ -165,7 +184,7 @@ export function ChatInterface({
                   <Sparkles className="w-4 h-4 text-orange-600" />
                 </div>
               )}
-              
+
               <div
                 className={`max-w-[80%] ${
                   message.role === "user"
@@ -176,9 +195,7 @@ export function ChatInterface({
                 <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                 <p
                   className={`text-xs mt-1 ${
-                    message.role === "user"
-                      ? "text-white/70"
-                      : "text-gray-500"
+                    message.role === "user" ? "text-white/70" : "text-gray-500"
                   }`}
                 >
                   {formatTime(message.timestamp)}
@@ -187,7 +204,7 @@ export function ChatInterface({
 
               {message.role === "user" && (
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <User className="w-4 h-4 text-primary" />
+                  <UserIcon className="w-4 h-4 text-primary" />
                 </div>
               )}
             </div>
@@ -226,7 +243,7 @@ export function ChatInterface({
             disabled={!inputValue.trim() || isLoading}
             size="icon"
           >
-            <Send className="w-4 h-4" />
+            <PaperAirplaneIcon className="w-4 h-4" />
           </Button>
         </div>
       </div>

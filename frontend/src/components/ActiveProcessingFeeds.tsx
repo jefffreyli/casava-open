@@ -4,7 +4,11 @@
 import React from "react";
 import { Feed, InitialScrapeStatusType } from "@/types/feed";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, AlertCircle, CheckCircle } from "lucide-react";
+import {
+  ArrowPathIcon,
+  ExclamationTriangleIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
 import logger from "@/utils/logger";
 
 interface ActiveProcessingFeedsProps {
@@ -17,7 +21,7 @@ const getStatusIconAndColor = (
   switch (status) {
     case "PENDING":
       return {
-        icon: <Loader2 className="h-4 w-4 animate-spin" />,
+        icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
         colorClass: "text-blue-500",
         showProgress: true,
       };
@@ -25,19 +29,19 @@ const getStatusIconAndColor = (
     case "PROCESSING_LISTINGS":
     case "SAVING_LISTINGS":
       return {
-        icon: <Loader2 className="h-4 w-4 animate-spin" />,
+        icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
         colorClass: "text-blue-500",
         showProgress: true,
       };
     case "FAILED":
       return {
-        icon: <AlertCircle className="h-4 w-4" />,
+        icon: <ExclamationTriangleIcon className="h-4 w-4" />,
         colorClass: "text-red-500",
         showProgress: false,
       };
     case "COMPLETED": // Should ideally be filtered out before reaching here if component only shows active/failed
       return {
-        icon: <CheckCircle className="h-4 w-4" />,
+        icon: <CheckCircleIcon className="h-4 w-4" />,
         colorClass: "text-green-500",
         showProgress: false,
       };

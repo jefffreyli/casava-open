@@ -1,10 +1,10 @@
-import { Wrench } from "@phosphor-icons/react/dist/ssr";
+import { WrenchScrewdriverIcon } from "@heroicons/react/24/outline";
 import React from "react";
 
 const features = [
   {
     id: "knowledgeable-team",
-    icon: <Wrench className="w-6 h-6" />,
+    icon: <WrenchScrewdriverIcon className="w-6 h-6" />,
     title: "Built by the most knowledgeable team in mid-term rentals",
     description:
       "We know rentals inside and out so you don't have to. From corporate housing to student internships, we've seen it all.",

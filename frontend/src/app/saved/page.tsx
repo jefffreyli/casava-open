@@ -6,8 +6,8 @@ import { SavedListingsGrid } from "@/components/saved/savedListingsGrid";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { BookmarkIcon } from "@heroicons/react/24/outline";
 import { useSavedListings } from "@/hooks/useSavedListings";
 
 export default function SavedListingsPage() {
@@ -67,7 +67,7 @@ export default function SavedListingsPage() {
           <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
             <div className="flex items-center">
               <div className="bg-primary p-3 rounded-lg mr-4">
-                <BookmarkSimple className="h-6 w-6 text-white" weight="fill" />
+                <BookmarkIcon className="h-6 w-6 text-white" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">

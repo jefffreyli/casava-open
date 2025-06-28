@@ -2,24 +2,22 @@ import React, { useState } from "react";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  MapPin,
-  BedDouble,
-  Bath,
-  CalendarDays,
-  XIcon,
-  FileText,
-  Info,
-  CheckCircle,
-  Bookmark,
-} from "lucide-react";
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ArrowTopRightOnSquareIcon,
+  MapPinIcon,
+  CalendarIcon,
+  XMarkIcon,
+  DocumentTextIcon,
+  InformationCircleIcon,
+  CheckCircleIcon,
+  BookmarkIcon,
+} from "@heroicons/react/24/outline";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 import { useSavedListings } from "@/hooks/useSavedListings";
-import { Envelope, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
+import { EnvelopeIcon } from "@heroicons/react/24/outline";
 
 interface ListingModalProps {
   listing: Listing;
@@ -212,7 +210,7 @@ export function ListingModal({
                     }
                     aria-label="Previous image"
                   >
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeftIcon className="h-5 w-5" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -225,7 +223,7 @@ export function ListingModal({
                     }
                     aria-label="Next image"
                   >
-                    <ChevronRight className="h-5 w-5" />
+                    <ChevronRightIcon className="h-5 w-5" />
                   </Button>
                 </>
               )}
@@ -270,7 +268,7 @@ export function ListingModal({
                   {listing.title}
                 </h2>
                 <div className="flex items-center text-sm text-gray-500">
-                  <MapPin className="h-4 w-4 mr-1.5 flex-shrink-0" />
+                  <MapPinIcon className="h-4 w-4 mr-1.5 flex-shrink-0" />
                   <span>{formatDisplayAddress(listing.address)}</span>
                 </div>
               </div>
@@ -282,7 +280,7 @@ export function ListingModal({
                   onClick={handleSavedClick}
                   aria-label={isSaved ? "Remove from saves" : "Add to saves"}
                 >
-                  <Bookmark
+                  <BookmarkIcon
                     className={`h-5 w-5 transition-colors ${
                       isSaved ? "fill-red-500 text-red-500" : ""
                     }`}
@@ -295,7 +293,7 @@ export function ListingModal({
                   className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-gray-600"
                   aria-label="Close modal"
                 >
-                  <XIcon className="h-5 w-5" />
+                  <XMarkIcon className="h-5 w-5" />
                 </Button>
               </div>
             </div>
@@ -319,11 +317,35 @@ export function ListingModal({
                 </p>
               </div>
               <div className="flex items-center text-base text-gray-700">
-                <BedDouble className="h-5 w-5 mr-2 text-gray-400" />{" "}
+                <svg
+                  className="h-5 w-5 mr-2 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 17V7a1 1 0 011-1h16a1 1 0 011 1v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM5 8h14v6H5V8z"
+                  />
+                </svg>{" "}
                 {listing.rooms || "N/A"} bed{listing.rooms === 1 ? "" : "s"}
               </div>
               <div className="flex items-center text-base text-gray-700">
-                <Bath className="h-5 w-5 mr-2 text-gray-400" />{" "}
+                <svg
+                  className="h-5 w-5 mr-2 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 14v3a2 2 0 002 2h4a2 2 0 002-2v-3M8 14V9a2 2 0 012-2h4a2 2 0 012 2v5M8 14H6a2 2 0 01-2-2V9a2 2 0 012-2h2"
+                  />
+                </svg>{" "}
                 {listing.bathrooms || "N/A"} bath
                 {listing.bathrooms === 1 ? "" : "s"}
               </div>
@@ -403,7 +425,7 @@ export function ListingModal({
                 }}
               >
                 {isValidPostUrl ? "Send a Message" : "Link Unavailable"}{" "}
-                <EnvelopeSimple className="h-4 w-4" />
+                <EnvelopeIcon className="h-4 w-4" />
               </a>
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
-import { XIcon } from "lucide-react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 
 import { cn } from "@/lib/utils";
 
@@ -73,7 +73,7 @@ function SheetContent({
       >
         {children}
         <SheetPrimitive.Close className="focus:ring-primary absolute top-2 right-2 rounded-full w-7 h-7 bg-primary/10 text-primary flex items-center justify-center opacity-70 transition-opacity hover:opacity-100 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 disabled:pointer-events-none">
-          <XIcon className="size-4" />
+          <XMarkIcon className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

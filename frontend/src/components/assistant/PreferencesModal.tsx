@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { X } from "lucide-react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 
 interface PreferencesModalProps {
   isOpen: boolean;
@@ -131,10 +131,15 @@ export function PreferencesModal({
               {["Studio", "1", "2", "3", "4+"].map((option) => (
                 <Button
                   key={option}
-                  variant={preferences.bedrooms === option ? "default" : "outline"}
+                  variant={
+                    preferences.bedrooms === option ? "default" : "outline"
+                  }
                   size="sm"
                   onClick={() =>
-                    setPreferences((prev: any) => ({ ...prev, bedrooms: option }))
+                    setPreferences((prev: any) => ({
+                      ...prev,
+                      bedrooms: option,
+                    }))
                   }
                 >
                   {option}

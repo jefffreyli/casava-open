@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { FilterValues } from "@/types/filters";
 import { Badge } from "@/components/ui/badge";
-import { SlidersHorizontal } from "lucide-react";
+import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 
 interface FilterDialogProps {
   filters: FilterValues;
@@ -30,7 +30,7 @@ export function FilterDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4" />
+          <AdjustmentsHorizontalIcon className="h-4 w-4" />
           Filters
           {activeFilterCount > 0 && (
             <Badge variant="secondary" className="ml-2">

@@ -2,17 +2,17 @@ import React from "react";
 import { Listing } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
-  Calendar,
-  CircleDollarSign,
-  Home,
-  MapPin,
-  MessageSquare,
-  Car,
-  User,
-  X,
-} from "lucide-react";
+  CalendarIcon,
+  CurrencyDollarIcon,
+  HomeIcon,
+  MapPinIcon,
+  ChatBubbleLeftIcon,
+  TruckIcon,
+  UserIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import { formatDate } from "@/lib/utils";
-import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 
 interface ListingDetailsProps {
   listing: Listing;
@@ -50,7 +50,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
           className="h-8 w-8 rounded-full"
           onClick={onClose}
         >
-          <X className="h-4 w-4" />
+          <XMarkIcon className="h-4 w-4" />
         </Button>
       </div>
 
@@ -62,7 +62,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
           <div className="space-y-4">
             {/* Basic Info */}
             <div className="flex items-start space-x-3">
-              <Home className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <HomeIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Property Type</h5>
                 <p className="text-gray-600">{rooms}</p>
@@ -82,7 +82,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
             {/* Location */}
             <div className="flex items-start space-x-3">
-              <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <MapPinIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Location</h5>
                 <p className="text-gray-600">
@@ -94,7 +94,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
             {/* Availability */}
             <div className="flex items-start space-x-3">
-              <Calendar className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <CalendarIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Availability</h5>
                 <p className="text-gray-600">
@@ -105,7 +105,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
             {/* Pricing */}
             <div className="flex items-start space-x-3">
-              <CircleDollarSign className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <CurrencyDollarIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Pricing</h5>
                 <p className="text-gray-600">
@@ -132,7 +132,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
             {/* Gender Preference */}
             {genderPreference && genderPreference !== "Not specified" && (
               <div className="flex items-start space-x-3">
-                <User className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <UserIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Gender Preference</h5>
                   <p className="text-gray-600">{genderPreference}</p>
@@ -142,7 +142,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
 
             {/* Utilities & Parking */}
             <div className="flex items-start space-x-3">
-              <Car className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <TruckIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h5 className="font-medium">Amenities</h5>
                 <p className="text-gray-600">
@@ -165,7 +165,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
             {/* Contact Info */}
             {contactInfo && contactInfo !== "Not specified" && (
               <div className="flex items-start space-x-3">
-                <MessageSquare className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <ChatBubbleLeftIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Contact Information</h5>
                   <p className="text-gray-600">{contactInfo}</p>
@@ -176,7 +176,7 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
             {/* Posted By */}
             {userName && (
               <div className="flex items-start space-x-3">
-                <User className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <UserIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <h5 className="font-medium">Posted By</h5>
                   <p className="text-gray-600">{userName}</p>
@@ -205,7 +205,8 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
             variant="default"
             className="w-full md:w-auto flex items-center justify-center gap-2"
           >
-            Visit Original Listing <ArrowSquareOut className="h-4 w-4" />
+            Visit Original Listing{" "}
+            <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </Button>
         </a>
       </div>

@@ -1,4 +1,4 @@
-import { Users } from "@phosphor-icons/react/dist/ssr/Users";
+import { UsersIcon } from "@heroicons/react/24/outline";
 import React from "react";
 
 // Testimonials data

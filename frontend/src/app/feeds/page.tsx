@@ -3,7 +3,13 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Pin, Rss as RssIcon, Loader2 } from "lucide-react"; // Added Loader2
+import {
+  ArrowLeftIcon,
+  PlusIcon,
+  MapPinIcon,
+  RssIcon,
+  ArrowPathIcon,
+} from "@heroicons/react/24/outline"; // Added ArrowPathIcon
 import { FeedList } from "@/components/feeds/FeedList";
 import { FeedForm } from "@/components/feeds/FeedForm";
 import { Feed } from "@/types/feed";
@@ -170,7 +176,7 @@ export default function FeedsPage() {
               className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
               aria-label="Back to Explore"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" />
+              <ArrowLeftIcon className="h-4 w-4 mr-1" />
               Back to Explore
             </Link>
           </div>
@@ -213,7 +219,7 @@ export default function FeedsPage() {
               <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
                 <div className="flex items-center">
                   <div className="bg-orange-500 p-2 rounded-lg mr-3">
-                    <Pin className="h-8 w-8 text-white" />
+                    <MapPinIcon className="h-8 w-8 text-white" />
                   </div>
                   <div>
                     <h1 className="text-2xl font-bold text-gray-800">
@@ -254,7 +260,7 @@ export default function FeedsPage() {
                 sessionStatus === "authenticated" &&
                 !displayError && (
                   <div className="flex justify-center items-center py-10">
-                    <Loader2 className="h-10 w-10 text-orange-500 animate-spin" />
+                    <ArrowPathIcon className="h-10 w-10 text-orange-500 animate-spin" />
                   </div>
                 )}
 

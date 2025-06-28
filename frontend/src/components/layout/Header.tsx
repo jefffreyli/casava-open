@@ -13,14 +13,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  User,
-  LogOut,
-  Pin,
-  Plus,
-  Compass,
-  Bookmark,
-  Sparkles,
-} from "lucide-react";
+  UserIcon,
+  ArrowRightOnRectangleIcon,
+  MapPinIcon,
+  PlusIcon,
+  MagnifyingGlassIcon,
+  BookmarkIcon,
+  SparklesIcon,
+} from "@heroicons/react/24/outline";
 
 export function Header() {
   const { data: session } = useSession();
@@ -44,14 +44,14 @@ export function Header() {
               className="h-10 w-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors"
               aria-label="Explore"
             >
-              <Compass className="h-5 w-5" />
+              <MagnifyingGlassIcon className="h-5 w-5" />
             </Link>
             <Link
               href="/feeds"
               className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-blue-200 transition-colors"
               aria-label="Your Locations"
             >
-              <Pin className="h-5 w-5" />
+              <MapPinIcon className="h-5 w-5" />
             </Link>
 
             {/* Personal Sublet Assistant */}
@@ -61,7 +61,7 @@ export function Header() {
               aria-label="Your Personal Sublet Assistant"
               title="Your Personal Sublet Assistant"
             >
-              <Sparkles className="h-5 w-5" />
+              <SparklesIcon className="h-5 w-5" />
             </Link>
           </div>
 
@@ -95,7 +95,7 @@ export function Header() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/profile" className="flex items-center">
-                    <User className="mr-2 h-4 w-4" />
+                    <UserIcon className="mr-2 h-4 w-4" />
                     <span>Profile</span>
                   </Link>
                 </DropdownMenuItem>
@@ -145,7 +145,7 @@ export function Header() {
                     }
                   }}
                 >
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <ArrowRightOnRectangleIcon className="mr-2 h-4 w-4" />
                   <span>Sign out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

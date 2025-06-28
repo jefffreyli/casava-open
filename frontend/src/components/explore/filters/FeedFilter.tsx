@@ -3,7 +3,7 @@ import { Feed } from "@/types/feed";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 
 interface FeedFilterProps {
@@ -89,7 +89,7 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
                       className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={(e) => handleDelete(e, feed.id)}
                     >
-                      <Trash2 className="h-4 w-4 text-gray-400 hover:text-red-500" />
+                      <TrashIcon className="h-4 w-4 text-gray-400 hover:text-red-500" />
                     </Button>
                   )}
                 </div>

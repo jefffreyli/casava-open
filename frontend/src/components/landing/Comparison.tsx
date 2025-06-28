@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { CheckCircle, XCircle } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/solid";
 import SectionHeading from "./SectionHeading";
 
 interface Feature {
@@ -142,15 +142,9 @@ const Comparison = () => {
                         }`}
                       >
                         {platform.features[feature.name] ? (
-                          <CheckCircle
-                            className="text-green-500 w-5 h-5"
-                            weight="fill"
-                          />
+                          <CheckCircleIcon className="text-green-500 w-5 h-5" />
                         ) : (
-                          <XCircle
-                            className="text-red-500 w-5 h-5"
-                            weight="fill"
-                          />
+                          <XCircleIcon className="text-red-500 w-5 h-5" />
                         )}
                       </div>
                     ))}

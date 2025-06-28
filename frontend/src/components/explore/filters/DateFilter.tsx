@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { CalendarIcon } from "@heroicons/react/24/outline";
 
 interface DateFilterProps {
   startDate: string;

@@ -6,13 +6,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Loader2,
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
+  ArrowPathIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CalendarIcon,
-} from "lucide-react";
+} from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import { PlaceAutocomplete } from "./places-autocomplete";
 import { APIProvider } from "@vis.gl/react-google-maps";
@@ -122,10 +122,10 @@ const CustomCalendar = ({
       }}
       components={{
         IconLeft: ({ className, ...props }) => (
-          <ChevronLeft className={cn("size-4", className)} {...props} />
+          <ChevronLeftIcon className={cn("size-4", className)} {...props} />
         ),
         IconRight: ({ className, ...props }) => (
-          <ChevronRight className={cn("size-4", className)} {...props} />
+          <ChevronRightIcon className={cn("size-4", className)} {...props} />
         ),
       }}
       {...props}
@@ -323,9 +323,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className="w-full h-11 rounded-full transition-colors duration-200"
                   >
                     {isSubmitting || sessionStatus === "loading" ? (
-                      <Loader2 className="h-4 w-4 animate-spin transition-colors duration-200" />
+                      <ArrowPathIcon className="h-4 w-4 animate-spin transition-colors duration-200" />
                     ) : (
-                      <ArrowRight className="h-4 w-4 transition-colors duration-200" />
+                      <ArrowRightIcon className="h-4 w-4 transition-colors duration-200" />
                     )}
                     Continue
                   </Button>

@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import LeftFeature from "./LeftFeature";
 import RightFeature from "./RightFeature";
 
@@ -78,10 +79,13 @@ const Features = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-3xl md:text-5xl text-gray-900">Features</h1>
-          <button className="hidden md:inline-flex items-center justify-center rounded-xl bg-orange-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-[#EB3F00]">
+          <Link
+            href="/signup"
+            className="hidden md:inline-flex items-center justify-center rounded-xl bg-orange-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-[#EB3F00]"
+          >
             <span>Get Started</span>
             <span className="ml-2">→</span>
-          </button>
+          </Link>
         </div>
 
         <p className="text-base text-gray-700 mb-8 max-w-2xl">

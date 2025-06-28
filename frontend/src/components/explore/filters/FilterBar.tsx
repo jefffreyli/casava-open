@@ -14,7 +14,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FilterValues } from "@/types/filters"; // Ensure path is correct
-import { SlidersHorizontal, X } from "lucide-react";
+import {
+  AdjustmentsHorizontalIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 
 interface FilterBarProps {
   filterValues: FilterValues;
@@ -61,7 +64,7 @@ export function FilterBar({
             onClick={onFilterReset}
             className="text-gray-500 hover:text-gray-800 flex items-center gap-1 text-xs"
           >
-            <X className="h-3 w-3" />
+            <XMarkIcon className="h-3 w-3" />
             Clear
           </Button>
         )}

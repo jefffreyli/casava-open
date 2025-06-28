@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link"; // Import Link for the sign-in prompt
 import { Button } from "@/components/ui/button"; // Assuming you want to use your Button component
-import { ArrowLeft, User } from "lucide-react";
+import { ArrowLeftIcon, UserIcon } from "@heroicons/react/24/outline";
 import NotificationSettings from "@/components/profile/NotificationSettings";
 
 // Helper function to get the appropriate API base URL

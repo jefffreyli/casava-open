@@ -376,54 +376,21 @@ export default function ExplorePage() {
     isCreatingFeedFromSavedState;
 
   // RENDER LOGIC START
-  // Show loading when session is loading or when feeds are loading for authenticated users
-  // Also show loading when authenticated but backend session is not ready yet
-  if (
-    (sessionStatus === "loading") ||
-    (sessionStatus === "authenticated" && !isBackendSessionReady && !showProcessingUI) ||
-    (sessionStatus === "authenticated" && 
-     isLoadingFeeds && 
-     availableFeeds.length === 0 && 
-     !showProcessingUI)
-  ) {
+  // Only show loading for initial session load
+  if (sessionStatus === "loading") {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <main className="container mx-auto px-4 py-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
-              <div className="md:col-span-1 space-y-6 sticky top-20 h-[calc(100vh-10rem)] overflow-y-auto">
-                <FilterBar
-                  filterValues={filterValues}
-                  onFilterChange={handleLocalFilterChange}
-                  onFilterReset={handleLocalFilterReset}
-                  activeFilterCount={getActiveFilterCount()}
-                />
-              </div>
-              <div className="md:col-span-3">
-                <div className="flex flex-col items-center justify-center h-[400px] w-full">
-                  <h2 className="text-xl font-semibold text-gray-700 mb-4">
-                    {sessionStatus === "loading" 
-                      ? "Loading..." 
-                      : !isBackendSessionReady 
-                        ? "Initializing session..." 
-                        : "Loading your feeds..."}
-                  </h2>
-                  <div className="w-full max-w-md">
-                    <LoadingTips />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </main>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="w-full max-w-md">
+          <LoadingTips />
+        </div>
       </div>
     );
   }
 
-  // Only show onboarding if user is authenticated, backend session is ready, feeds have finished loading, and no feeds exist
+  // Show wizard immediately if authenticated and no feeds exist
+  // Don't wait for backend session - if feeds loaded and empty, show wizard
   if (
     sessionStatus === "authenticated" && 
-    isBackendSessionReady &&
     !isLoadingFeeds && 
     availableFeeds.length === 0 && 
     !showProcessingUI
@@ -434,6 +401,17 @@ export default function ExplorePage() {
           onSubmit={handleWizardSubmit}
           isSubmitting={isCreatingFeed || isCreatingFeedFromSavedState}
         />
+      </div>
+    );
+  }
+
+  // Show minimal loading only if feeds are actually loading
+  if (sessionStatus === "authenticated" && isLoadingFeeds && availableFeeds.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="w-full max-w-md">
+          <LoadingTips />
+        </div>
       </div>
     );
   }
@@ -522,9 +500,6 @@ export default function ExplorePage() {
                   {isLoadingListingsOverall &&
                   allFetchedListings.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-[400px] w-full">
-                      <h2 className="text-xl font-semibold text-gray-700 mb-4">
-                        Loading listings...
-                      </h2>
                       <div className="w-full max-w-md">
                         <LoadingTips />
                       </div>

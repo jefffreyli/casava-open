@@ -3,13 +3,13 @@
 
 import Link from "next/link";
 import {
-  Rss,
-  Edit3,
-  Trash2,
-  Loader2,
-  AlertCircle,
-  CheckCircle,
-} from "lucide-react";
+  RssIcon,
+  PencilIcon,
+  TrashIcon,
+  ArrowPathIcon,
+  ExclamationTriangleIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
 import { Feed, InitialScrapeStatusType } from "@/types/feed";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -35,7 +35,7 @@ const getInitialScrapeDisplayInfo = (
   switch (status) {
     case "PENDING":
       return {
-        icon: <Loader2 className="h-3 w-3 animate-spin text-blue-500" />,
+        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-blue-500" />,
         message: `Queued: ${feed.initialScrapeMessage || "Waiting..."}`,
         actionsDisabled: true,
         showProgress: true,
@@ -44,7 +44,7 @@ const getInitialScrapeDisplayInfo = (
     case "PROCESSING_LISTINGS":
     case "SAVING_LISTINGS":
       return {
-        icon: <Loader2 className="h-3 w-3 animate-spin text-blue-500" />,
+        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-blue-500" />,
         message: `${feed.initialScrapeMessage || "Processing..."} (${
           progress || 0
         }%)`,
@@ -53,7 +53,7 @@ const getInitialScrapeDisplayInfo = (
       };
     case "FAILED":
       return {
-        icon: <AlertCircle className="h-3 w-3 text-red-500" />,
+        icon: <ExclamationTriangleIcon className="h-3 w-3 text-red-500" />,
         message: `Failed: ${feed.initialScrapeMessage || "Error occurred"}`,
         actionsDisabled: true,
         showProgress: false,
@@ -103,7 +103,7 @@ export function FeedList({
   if (feeds.length === 0 && !isLoading) {
     return (
       <div className="px-6 py-10 text-center">
-        <Rss className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+        <RssIcon className="h-12 w-12 mx-auto text-gray-300 mb-4" />
         <p className="text-gray-500 font-medium text-lg">
           No locations added yet.
         </p>

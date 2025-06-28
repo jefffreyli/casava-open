@@ -9,7 +9,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Loader2, Sparkles, TrendingUp } from "lucide-react";
+import {
+  ArrowPathIcon,
+  SparklesIcon,
+  ChartBarIcon,
+} from "@heroicons/react/24/outline";
 import { useRanking, UserPreferences, RankedListing } from "@/hooks/useRanking";
 import { Badge } from "@/components/ui/badge";
 
@@ -86,7 +90,7 @@ const SmartSearch: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-purple-600" />
+            <SparklesIcon className="h-5 w-5 text-purple-600" />
             AI-Powered Smart Search
           </CardTitle>
           <CardDescription>
@@ -145,9 +149,9 @@ const SmartSearch: React.FC = () => {
               className="flex items-center gap-2"
             >
               {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <ArrowPathIcon className="h-4 w-4 animate-spin" />
               ) : (
-                <TrendingUp className="h-4 w-4" />
+                <ChartBarIcon className="h-4 w-4" />
               )}
               Quick Recommendations
             </Button>
@@ -158,9 +162,9 @@ const SmartSearch: React.FC = () => {
               className="flex items-center gap-2"
             >
               {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <ArrowPathIcon className="h-4 w-4 animate-spin" />
               ) : (
-                <Sparkles className="h-4 w-4" />
+                <SparklesIcon className="h-4 w-4" />
               )}
               Advanced AI Ranking
             </Button>

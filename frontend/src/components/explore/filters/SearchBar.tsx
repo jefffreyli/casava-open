@@ -3,7 +3,11 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Calendar, Users } from "lucide-react";
+import {
+  MagnifyingGlassIcon,
+  CalendarIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
 import {
   Popover,
   PopoverContent,
@@ -38,7 +42,7 @@ export function SearchBar({
       {/* Location */}
       <div className="md:col-span-5 relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-orange-500" />
+          <MagnifyingGlassIcon className="h-5 w-5 text-orange-500" />
         </div>
         <Input
           type="text"
@@ -52,7 +56,7 @@ export function SearchBar({
       {/* Dates */}
       <div className="md:col-span-4 relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Calendar className="h-5 w-5 text-orange-500" />
+          <CalendarIcon className="h-5 w-5 text-orange-500" />
         </div>
         <Popover>
           <PopoverTrigger asChild>
@@ -94,7 +98,7 @@ export function SearchBar({
               className="flex items-center gap-2 bg-white rounded-md border border-primary/10 hover:border-primary/20 hover:bg-white w-[140px] justify-between transition-colors"
             >
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
+                <UsersIcon className="h-4 w-4" />
                 <span>{guests > 0 ? `${guests} guests` : "Add guests"}</span>
               </div>
             </Button>
@@ -137,7 +141,7 @@ export function SearchBar({
           className="flex items-center gap-2 bg-white rounded-md border border-primary/10 hover:border-primary/20 hover:bg-white w-[140px] justify-between transition-colors"
         >
           <div className="flex items-center gap-2">
-            <Search className="h-4 w-4" />
+            <MagnifyingGlassIcon className="h-4 w-4" />
             <span>Search</span>
           </div>
         </Button>

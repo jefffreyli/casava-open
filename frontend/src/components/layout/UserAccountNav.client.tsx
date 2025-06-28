@@ -12,7 +12,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut } from "lucide-react";
+import {
+  UserIcon,
+  ArrowRightOnRectangleIcon,
+} from "@heroicons/react/24/outline";
 import logger from "@/utils/logger";
 import { useSWRConfig } from "swr";
 import { useBackendSession } from "@/contexts/BackendSessionContext";
@@ -154,7 +157,7 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href="/profile" className="flex items-center w-full">
-            <User className="mr-2 h-4 w-4" />
+            <UserIcon className="mr-2 h-4 w-4" />
             <span>Profile</span>
           </Link>
         </DropdownMenuItem>
@@ -163,7 +166,7 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
           onClick={handleSignOut}
           aria-label="Sign out"
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <ArrowRightOnRectangleIcon className="mr-2 h-4 w-4" />
           <span>Sign out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
