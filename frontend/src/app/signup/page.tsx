@@ -73,7 +73,7 @@ export default function SignUpPage() {
           <Link href="/" className="inline-block mb-8">
             <img src="/casava.svg" alt="Casava Logo" className="h-6 w-auto" />
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+          <h1 className="text-3xl tracking-tight text-gray-900">
             Create an account
           </h1>
           <p className="mt-2 text-sm text-gray-600">
@@ -82,7 +82,7 @@ export default function SignUpPage() {
         </div>
 
         <Card className="border-0">
-          <CardContent className="p-8 space-y-6">
+          <CardContent className="space-y-4">
             <Button
               variant="outline"
               className="w-full h-12 text-base bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-colors"
@@ -119,13 +119,9 @@ export default function SignUpPage() {
               </div>
             </div>
 
-            <Button
-              variant="ghost"
-              className="w-full h-12 text-base text-primary hover:text-primary/90 hover:bg-primary/5"
-              asChild
-            >
+            <div className="flex justify-center items-center text-orange-600">
               <Link href="/signin">Sign in to your account</Link>
-            </Button>
+            </div>
           </CardContent>
         </Card>
 
