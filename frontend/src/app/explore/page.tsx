@@ -217,6 +217,33 @@ export default function ExplorePage() {
     prevAvailableFeedsRef.current = JSON.parse(JSON.stringify(availableFeeds));
   }, [availableFeeds, refreshAllListingsFromServer]);
 
+  // Add polling for listings when feeds are processing
+  useEffect(() => {
+    let intervalId: NodeJS.Timeout | undefined;
+    
+    // Check if any feed is currently processing
+    const hasProcessingFeeds = availableFeeds.some(
+      (feed) =>
+        feed.initialScrapeStatus &&
+        ["PENDING", "FETCHING_LISTINGS", "PROCESSING_LISTINGS", "SAVING_LISTINGS"].includes(
+          feed.initialScrapeStatus
+        )
+    );
+
+    if (hasProcessingFeeds) {
+      // Poll listings every 5 seconds while feeds are processing
+      intervalId = setInterval(() => {
+        refreshAllListingsFromServer();
+      }, 5000);
+    }
+
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [availableFeeds, refreshAllListingsFromServer]);
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {

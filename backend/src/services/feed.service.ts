@@ -9,7 +9,7 @@ import {
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
 import { getScraper } from "../sources/scraperFactory.js";
-import { batchProcessListings } from "./processing/processing.service.js";
+import { listingProcessingQueue } from './processing/queue.service.js';
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
@@ -1037,183 +1037,19 @@ async function processInitialFeedScraping(
       return [];
     }
 
-    // Process with LLM
+    // Add to queue for processing
     await prisma.feed.update({
       where: { id: feedId },
       data: {
         initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
         initialScrapeProgress: 75,
-        initialScrapeMessage: `Processing ${detailedItems.length} listings through LLM...`,
+        initialScrapeMessage: `Queued ${detailedItems.length} listings for AI processing...`,
       },
     });
 
-    const processedListings = await batchProcessListings(
-      detailedItems,
-      2, // reduced concurrent LLM calls to avoid API rate limits
-      userId,
-      feedId,
-      sourceRecord.city
-    );
-
-    // Save to database (similar logic to the original scrapeAndProcessUrl function)
-    if (processedListings.length > 0) {
-      // Filter out non-sublease listings before saving to database
-      const subleaseListings = processedListings.filter(
-        (listing) => listing.isSubleaseListing === true
-      );
-      
-      if (subleaseListings.length !== processedListings.length) {
-        logger.info(
-          `[FeedService] Filtered out ${processedListings.length - subleaseListings.length} non-sublease posts for feed ${feedId}. Saving ${subleaseListings.length} actual sublease listings.`
-        );
-      }
-
-      if (subleaseListings.length === 0) {
-        logger.info(`[FeedService] No valid sublease listings found for feed ${feedId} after filtering`);
-        await prisma.feed.update({
-          where: { id: feedId },
-          data: {
-            initialScrapeStatus: InitialScrapeStatus.COMPLETED,
-            initialScrapeProgress: 100,
-            initialScrapeMessage: "No valid sublease listings found after filtering.",
-            initialScrapeEndedAt: new Date(),
-            scrapeStatus: ScrapeStatus.IDLE,
-            lastScrapedAt: new Date(),
-          },
-        });
-        return [];
-      }
-
-      await prisma.feed.update({
-        where: { id: feedId },
-        data: {
-          initialScrapeStatus: InitialScrapeStatus.SAVING_LISTINGS,
-          initialScrapeProgress: 90,
-          initialScrapeMessage: `Saving ${subleaseListings.length} sublease listings...`,
-        },
-      });
-
-      // Save ONLY sublease listings to database
-      const listingsToSave = subleaseListings.map((listing) => ({
-        casavaId:
-          listing.casavaId ||
-          `${
-            feedSourceType === "facebook" || feedSourceType === "facebook-apify"
-              ? "fb"
-              : feedSourceType === "airbnb"
-              ? "airbnb"
-              : "cl"
-          }-${sourceRecord.city}-${
-            listing.sourceId || crypto.randomBytes(8).toString("hex")
-          }`,
-        sourceId:
-          listing.sourceId ||
-          listing.postUrl?.split("/").pop()?.replace(".html", "") ||
-          crypto.randomBytes(8).toString("hex"),
-        title: listing.title || "Untitled Listing",
-        description: listing.description || "No description provided.",
-        price: typeof listing.price === "number" ? listing.price : 0,
-        availableFrom: (() => {
-          const fromDate = new Date(listing.availableFrom);
-          return !isNaN(fromDate.getTime()) ? fromDate : new Date();
-        })(),
-        availableTo: (() => {
-          const toDate = new Date(listing.availableTo);
-          return !isNaN(toDate.getTime())
-            ? toDate
-            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-        })(),
-        rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
-        bathrooms:
-          typeof listing.bathrooms === "number" ? listing.bathrooms : 1,
-        amenities: Array.isArray(listing.amenities) ? listing.amenities : [],
-        contactMethod: listing.contactMethod || "OTHER",
-        addressStreet: listing.address?.street || "Not specified",
-        addressCity: listing.address?.city || sourceRecord.city,
-        addressState: listing.address?.state || "N/A",
-        addressPostalCode:
-          typeof listing.address?.postalCode === "number"
-            ? listing.address.postalCode
-            : 0,
-        addressCountry: listing.address?.country || "USA",
-        images: Array.isArray(listing.images) ? listing.images : [],
-        parking: listing.parking,
-        genderPreference: listing.genderPreference,
-        postTime: listing.postTime
-          ? new Date(listing.postTime).toISOString()
-          : new Date().toISOString(),
-        postUrl: listing.postUrl,
-        source:
-          feedSourceType === "facebook" || feedSourceType === "facebook-apify"
-            ? ListingSource.facebook
-            : feedSourceType === "airbnb"
-            ? ListingSource.airbnb
-            : feedSourceType === "rednote" || feedSourceType === "rednote-apify"
-            ? ListingSource.rednote
-            : ListingSource.craigslist,
-        intent: listing.intent || "OFFERING",
-        feedId: feedId,
-        userId: userId,
-      }));
-
-      try {
-        const creationResult = await prisma.listing.createMany({
-          data: listingsToSave,
-          skipDuplicates: true,
-        });
-
-        logger.info(
-          `[FeedService] Saved ${
-            creationResult.count
-          } sublease listings to database for feed ${feedId} (${
-            listingsToSave.length - creationResult.count
-          } duplicates skipped)`
-        );
-      } catch (dbError) {
-        logger.error(
-          `[FeedService] Database error saving listings for feed ${feedId}: ${
-            (dbError as Error).message
-          }`,
-          {
-            listingsToSave: listingsToSave.map((l) => ({
-              casavaId: l.casavaId,
-              sourceId: l.sourceId,
-              title: l.title,
-            })),
-            stack: (dbError as Error).stack,
-          }
-        );
-        throw dbError;
-      }
-
-      await prisma.feed.update({
-        where: { id: feedId },
-        data: {
-          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
-          initialScrapeProgress: 100,
-          initialScrapeMessage: `Initial scrape completed. ${subleaseListings.length} sublease listings saved (${processedListings.length - subleaseListings.length} non-sublease posts filtered out).`,
-          initialScrapeEndedAt: new Date(),
-          scrapeStatus: ScrapeStatus.IDLE,
-          lastScrapedAt: new Date(),
-        },
-      });
-
-      return subleaseListings;
-    }
-
-    // Handle case where no listings passed the housing filter
-    await prisma.feed.update({
-      where: { id: feedId },
-      data: {
-        initialScrapeStatus: InitialScrapeStatus.COMPLETED,
-        initialScrapeProgress: 100,
-        initialScrapeMessage: "Initial scrape completed. No housing listings found.",
-        initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
-        lastScrapedAt: new Date(),
-      },
-    });
-
+    listingProcessingQueue.add(detailedItems as any[]);
+    
+    // The function can now conclude. The processing is asynchronous.
     return [];
   } catch (error) {
     logger.error(

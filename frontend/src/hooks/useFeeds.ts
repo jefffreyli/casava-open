@@ -126,6 +126,8 @@ export default function useFeeds(): UseFeedsReturn {
         sourceName = "Craigslist";
       } else if (backendFeed.source.type.toLowerCase() === "airbnb") {
         sourceName = "Airbnb";
+      } else if (backendFeed.source.type.toLowerCase() === "rednote") {
+        sourceName = "RedNote";
       } else {
         sourceName = backendFeed.source.type as FeedSource;
       }

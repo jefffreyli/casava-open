@@ -1,6 +1,6 @@
-import * as cheerio from 'cheerio';
-import { readFileSync, readdirSync, statSync } from 'fs';
-import { join } from 'path';
+import * as cheerio from "cheerio";
+import { readFileSync, readdirSync, statSync } from "fs";
+import { join } from "path";
 
 export interface RedNotePost {
   id: string;
@@ -10,7 +10,7 @@ export interface RedNotePost {
   author?: string;
   url: string;
   scrapedAt: string;
-  source: 'rednote-html';
+  source: "rednote-html";
 }
 
 export interface RedNoteMetadata {
@@ -32,7 +32,7 @@ export class RedNotePreprocessor {
    */
   static processDirectory(directoryPath: string): RedNotePost[] {
     const files = readdirSync(directoryPath);
-    const htmlFiles = files.filter(file => file.endsWith('.html'));
+    const htmlFiles = files.filter((file) => file.endsWith(".html"));
     const posts: RedNotePost[] = [];
 
     for (const htmlFile of htmlFiles) {
@@ -58,8 +58,8 @@ export class RedNotePreprocessor {
     const description = this.extractDescription(htmlContent);
     const images = this.extractImages(htmlContent);
     const author = this.extractAuthor(htmlContent);
-    const extractedUrl = this.extractUrl(htmlContent) || url || '';
-    
+    const extractedUrl = this.extractUrl(htmlContent) || url || "";
+
     // Generate ID from URL or use a timestamp-based ID
     const id = this.extractIdFromUrl(extractedUrl) || `rednote-${Date.now()}`;
 
@@ -69,31 +69,37 @@ export class RedNotePreprocessor {
 
     return {
       id,
-      title: title || '',
-      description: description || '',
+      title: title || "",
+      description: description || "",
       images: images || [],
       author,
       url: extractedUrl,
       scrapedAt: new Date().toISOString(),
-      source: 'rednote-html'
+      source: "rednote-html",
     };
   }
 
   /**
    * Process a single HTML file and extract post information
    */
-  static processHTMLFile(directoryPath: string, htmlFileName: string): RedNotePost | null {
+  static processHTMLFile(
+    directoryPath: string,
+    htmlFileName: string
+  ): RedNotePost | null {
     const htmlFilePath = join(directoryPath, htmlFileName);
-    const metadataFilePath = join(directoryPath, htmlFileName.replace('.html', '_metadata.json'));
+    const metadataFilePath = join(
+      directoryPath,
+      htmlFileName.replace(".html", "_metadata.json")
+    );
 
     // Read HTML file
-    const htmlContent = readFileSync(htmlFilePath, 'utf-8');
-    
+    const htmlContent = readFileSync(htmlFilePath, "utf-8");
+
     // Read metadata file if it exists
     let metadata: RedNoteMetadata | null = null;
     try {
       if (statSync(metadataFilePath).isFile()) {
-        const metadataContent = readFileSync(metadataFilePath, 'utf-8');
+        const metadataContent = readFileSync(metadataFilePath, "utf-8");
         metadata = JSON.parse(metadataContent);
       }
     } catch (error) {
@@ -106,9 +112,9 @@ export class RedNotePreprocessor {
     const images = this.extractImages(htmlContent, metadata);
     const author = this.extractAuthor(htmlContent, metadata);
     const url = this.extractUrl(htmlContent, metadata);
-    
+
     // Generate ID from URL or filename
-    const id = this.extractIdFromUrl(url) || htmlFileName.replace('.html', '');
+    const id = this.extractIdFromUrl(url) || htmlFileName.replace(".html", "");
 
     if (!title && !description) {
       console.warn(`No content found in ${htmlFileName}`);
@@ -117,20 +123,23 @@ export class RedNotePreprocessor {
 
     return {
       id,
-      title: title || '',
-      description: description || '',
+      title: title || "",
+      description: description || "",
       images: images || [],
       author,
-      url: url || '',
+      url: url || "",
       scrapedAt: metadata?.scrapedAt || new Date().toISOString(),
-      source: 'rednote-html'
+      source: "rednote-html",
     };
   }
 
   /**
    * Extract title from HTML content
    */
-  private static extractTitle(htmlContent: string, metadata?: RedNoteMetadata | null): string {
+  private static extractTitle(
+    htmlContent: string,
+    metadata?: RedNoteMetadata | null
+  ): string {
     // First try metadata
     if (metadata?.extractedData?.title) {
       return metadata.extractedData.title;
@@ -140,43 +149,46 @@ export class RedNotePreprocessor {
     }
 
     const $ = cheerio.load(htmlContent);
-    
+
     // Try to find title in detail-title div
-    const detailTitle = $('#detail-title.title').text().trim();
+    const detailTitle = $("#detail-title.title").text().trim();
     if (detailTitle) {
       return detailTitle;
     }
 
     // Try HTML title tag (remove " - 小红书" suffix)
-    const htmlTitle = $('title').text().trim();
+    const htmlTitle = $("title").text().trim();
     if (htmlTitle) {
-      return htmlTitle.replace(/ - 小红书$/, '').trim();
+      return htmlTitle.replace(/ - 小红书$/, "").trim();
     }
 
     // Try og:title meta tag
-    const ogTitle = $('meta[property="og:title"]').attr('content');
+    const ogTitle = $('meta[property="og:title"]').attr("content");
     if (ogTitle) {
-      return ogTitle.replace(/ - 小红书$/, '').trim();
+      return ogTitle.replace(/ - 小红书$/, "").trim();
     }
 
-    return '';
+    return "";
   }
 
   /**
    * Extract description from HTML content
    */
-  private static extractDescription(htmlContent: string, metadata?: RedNoteMetadata | null): string {
+  private static extractDescription(
+    htmlContent: string,
+    metadata?: RedNoteMetadata | null
+  ): string {
     // First try to get full content from HTML
     const $ = cheerio.load(htmlContent);
-    
+
     // Try to find full description in detail-desc div
-    const detailDesc = $('#detail-desc.desc .note-text');
+    const detailDesc = $("#detail-desc.desc .note-text");
     if (detailDesc.length > 0) {
-      let fullText = '';
+      let fullText = "";
       detailDesc.each((_, element) => {
         const text = $(element).text().trim();
         if (text) {
-          fullText += text + '\n';
+          fullText += text + "\n";
         }
       });
       if (fullText.trim()) {
@@ -188,22 +200,22 @@ export class RedNotePreprocessor {
     const jsonMatch = htmlContent.match(/"desc":"([^"]+)"/);
     if (jsonMatch && jsonMatch[1]) {
       const decoded = jsonMatch[1]
-        .replace(/\\n/g, '\n')
-        .replace(/\\t/g, '\t')
+        .replace(/\\n/g, "\n")
+        .replace(/\\t/g, "\t")
         .replace(/\\"/g, '"')
-        .replace(/\\\//g, '/');
+        .replace(/\\\//g, "/");
       if (decoded && decoded.length > 10) {
         return decoded;
       }
     }
 
     // Try meta description as fallback
-    const metaDesc = $('meta[name="description"]').attr('content');
+    const metaDesc = $('meta[name="description"]').attr("content");
     if (metaDesc && metaDesc.length > 10) {
       return metaDesc
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
         .replace(/&quot;/g, '"');
     }
 
@@ -212,20 +224,23 @@ export class RedNotePreprocessor {
       return metadata.extractedData.content;
     }
 
-    return '';
+    return "";
   }
 
   /**
    * Extract images from HTML content and metadata
    */
-  private static extractImages(htmlContent: string, metadata?: RedNoteMetadata | null): string[] {
+  private static extractImages(
+    htmlContent: string,
+    metadata?: RedNoteMetadata | null
+  ): string[] {
     const images: string[] = [];
     const imageSet = new Set<string>();
 
     // First try metadata images (most reliable)
     if (metadata?.images && Array.isArray(metadata.images)) {
-      metadata.images.forEach(img => {
-        if (img && typeof img === 'string' && this.isValidImageUrl(img)) {
+      metadata.images.forEach((img) => {
+        if (img && typeof img === "string" && this.isValidImageUrl(img)) {
           imageSet.add(img);
         }
       });
@@ -235,35 +250,37 @@ export class RedNotePreprocessor {
 
     // Extract from meta og:image tags
     $('meta[property="og:image"]').each((_, element) => {
-      const imageUrl = $(element).attr('content');
+      const imageUrl = $(element).attr("content");
       if (imageUrl && this.isValidImageUrl(imageUrl)) {
         imageSet.add(imageUrl);
       }
     });
 
     // Extract from swiper slide images
-    $('.swiper-slide img').each((_, element) => {
-      const src = $(element).attr('src');
+    $(".swiper-slide img").each((_, element) => {
+      const src = $(element).attr("src");
       if (src && this.isValidImageUrl(src)) {
         imageSet.add(src);
       }
     });
 
     // Extract from any img tags with xiaohongshu CDN URLs
-    $('img').each((_, element) => {
-      const src = $(element).attr('src');
+    $("img").each((_, element) => {
+      const src = $(element).attr("src");
       if (src && this.isValidImageUrl(src)) {
         imageSet.add(src);
       }
     });
 
     // Extract from embedded JSON data
-    const jsonImageMatches = htmlContent.match(/"url":"(http[^"]*(?:sns-webpic-qc\.xhscdn\.com|picasso-static\.xiaohongshu\.com)[^"]*)"/g);
+    const jsonImageMatches = htmlContent.match(
+      /"url":"(http[^"]*(?:sns-webpic-qc\.xhscdn\.com|picasso-static\.xiaohongshu\.com)[^"]*)"/g
+    );
     if (jsonImageMatches) {
-      jsonImageMatches.forEach(match => {
+      jsonImageMatches.forEach((match) => {
         const urlMatch = match.match(/"url":"([^"]+)"/);
         if (urlMatch && urlMatch[1]) {
-          const url = urlMatch[1].replace(/\\u002F/g, '/');
+          const url = urlMatch[1].replace(/\\u002F/g, "/");
           if (this.isValidImageUrl(url)) {
             imageSet.add(url);
           }
@@ -272,13 +289,18 @@ export class RedNotePreprocessor {
     }
 
     // Filter to only include actual post content images, excluding profile photos and UI icons
-    return Array.from(imageSet).filter(url => url.includes('sns-webpic-qc.xhscdn.com'));
+    return Array.from(imageSet).filter((url) =>
+      url.includes("sns-webpic-qc.xhscdn.com")
+    );
   }
 
   /**
    * Extract author from HTML or metadata
    */
-  private static extractAuthor(htmlContent: string, metadata?: RedNoteMetadata | null): string | undefined {
+  private static extractAuthor(
+    htmlContent: string,
+    metadata?: RedNoteMetadata | null
+  ): string | undefined {
     // Try metadata first
     if (metadata?.extractedData?.author) {
       return metadata.extractedData.author;
@@ -286,7 +308,7 @@ export class RedNotePreprocessor {
 
     // Try to extract from HTML
     const $ = cheerio.load(htmlContent);
-    
+
     // Look for author in embedded JSON
     const authorMatch = htmlContent.match(/"nickname":"([^"]+)"/);
     if (authorMatch && authorMatch[1]) {
@@ -305,25 +327,28 @@ export class RedNotePreprocessor {
   /**
    * Extract URL from HTML or metadata
    */
-  private static extractUrl(htmlContent: string, metadata?: RedNoteMetadata | null): string {
+  private static extractUrl(
+    htmlContent: string,
+    metadata?: RedNoteMetadata | null
+  ): string {
     if (metadata?.url) {
       return metadata.url;
     }
 
     // Try to extract from HTML meta tags
     const $ = cheerio.load(htmlContent);
-    const ogUrl = $('meta[property="og:url"]').attr('content');
+    const ogUrl = $('meta[property="og:url"]').attr("content");
     if (ogUrl) {
       return ogUrl;
     }
 
     // Try to extract canonical URL
-    const canonicalUrl = $('link[rel="canonical"]').attr('href');
+    const canonicalUrl = $('link[rel="canonical"]').attr("href");
     if (canonicalUrl) {
       return canonicalUrl;
     }
 
-    return '';
+    return "";
   }
 
   /**
@@ -331,7 +356,7 @@ export class RedNotePreprocessor {
    */
   private static extractIdFromUrl(url: string): string | null {
     if (!url) return null;
-    
+
     // Extract from xiaohongshu explore URLs
     const match = url.match(/explore\/([a-f0-9_-]+)/i);
     if (match && match[1]) {
@@ -345,20 +370,22 @@ export class RedNotePreprocessor {
    * Check if URL is a valid image URL
    */
   private static isValidImageUrl(url: string): boolean {
-    if (!url || typeof url !== 'string') return false;
-    
+    if (!url || typeof url !== "string") return false;
+
     // Check for xiaohongshu CDN domains
-    if (!url.includes('xhscdn.com') && !url.includes('xiaohongshu.com')) {
+    if (!url.includes("xhscdn.com") && !url.includes("xiaohongshu.com")) {
       return false;
     }
 
     // Check for common image file patterns or CDN patterns
-    return url.includes('webp') || 
-           url.includes('jpg') || 
-           url.includes('jpeg') || 
-           url.includes('png') ||
-           url.includes('notes_pre_post') ||
-           url.includes('comment');
+    return (
+      url.includes("webp") ||
+      url.includes("jpg") ||
+      url.includes("jpeg") ||
+      url.includes("png") ||
+      url.includes("notes_pre_post") ||
+      url.includes("comment")
+    );
   }
 
   /**
@@ -367,23 +394,112 @@ export class RedNotePreprocessor {
   static filterHousingPosts(posts: RedNotePost[]): RedNotePost[] {
     const housingKeywords = [
       // English keywords
-      'rent', 'rental', 'lease', 'sublease', 'sublet', 'apartment', 'house', 'room', 'bedroom',
-      'studio', 'condo', 'townhouse', 'roommate', 'housing', 'available', 'move', 'relocate',
-      
+      "rent",
+      "rental",
+      "lease",
+      "sublease",
+      "sublet",
+      "apartment",
+      "house",
+      "room",
+      "bedroom",
+      "studio",
+      "condo",
+      "townhouse",
+      "roommate",
+      "housing",
+      "available",
+      "move",
+      "relocate",
+
       // Chinese keywords
-      '出租', '租房', '房屋', '公寓', '卧室', '室友', '搬家', '租金', '房间', '户型', 
-      '装修', '入住', '车位', '便利', '超市', '学区', '交通', '地铁', '公交',
-      '分租', '合租', '整租', '短租', '长租', '月租', '押金', '水电', '网费',
-      'bed', 'bath', 'sq ft', 'sqft', 'sq.ft', 'square feet', 'parking',
-      'utilities', 'included', 'furnished', 'unfurnished', 'laundry', 'gym',
-      'pool', 'balcony', 'patio', 'yard', 'garden', 'pets allowed', 'no pets'
+      "出租",
+      "租房",
+      "房屋",
+      "公寓",
+      "卧室",
+      "室友",
+      "搬家",
+      "租金",
+      "房间",
+      "户型",
+      "装修",
+      "入住",
+      "车位",
+      "便利",
+      "超市",
+      "学区",
+      "交通",
+      "地铁",
+      "公交",
+      "分租",
+      "合租",
+      "整租",
+      "短租",
+      "长租",
+      "月租",
+      "押金",
+      "水电",
+      "网费",
+      "bed",
+      "bath",
+      "sq ft",
+      "sqft",
+      "sq.ft",
+      "square feet",
+      "parking",
+      "utilities",
+      "included",
+      "furnished",
+      "unfurnished",
+      "laundry",
+      "gym",
+      "pool",
+      "balcony",
+      "patio",
+      "yard",
+      "garden",
+      "pets allowed",
+      "no pets",
     ];
 
-    return posts.filter(post => {
-      const searchText = `${post.title} ${post.description}`.toLowerCase();
-      return housingKeywords.some(keyword => searchText.includes(keyword.toLowerCase()));
-    });
+    // Add seeking/looking/ISO filter
+    const seekingKeywords = [
+      "seeking",
+      "looking for",
+      "iso",
+      "want to rent",
+      "求租",
+      "找房",
+      "找租",
+      "找室友",
+      "need a room",
+      "need housing",
+      "求室友",
+      "求房",
+      "求合租",
+      "求短租",
+      "求sublet",
+      "求sublease",
+    ];
+
+    return posts
+      .filter((post) => {
+        const searchText = `${post.title} ${post.description}`.toLowerCase();
+        // If any seeking keyword is present, skip this post
+        if (seekingKeywords.some((keyword) => searchText.includes(keyword))) {
+          return false;
+        }
+        // Otherwise, must match a housing keyword
+        return housingKeywords.some((keyword) =>
+          searchText.includes(keyword.toLowerCase())
+        );
+      })
+      .map((post) => ({
+        ...post,
+        images: Array.from(new Set(post.images)), // Deduplicate by exact URL
+      }));
   }
 }
 
-export default RedNotePreprocessor; 
+export default RedNotePreprocessor;

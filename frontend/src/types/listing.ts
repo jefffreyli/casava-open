@@ -9,6 +9,7 @@ export enum ListingSource {
   FACEBOOK_APIFY = "facebook-apify",
   CRAIGSLIST = "craigslist",
   AIRBNB = "airbnb",
+  REDNOTE = "rednote",
 }
 
 export enum ContactMethod {

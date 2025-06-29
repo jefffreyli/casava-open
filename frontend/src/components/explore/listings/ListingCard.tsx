@@ -58,6 +58,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     source === ListingSource.FACEBOOK ||
     source === ListingSource.FACEBOOK_APIFY;
   const isFromAirbnb = source === ListingSource.AIRBNB;
+  const isFromRednote = source === ListingSource.REDNOTE;
 
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
@@ -78,6 +79,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     : isFromFacebook
     ? "bg-blue-100 border border-blue-300 text-blue-700"
     : isFromAirbnb
+    ? "bg-red-100 border border-red-300 text-red-700"
+    : isFromRednote
     ? "bg-red-100 border border-red-300 text-red-700"
     : "bg-gray-100 border border-gray-300 text-gray-700";
 
@@ -240,36 +243,23 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     if (imageUrls.length <= 5) {
       return Array.from({ length: imageUrls.length }, (_, i) => i);
     }
-
-    // For more than 5 images, show dots that represent the current position
+    // For more than 5 images, show a sliding window of 5 dots centered on the current image
     const totalImages = imageUrls.length;
     const totalDots = 5;
-    const step = Math.ceil(totalImages / totalDots);
-
-    // Calculate which images to represent with dots
-    const indices = [];
-    for (let i = 0; i < totalDots; i++) {
-      const imageIndex = Math.min(i * step, totalImages - 1);
-      indices.push(imageIndex);
+    let start = Math.max(0, currentImageIndex - Math.floor(totalDots / 2));
+    let end = start + totalDots;
+    if (end > totalImages) {
+      end = totalImages;
+      start = end - totalDots;
     }
+    return Array.from({ length: totalDots }, (_, i) => start + i);
+  }, [imageUrls.length, currentImageIndex]);
 
-    return indices;
-  }, [imageUrls.length]);
-
-  // Get the dot that should be highlighted
+  // Get the active dot index in the visible dots
   const getActiveDotIndex = React.useCallback(() => {
-    if (imageUrls.length <= 5) return currentImageIndex;
-
-    const indices = getVisibleDotIndices();
-    // Find the dot that represents the current image
-    return indices.findIndex((index, i) => {
-      const nextIndex = indices[i + 1];
-      return (
-        currentImageIndex >= index &&
-        (!nextIndex || currentImageIndex < nextIndex)
-      );
-    });
-  }, [imageUrls.length, currentImageIndex, getVisibleDotIndices]);
+    const visibleIndices = getVisibleDotIndices();
+    return visibleIndices.indexOf(currentImageIndex);
+  }, [getVisibleDotIndices, currentImageIndex]);
 
   const formatAvailableDates = (
     from?: string | Date,
@@ -418,6 +408,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
                   ? "Facebook"
                   : isFromAirbnb
                   ? "Airbnb"
+                  : isFromRednote
+                  ? "RedNote"
                   : "Other"}
               </span>
             </div>

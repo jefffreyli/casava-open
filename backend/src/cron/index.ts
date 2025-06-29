@@ -10,7 +10,7 @@ import {
 } from "../types/listing.types.js";
 
 import { getScraper } from "../sources/scraperFactory.js";
-import { batchProcessListings } from "../services/processing/processing.service.js";
+import { listingProcessingQueue } from '../services/processing/queue.service.js';
 import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
@@ -312,194 +312,14 @@ const hourlyFeedCheckJob = new CronJob(
               });
 
               if (rawItemsForLLMFromNewUrls.length > 0) {
-                // Update status to indicate LLM processing stage
                 await feedService.updateFeedStatus(
                   currentFeed.id,
                   ScrapeStatus.RUNNING,
-                  `Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
+                  `Queued ${rawItemsForLLMFromNewUrls.length} new items for AI processing.`
                 );
 
-                logger.info(
-                  `[CronJob] Processing ${rawItemsForLLMFromNewUrls.length} new items with LLM for feed ${currentFeed.id}.`
-                );
-                const llmProcessedListings = await batchProcessListings(
-                  rawItemsForLLMFromNewUrls,
-                  CONCURRENT_LLM_CALLS_CRON, // Use cron-specific concurrency
-                  currentFeed.userId || "system-cron",
-                  currentFeed.id,
-                  currentFeed.source.city
-                );
-
-                if (llmProcessedListings.length > 0) {
-                  const listingsToSaveToDb: Prisma.ListingCreateManyInput[] =
-                    [];
-
-                  // Process ALL listings (not just those with images)
-                  logger.info(
-                    `[CronJob] Processing ${llmProcessedListings.length} listings for database save for feed ${currentFeed.id}.`
-                  );
-
-                  for (const standardizedListing of llmProcessedListings) {
-                    if (!standardizedListing || !standardizedListing.postUrl) {
-                      continue;
-                    }
-                    let sId =
-                      standardizedListing.sourceId ||
-                      standardizedListing.postUrl
-                        .split("/")
-                        .pop()
-                        ?.replace(".html", "") ||
-                      crypto
-                        .createHash("md5")
-                        .update(standardizedListing.postUrl)
-                        .digest("hex");
-
-                    const casava_id =
-                      standardizedListing.casavaId ||
-                      `${
-                        currentFeed.source.type === "facebook" ||
-                        currentFeed.source.type === "facebook-apify"
-                          ? "fb"
-                          : currentFeed.source.type === "airbnb"
-                          ? "airbnb"
-                          : "cl"
-                      }-${currentFeed.source.city}-${sId}`;
-
-                    let finalPostTime =
-                      standardizedListing.postTime || new Date().toISOString();
-                    let finalAvailableFrom =
-                      standardizedListing.availableFrom || new Date();
-                    let finalAvailableTo =
-                      standardizedListing.availableTo ||
-                      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-                    listingsToSaveToDb.push({
-                      casavaId: casava_id,
-                      sourceId: sId,
-                      title: standardizedListing.title || "Untitled Listing",
-                      description:
-                        standardizedListing.description ||
-                        "No description provided.",
-                      price:
-                        typeof standardizedListing.price === "number"
-                          ? standardizedListing.price
-                          : 0,
-                      availableFrom: finalAvailableFrom,
-                      availableTo: finalAvailableTo,
-                      rooms:
-                        typeof standardizedListing.rooms === "number"
-                          ? standardizedListing.rooms
-                          : 1,
-                      bathrooms:
-                        typeof standardizedListing.bathrooms === "number"
-                          ? standardizedListing.bathrooms
-                          : 1,
-                      amenities: Array.isArray(standardizedListing.amenities)
-                        ? standardizedListing.amenities
-                        : [],
-                      contactMethod:
-                        (standardizedListing.contactMethod as ContactMethod) ||
-                        ContactMethod.OTHER,
-                      addressStreet:
-                        standardizedListing.address?.street || "Not specified",
-                      addressCity:
-                        standardizedListing.address?.city ||
-                        currentFeed.source.city,
-                      addressState: standardizedListing.address?.state || "N/A",
-                      addressPostalCode:
-                        typeof standardizedListing.address?.postalCode ===
-                        "number"
-                          ? standardizedListing.address.postalCode
-                          : 0,
-                      addressCountry:
-                        standardizedListing.address?.country || "USA",
-                      images: Array.isArray(standardizedListing.images)
-                        ? standardizedListing.images
-                        : [],
-                      parking: standardizedListing.parking,
-                      genderPreference: standardizedListing.genderPreference,
-                      postTime: finalPostTime,
-                      postUrl: standardizedListing.postUrl,
-                      source:
-                        currentFeed.source.type === "facebook" ||
-                        currentFeed.source.type === "facebook-apify"
-                          ? PrismaListingSourceEnum.facebook
-                          : currentFeed.source.type === "airbnb"
-                          ? PrismaListingSourceEnum.airbnb
-                          : PrismaListingSourceEnum.craigslist,
-                      intent:
-                        (standardizedListing.intent as ListingIntent) ||
-                        ListingIntent.OFFERING,
-                      feedId: currentFeed.id,
-                      userId: currentFeed.userId || null,
-                    });
-                  }
-
-                  if (listingsToSaveToDb.length > 0) {
-                    // Update status to indicate saving stage
-                    await feedService.updateFeedStatus(
-                      currentFeed.id,
-                      ScrapeStatus.RUNNING,
-                      `Saving ${listingsToSaveToDb.length} processed listings to database`
-                    );
-
-                    try {
-                      const creationResult = await prisma.listing.createMany({
-                        data: listingsToSaveToDb,
-                        skipDuplicates: true,
-                      });
-                      newItemsFoundAndProcessedForThisFeed =
-                        creationResult.count;
-                      totalNewListingsSavedThisRun +=
-                        newItemsFoundAndProcessedForThisFeed;
-                      logger.info(
-                        `[CronJob] Saved ${newItemsFoundAndProcessedForThisFeed} new listings to DB for feed ${
-                          currentFeed.id
-                        } (${
-                          listingsToSaveToDb.length - creationResult.count
-                        } duplicates skipped).`
-                      );
-
-                      if (
-                        currentFeed.user?.email &&
-                        newItemsFoundAndProcessedForThisFeed > 0
-                      ) {
-                        const userEmail = currentFeed.user.email;
-                        if (userEmail) {
-                          logger.info(
-                            `[CronJob] Preparing to send new listing notification to ${userEmail} for feed ${currentFeed.name}`
-                          );
-                          await emailService.sendNewListingsNotification(
-                            userEmail,
-                            currentFeed.name,
-                            newItemsFoundAndProcessedForThisFeed,
-                            currentFeed.id
-                          );
-                        }
-                      }
-                    } catch (dbError) {
-                      logger.error(
-                        `[CronJob] Database error saving listings for feed ${
-                          currentFeed.id
-                        }: ${(dbError as Error).message}`,
-                        {
-                          listingsCount: listingsToSaveToDb.length,
-                          stack: (dbError as Error).stack,
-                        }
-                      );
-                      throw dbError;
-                    }
-                  } else {
-                    logger.info(
-                      `[CronJob] No valid listings found after processing for feed ${currentFeed.id}.`
-                    );
-                    await feedService.updateFeedStatus(
-                      currentFeed.id,
-                      ScrapeStatus.IDLE,
-                      "No valid listings found after processing."
-                    );
-                  }
-                }
+                // INSTEAD of calling batchProcessListings directly, add to the queue.
+                listingProcessingQueue.add(rawItemsForLLMFromNewUrls as any[]);
               }
 
               // Update snapshot with the latest identifiers found at the start of this check
