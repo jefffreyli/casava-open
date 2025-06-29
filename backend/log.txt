@@ -300,3 +300,295 @@
 2025-06-29 03:38:58.146 [32minfo[39m: [32m[EmbeddingService] Searching for listings in cities: Seattle[39m
 2025-06-29 03:38:58.523 [32minfo[39m: [32m[EmbeddingService] Found 6 similar listings[39m
 2025-06-29 03:39:00.840 [32minfo[39m: [32m[ChatController] Generated response with 0 listings[39m
+2025-06-29 04:03:35.480 [32minfo[39m: [32m[CronJob] Starting hourly feed check for new listings.[39m
+2025-06-29 04:03:35.497 [32minfo[39m: [32m[CronJob] Acquired lock for hourly_feed_check_cron.[39m
+2025-06-29 04:03:35.502 [34mdebug[39m: [34m[FeedService] Fetching active cron-enabled feeds.[39m
+2025-06-29 04:03:37.080 [32minfo[39m: [32m[FeedService] Found 12 active cron-enabled feeds.[39m
+2025-06-29 04:03:37.080 [32minfo[39m: [32m[CronJob] Found 12 active feeds to check.[39m
+2025-06-29 04:03:37.082 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in San Francisco, CA, USA - Facebook (ID: 3fbb659bee7af04d7e5be454, Type: facebook-apify)[39m
+2025-06-29 04:03:37.083 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 3fbb659bee7af04d7e5be454 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:03:37.083 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in San Francisco, CA, USA - RedNote (ID: 8ac639fb0798f4f201d03cd7, Type: rednote-apify)[39m
+2025-06-29 04:03:37.083 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 8ac639fb0798f4f201d03cd7 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:03:37.253 [32minfo[39m: [32m[FacebookApifyScraper] Starting Apify actor for source: cmc5w0zlm000mvh6ggkic6ubt. Max items: 20[39m
+2025-06-29 04:03:37.253 [32minfo[39m: [32m[FacebookApifyScraper] Running Apify actor with input: {"startUrls":[{"url":"https://www.facebook.com/groups/6758853177/"}],"resultsLimit":20,"viewOption":"CHRONOLOGICAL"}[39m
+2025-06-29 04:03:37.723 [32minfo[39m: [32m[RednoteApifyScraper] Starting Apify actor for source: cmcgyghw80008vhe7ghgbjgg5. Max items: 20[39m
+2025-06-29 04:03:37.724 [32minfo[39m: [32m[RednoteApifyScraper] Running Apify actor with input: {"keywords":["旧金山转租"],"maxItems":20}[39m
+2025-06-29 04:04:08.193 [32minfo[39m: [32m[FacebookApifyScraper] Actor run completed. Run ID: 7d80ybYPaRFCibtN3[39m
+2025-06-29 04:04:08.194 [32minfo[39m: [32m[FacebookApifyScraper] Dataset URL: https://console.apify.com/storage/datasets/nhBYwZk3eEDhHSC7f[39m
+2025-06-29 04:04:08.379 [32minfo[39m: [32m[FacebookApifyScraper] Retrieved 20 items from dataset[39m
+2025-06-29 04:04:08.380 [32minfo[39m: [32m[FacebookApifyScraper] Limited to 20 items as requested[39m
+2025-06-29 04:04:08.380 [32minfo[39m: [32m[FacebookApifyScraper] Transformed 20 items to RawItem format[39m
+2025-06-29 04:04:08.380 [32minfo[39m: [32m[CronJob] No new listings detected for feed 3fbb659bee7af04d7e5be454 (Sublets in San Francisco, CA, USA - Facebook) based on snapshot.[39m
+2025-06-29 04:04:08.380 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 3fbb659bee7af04d7e5be454 to IDLE. Message: Cron check completed. No new listings found.[39m
+2025-06-29 04:04:08.668 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in San Francisco, CA, USA - Airbnb (ID: ab67629cf41422541749d7e6, Type: airbnb)[39m
+2025-06-29 04:04:08.668 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ab67629cf41422541749d7e6 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:04:08.740 [32minfo[39m: [32m[AirbnbScraper] Starting Apify actor for source: cmcgyghw00007vhe7qqhpp7ho. Max items: 20[39m
+2025-06-29 04:04:08.741 [32minfo[39m: [32m[AirbnbScraper] Running Apify actor with input: {"keywords":["San Francisco, CA, USA"],"proxyConfiguration":{"useApifyProxy":true},"fetchDetails":true,"max_results":20,"maxReviews":0,"includeCalendar":false,"includeAmenities":true,"includeHostInfo":false}[39m
+2025-06-29 04:06:44.360 [32minfo[39m: [32m[AirbnbScraper] Actor run completed. Run ID: qvs0Gd14dOQOC0B7Y[39m
+2025-06-29 04:06:44.361 [32minfo[39m: [32m[AirbnbScraper] Dataset URL: https://console.apify.com/storage/datasets/x3d1wJCmvkoxbVNeA[39m
+2025-06-29 04:06:45.275 [32minfo[39m: [32m[AirbnbScraper] Retrieved 20 items from dataset[39m
+2025-06-29 04:06:45.275 [32minfo[39m: [32m[AirbnbScraper] Limited to 20 items as requested[39m
+2025-06-29 04:06:45.278 [32minfo[39m: [32m[AirbnbScraper] Transformed 20 items to RawItem format[39m
+2025-06-29 04:06:45.278 [32minfo[39m: [32m[CronJob] Feed ab67629cf41422541749d7e6 (Sublets in San Francisco, CA, USA - Airbnb) has 6 new potential listings.[39m
+2025-06-29 04:06:45.278 [32minfo[39m: [32m[CronJob] Will attempt to fully process up to 6 new listings for feed ab67629cf41422541749d7e6.[39m
+2025-06-29 04:06:45.278 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ab67629cf41422541749d7e6 to RUNNING. Message: Fetching details for 6 new listings[39m
+2025-06-29 04:06:55.346 [31merror[39m: [31m[FeedService] Error updating status for feed ID ab67629cf41422541749d7e6: [39m
+[31mInvalid `prisma.feed.update()` invocation:[39m
+
+
+[31mTimed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 17)[39m
+2025-06-29 04:06:55.347 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1349514258845290036[39m
+2025-06-29 04:06:55.348 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1111148642103162260[39m
+2025-06-29 04:06:55.348 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 21153027[39m
+2025-06-29 04:06:55.348 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1308946479689037630[39m
+2025-06-29 04:06:55.348 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 52777684[39m
+2025-06-29 04:06:55.348 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1403725103246015843[39m
+2025-06-29 04:06:55.349 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.350 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.351 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.351 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.351 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.355 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.355 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.356 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.356 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.356 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.356 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.356 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: ab67629cf41422541749d7e6[39m
+2025-06-29 04:06:55.403 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ab67629cf41422541749d7e6 to RUNNING. Message: Queued 6 new items for AI processing.[39m
+2025-06-29 04:06:59.538 [32minfo[39m: [32m[RednoteApifyScraper] Actor run completed. Run ID: l4oqNKxC6VLKahndc[39m
+2025-06-29 04:06:59.538 [32minfo[39m: [32m[RednoteApifyScraper] Dataset URL: https://console.apify.com/storage/datasets/i9tMD1dHTU8YMdZd8[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[RednoteApifyScraper] Retrieved 20 items from dataset[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[RednoteApifyScraper] Limited to 20 items as requested[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[RednoteApifyScraper] Transformed 20 items to RawItem format[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[CronJob] Feed 8ac639fb0798f4f201d03cd7 (Sublets in San Francisco, CA, USA - RedNote) has 6 new potential listings.[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[CronJob] Will attempt to fully process up to 6 new listings for feed 8ac639fb0798f4f201d03cd7.[39m
+2025-06-29 04:06:59.766 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 8ac639fb0798f4f201d03cd7 to RUNNING. Message: Fetching details for 6 new listings[39m
+2025-06-29 04:07:00.415 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.415 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:00.416 [32minfo[39m: [32m[RednoteApifyScraper] Detail page SCRAPE with local Puppeteer for: https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:00.417 [32minfo[39m: [32m[RednoteApifyScraper] Launching local Puppeteer browser[39m
+2025-06-29 04:07:03.234 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:03.250 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:03.251 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:03.258 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:03.263 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:03.268 [32minfo[39m: [32m[RednoteApifyScraper] Navigating to https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed (Attempt 1)[39m
+2025-06-29 04:07:11.857 [31merror[39m: [31m[FeedService] Error updating status for feed ID ab67629cf41422541749d7e6: [39m
+[31mInvalid `prisma.feed.update()` invocation:[39m
+
+
+[31mTimed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 17)[39m
+2025-06-29 04:07:11.949 [32minfo[39m: [32m[QueueProcessor] Added 6 items to queue. New size: 6[39m
+2025-06-29 04:07:12.009 [32minfo[39m: [32m[QueueProcessor] Starting HIGH-THROUGHPUT processing. Queue size: 6[39m
+2025-06-29 04:07:12.033 [32minfo[39m: [32m[QueueProcessor] Processing batch of 6 for feed ab67629cf41422541749d7e6. Remaining: 0[39m
+2025-06-29 04:07:12.049 [32minfo[39m: [32m[FeedService] Updating snapshot for feed ID: ab67629cf41422541749d7e6. Snapshot size: 20[39m
+2025-06-29 04:07:12.384 [32minfo[39m: [32m[ProcessingService] Starting batch processing of 6 listings for feed ab67629cf41422541749d7e6, user system-queue-fast, city San Francisco, CA, USA with suggested batch size 6[39m
+2025-06-29 04:07:12.469 [32minfo[39m: [32m[TokenLimiter] Split 6 items into 1 token-aware batches[39m
+2025-06-29 04:07:12.469 [32minfo[39m: [32m[ProcessingService] Created 1 token-aware batches from 6 listings[39m
+2025-06-29 04:07:12.470 [32minfo[39m: [32m[ProcessingService] Processing batch 1 of 1 with 6 items for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:12.472 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1349514258845290036, URL: https://www.airbnb.co.in/rooms/1349514258845290036, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:12.480 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1349514258845290036[39m
+2025-06-29 04:07:12.481 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1111148642103162260, URL: https://www.airbnb.co.in/rooms/1111148642103162260, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:12.489 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1111148642103162260[39m
+2025-06-29 04:07:12.593 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/21153027, URL: https://www.airbnb.co.in/rooms/21153027, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:12.870 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/21153027[39m
+2025-06-29 04:07:12.972 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1308946479689037630, URL: https://www.airbnb.co.in/rooms/1308946479689037630, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:13.038 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1308946479689037630[39m
+2025-06-29 04:07:13.038 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/52777684, URL: https://www.airbnb.co.in/rooms/52777684, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:13.042 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/52777684[39m
+2025-06-29 04:07:13.043 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1403725103246015843, URL: https://www.airbnb.co.in/rooms/1403725103246015843, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:13.044 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1403725103246015843[39m
+2025-06-29 04:07:13.834 [34mdebug[39m: [34m[FeedService] Snapshot updated successfully for feed ID: ab67629cf41422541749d7e6.[39m
+2025-06-29 04:07:13.834 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ab67629cf41422541749d7e6 to IDLE. Message: Cron check completed. 0 new listings processed.[39m
+2025-06-29 04:07:13.982 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in Seattle, WA, USA - Airbnb (ID: b7d9b39c646c584485d4b890, Type: airbnb)[39m
+2025-06-29 04:07:13.983 [32minfo[39m: [32m[FeedService] Updating status for feed ID: b7d9b39c646c584485d4b890 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:07:14.099 [32minfo[39m: [32m[AirbnbScraper] Starting Apify actor for source: cmcfelz430007v09ze1xamphf. Max items: 20[39m
+2025-06-29 04:07:14.099 [32minfo[39m: [32m[AirbnbScraper] Running Apify actor with input: {"keywords":["Seattle, WA, USA"],"proxyConfiguration":{"useApifyProxy":true},"fetchDetails":true,"max_results":20,"maxReviews":0,"includeCalendar":false,"includeAmenities":true,"includeHostInfo":false}[39m
+2025-06-29 04:07:16.585 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:16.939 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:16.953 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 28, Text length: 326, Author: Unknown[39m
+2025-06-29 04:07:17.426 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.651 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.653 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 21, Text length: 963, Author: Macchiato[39m
+2025-06-29 04:07:17.656 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.811 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.814 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 3, Text length: 1060, Author: 商业地产评估师_YY[39m
+2025-06-29 04:07:17.839 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.974 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:17.974 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 6, Text length: 793, Author: 偷偷摸摸的流浪日记[39m
+2025-06-29 04:07:17.997 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:18.236 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:18.237 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 3, Text length: 426, Author: buteo[39m
+2025-06-29 04:07:18.285 [32minfo[39m: [32m[RednoteApifyScraper] Processing HTML with RedNote preprocessor for https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:18.523 [32minfo[39m: [32m[RednoteApifyScraper] Preprocessor successfully extracted data from https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:18.524 [32minfo[39m: [32m[RednoteApifyScraper] Successfully scraped https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed with preprocessor. Images: 3, Text length: 570, Author: 鱼鱼鱼鱼嘤[39m
+2025-06-29 04:07:18.745 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 623aab330000000021034b79 for LLM processing. Title: "旧金山Valencia一室一厅出租", Content length: 735, Images: 21[39m
+2025-06-29 04:07:18.764 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 685c90f00000000017031654 for LLM processing. Title: "Chevron削减湾区办公版图将总部搬迁至德州", Content length: 826, Images: 3[39m
+2025-06-29 04:07:18.764 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 685dda170000000013011b44 for LLM processing. Title: "SF alamo sqaure 1b1b 佛系转租", Content length: 558, Images: 6[39m
+2025-06-29 04:07:18.858 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 66a1e3c600000000050072c9 for LLM processing. Title: "🆘旧金山七月底求租（短租，合适的长租也🉑️）", Content length: 196, Images: 3[39m
+2025-06-29 04:07:18.859 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 685eda8c000000002400f468 for LLM processing. Title: "转租旧金山近downtown 2B2B（Adobe旁边）", Content length: 336, Images: 3[39m
+2025-06-29 04:07:18.860 [32minfo[39m: [32m[RednoteApifyScraper] Normalized RedNote item 05994453-de31-4d47-a806-07cca08af03f for LLM processing. Title: "小红书 - 你的生活指南", Content length: 15, Images: 28[39m
+2025-06-29 04:07:18.860 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 8ac639fb0798f4f201d03cd7 to RUNNING. Message: Queued 6 new items for AI processing.[39m
+2025-06-29 04:07:18.931 [32minfo[39m: [32m[QueueProcessor] Added 6 items to queue. New size: 6[39m
+2025-06-29 04:07:18.931 [32minfo[39m: [32m[FeedService] Updating snapshot for feed ID: 8ac639fb0798f4f201d03cd7. Snapshot size: 20[39m
+2025-06-29 04:07:19.004 [34mdebug[39m: [34m[FeedService] Snapshot updated successfully for feed ID: 8ac639fb0798f4f201d03cd7.[39m
+2025-06-29 04:07:19.004 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 8ac639fb0798f4f201d03cd7 to IDLE. Message: Cron check completed. 0 new listings processed.[39m
+2025-06-29 04:07:19.077 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in San Francisco, CA, USA - Craigslist (ID: ce23d5ff677b9864ad7f84cb, Type: craigslist)[39m
+2025-06-29 04:07:19.077 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ce23d5ff677b9864ad7f84cb to RUNNING. Message: Cron check started[39m
+2025-06-29 04:07:19.151 [32minfo[39m: [32m[BrowserPool] Initialized for one-navigation-per-session with max 8 concurrent sessions[39m
+2025-06-29 04:07:19.152 [32minfo[39m: [32m[CraigslistScraper] Browser pool initialized with max 8 concurrent sessions[39m
+2025-06-29 04:07:19.152 [32minfo[39m: [32m[CraigslistScraper] Fetching HTML search results from: https://sfbay.craigslist.org/search/sub?query=sublet. Max items to parse: 20[39m
+2025-06-29 04:07:19.722 [34mdebug[39m: [34m[BrowserPool] Created new browser session. Active sessions: 1[39m
+2025-06-29 04:07:19.722 [34mdebug[39m: [34m[CraigslistScraper] Browser acquired from pool. Pool stats: {"activeSessions":1,"maxConcurrentSessions":8}[39m
+2025-06-29 04:07:20.294 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/52777684[39m
+2025-06-29 04:07:20.295 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/52777684[39m
+2025-06-29 04:07:20.959 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/21153027[39m
+2025-06-29 04:07:20.959 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/21153027[39m
+2025-06-29 04:07:22.877 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1403725103246015843[39m
+2025-06-29 04:07:22.878 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1403725103246015843[39m
+2025-06-29 04:07:23.913 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1111148642103162260[39m
+2025-06-29 04:07:23.913 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1111148642103162260[39m
+2025-06-29 04:07:24.987 [32minfo[39m: [32m[AirbnbScraper] Actor run completed. Run ID: 3yw0wdkbgAnIpjrPA[39m
+2025-06-29 04:07:24.987 [32minfo[39m: [32m[AirbnbScraper] Dataset URL: https://console.apify.com/storage/datasets/XOdSIa647OKML089d[39m
+2025-06-29 04:07:25.517 [32minfo[39m: [32m[AirbnbScraper] Retrieved 20 items from dataset[39m
+2025-06-29 04:07:25.518 [32minfo[39m: [32m[AirbnbScraper] Limited to 20 items as requested[39m
+2025-06-29 04:07:25.518 [32minfo[39m: [32m[AirbnbScraper] Transformed 20 items to RawItem format[39m
+2025-06-29 04:07:25.519 [32minfo[39m: [32m[CronJob] Feed b7d9b39c646c584485d4b890 (Sublets in Seattle, WA, USA - Airbnb) has 3 new potential listings.[39m
+2025-06-29 04:07:25.519 [32minfo[39m: [32m[CronJob] Will attempt to fully process up to 3 new listings for feed b7d9b39c646c584485d4b890.[39m
+2025-06-29 04:07:25.519 [32minfo[39m: [32m[FeedService] Updating status for feed ID: b7d9b39c646c584485d4b890 to RUNNING. Message: Fetching details for 3 new listings[39m
+2025-06-29 04:07:25.693 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1435238986694319206[39m
+2025-06-29 04:07:25.693 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 1150229635798333135[39m
+2025-06-29 04:07:25.694 [32minfo[39m: [32m[AirbnbScraper] Getting details for item: 53759407[39m
+2025-06-29 04:07:25.694 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.694 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.695 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.695 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.695 [32minfo[39m: [32m[AirbnbScraper] Normalizing detailed item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.695 [32minfo[39m: [32m[AirbnbScraper] Successfully normalized item for feed: b7d9b39c646c584485d4b890[39m
+2025-06-29 04:07:25.695 [32minfo[39m: [32m[FeedService] Updating status for feed ID: b7d9b39c646c584485d4b890 to RUNNING. Message: Queued 3 new items for AI processing.[39m
+2025-06-29 04:07:25.869 [32minfo[39m: [32m[QueueProcessor] Added 3 items to queue. New size: 9[39m
+2025-06-29 04:07:25.870 [32minfo[39m: [32m[FeedService] Updating snapshot for feed ID: b7d9b39c646c584485d4b890. Snapshot size: 20[39m
+2025-06-29 04:07:26.397 [34mdebug[39m: [34m[FeedService] Snapshot updated successfully for feed ID: b7d9b39c646c584485d4b890.[39m
+2025-06-29 04:07:26.398 [32minfo[39m: [32m[FeedService] Updating status for feed ID: b7d9b39c646c584485d4b890 to IDLE. Message: Cron check completed. 0 new listings processed.[39m
+2025-06-29 04:07:26.575 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in Seattle, WA, USA - Craigslist (ID: e9899fcd97748a2e6152aa03, Type: craigslist)[39m
+2025-06-29 04:07:26.576 [32minfo[39m: [32m[FeedService] Updating status for feed ID: e9899fcd97748a2e6152aa03 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:07:26.750 [32minfo[39m: [32m[CraigslistScraper] Fetching HTML search results from: https://seattle.craigslist.org/search/see/sub?query=sublet. Max items to parse: 20[39m
+2025-06-29 04:07:27.385 [34mdebug[39m: [34m[BrowserPool] Created new browser session. Active sessions: 2[39m
+2025-06-29 04:07:27.385 [34mdebug[39m: [34m[CraigslistScraper] Browser acquired from pool. Pool stats: {"activeSessions":2,"maxConcurrentSessions":8}[39m
+2025-06-29 04:07:30.107 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1349514258845290036[39m
+2025-06-29 04:07:30.107 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1349514258845290036[39m
+2025-06-29 04:07:30.259 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1308946479689037630[39m
+2025-06-29 04:07:30.259 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1308946479689037630[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1349514258845290036 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1111148642103162260 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/21153027 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1308946479689037630 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/52777684 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1403725103246015843 in batch for feed ab67629cf41422541749d7e6[39m
+2025-06-29 04:07:30.260 [32minfo[39m: [32m[ProcessingService] Completed batch processing for feed ab67629cf41422541749d7e6. Successfully processed 6 of 6 listings. Failed: 0. Filtered: 0[39m
+2025-06-29 04:07:30.261 [32minfo[39m: [32m[QueueProcessor] Filtered out 6 non-relevant posts for feed ab67629cf41422541749d7e6. Saving 0 relevant listings (subleases + furnished rentals).[39m
+2025-06-29 04:07:30.261 [32minfo[39m: [32m[QueueProcessor] No valid listings found for feed ab67629cf41422541749d7e6 after filtering[39m
+2025-06-29 04:07:30.669 [32minfo[39m: [32m[QueueProcessor] Processing batch of 9 for feed 8ac639fb0798f4f201d03cd7. Remaining: 0[39m
+2025-06-29 04:07:30.820 [32minfo[39m: [32m[ProcessingService] Starting batch processing of 9 listings for feed 8ac639fb0798f4f201d03cd7, user system-queue-fast, city San Francisco, CA, USA with suggested batch size 9[39m
+2025-06-29 04:07:30.834 [32minfo[39m: [32m[TokenLimiter] Split 9 items into 1 token-aware batches[39m
+2025-06-29 04:07:30.834 [32minfo[39m: [32m[ProcessingService] Created 1 token-aware batches from 9 listings[39m
+2025-06-29 04:07:30.834 [32minfo[39m: [32m[ProcessingService] Processing batch 1 of 1 with 9 items for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:30.834 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 685dda170000000013011b44, URL: https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.834 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.835 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 685eda8c000000002400f468, URL: https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.835 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.835 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 05994453-de31-4d47-a806-07cca08af03f, URL: https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.835 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.835 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 623aab330000000021034b79, URL: https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.835 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.835 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 66a1e3c600000000050072c9, URL: https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.836 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.836 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: 685c90f00000000017031654, URL: https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.836 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:30.836 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1435238986694319206, URL: https://www.airbnb.co.in/rooms/1435238986694319206, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.836 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1435238986694319206[39m
+2025-06-29 04:07:30.837 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/1150229635798333135, URL: https://www.airbnb.co.in/rooms/1150229635798333135, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.838 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/1150229635798333135[39m
+2025-06-29 04:07:30.838 [32minfo[39m: [32m[ProcessingService] Starting LLM processing for SINGLE listing source ID: https://www.airbnb.co.in/rooms/53759407, URL: https://www.airbnb.co.in/rooms/53759407, CityContext: San Francisco, CA, USA[39m
+2025-06-29 04:07:30.839 [34mdebug[39m: [34m[ProcessingService] Generated LLM prompt for single listing https://www.airbnb.co.in/rooms/53759407[39m
+2025-06-29 04:07:33.546 [32minfo[39m: [32m[CraigslistScraper] Found 147 potential listings, processing up to 20 from HTML search page.[39m
+2025-06-29 04:07:33.558 [32minfo[39m: [32m[CraigslistScraper] Successfully parsed 20 items from HTML search results.[39m
+2025-06-29 04:07:33.558 [34mdebug[39m: [34m[BrowserPool] Released browser session. Active sessions: 1[39m
+2025-06-29 04:07:33.558 [34mdebug[39m: [34m[CraigslistScraper] Browser released back to pool[39m
+2025-06-29 04:07:33.558 [32minfo[39m: [32m[CronJob] No new listings detected for feed ce23d5ff677b9864ad7f84cb (Sublets in San Francisco, CA, USA - Craigslist) based on snapshot.[39m
+2025-06-29 04:07:33.559 [32minfo[39m: [32m[FeedService] Updating status for feed ID: ce23d5ff677b9864ad7f84cb to IDLE. Message: Cron check completed. No new listings found.[39m
+2025-06-29 04:07:33.771 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in Seattle, WA, USA - Facebook (ID: 1b2e6ec4d14be3e1b5138614, Type: facebook-apify)[39m
+2025-06-29 04:07:33.771 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 1b2e6ec4d14be3e1b5138614 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:07:33.846 [32minfo[39m: [32m[FacebookApifyScraper] Starting Apify actor for source: cmc5vgskk0009vhjirasyf3cn. Max items: 20[39m
+2025-06-29 04:07:33.847 [32minfo[39m: [32m[FacebookApifyScraper] Running Apify actor with input: {"startUrls":[{"url":"https://www.facebook.com/groups/577160885692636"}],"resultsLimit":20,"viewOption":"CHRONOLOGICAL"}[39m
+2025-06-29 04:07:34.954 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:34.955 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:35.302 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:35.303 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:35.410 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:35.410 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:35.847 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1435238986694319206[39m
+2025-06-29 04:07:35.847 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1435238986694319206[39m
+2025-06-29 04:07:36.934 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:36.934 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:40.414 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/1150229635798333135[39m
+2025-06-29 04:07:40.415 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/1150229635798333135[39m
+2025-06-29 04:07:42.273 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.airbnb.co.in/rooms/53759407[39m
+2025-06-29 04:07:42.273 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.airbnb.co.in/rooms/53759407[39m
+2025-06-29 04:07:43.581 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:43.581 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:46.792 [34mdebug[39m: [34m[ProcessingService] Received response from LLM API for https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:46.792 [32minfo[39m: [32m[ProcessingService] Successfully parsed single listing data for https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/685dda170000000013011b44?xsec_token=ABEUYN6KouVsaREkPMcT8TEb4RYrKSt79jwS0sno3HFXE=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/685eda8c000000002400f468?xsec_token=ABLiKG2Mvye8qT62Axz8rdywCT_o3NQhYyfRRAsAG7IvM=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/05994453-de31-4d47-a806-07cca08af03f#1751195074061?xsec_token=ABRMHSQqQsHrSp5lH9AdeIcZsk1VnPi63fh8HoyuKCoQZ-61X97MWr1v17S8s4uKveFL5p-tZpv55bvOA-UGJZitD9roaRljowwMaTRXv34Lc=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/623aab330000000021034b79?xsec_token=ABaI9sfmtA7jHy9gYAE4aFESqQh20AByYpaMe0sFTkO8I=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/66a1e3c600000000050072c9?xsec_token=ABYXcuqNGcBUZJKkmG9FIV0MrDWmJZHg85lBnF_6X3yYM=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.xiaohongshu.com/explore/685c90f00000000017031654?xsec_token=ABOaY9SBcGjS23boZTeV78KG57HWfV1cBKa82gvLtm5m4=&xsec_source=pc_search&source=web_explore_feed in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1435238986694319206 in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/1150229635798333135 in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [34mdebug[39m: [34m[ProcessingService] Successfully processed listing https://www.airbnb.co.in/rooms/53759407 in batch for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:46.793 [32minfo[39m: [32m[ProcessingService] Completed batch processing for feed 8ac639fb0798f4f201d03cd7. Successfully processed 9 of 9 listings. Failed: 0. Filtered: 0[39m
+2025-06-29 04:07:46.793 [32minfo[39m: [32m[QueueProcessor] Filtered out 6 non-relevant posts for feed 8ac639fb0798f4f201d03cd7. Saving 3 relevant listings (subleases + furnished rentals).[39m
+2025-06-29 04:07:47.496 [32minfo[39m: [32m[QueueProcessor] Successfully saved 3 listings for feed 8ac639fb0798f4f201d03cd7[39m
+2025-06-29 04:07:47.496 [32minfo[39m: [32m[EmbeddingService] Batch processing 3 embeddings[39m
+2025-06-29 04:07:47.496 [32minfo[39m: [32m[EmbeddingService] Processing embedding for listing 8ac639fb0798f4f201d03cd7-685dda170000000013011b44[39m
+2025-06-29 04:07:47.497 [32minfo[39m: [32m[EmbeddingService] Processing embedding for listing 8ac639fb0798f4f201d03cd7-685eda8c000000002400f468[39m
+2025-06-29 04:07:47.497 [32minfo[39m: [32m[EmbeddingService] Processing embedding for listing string[39m
+2025-06-29 04:07:48.117 [32minfo[39m: [32m[EmbeddingService] Successfully processed embedding for string[39m
+2025-06-29 04:07:48.118 [32minfo[39m: [32m[EmbeddingService] Successfully processed embedding for 8ac639fb0798f4f201d03cd7-685eda8c000000002400f468[39m
+2025-06-29 04:07:48.517 [32minfo[39m: [32m[EmbeddingService] Successfully processed embedding for 8ac639fb0798f4f201d03cd7-685dda170000000013011b44[39m
+2025-06-29 04:07:48.517 [32minfo[39m: [32m[EmbeddingService] Completed batch processing 3 embeddings[39m
+2025-06-29 04:07:48.517 [32minfo[39m: [32m[QueueProcessor] Generated embeddings for 3 saved sublease listings[39m
+2025-06-29 04:07:48.856 [32minfo[39m: [32m[QueueProcessor] Queue empty. HIGH-THROUGHPUT processor is now idle.[39m
+2025-06-29 04:07:53.360 [32minfo[39m: [32m[CraigslistScraper] Found 60 potential listings, processing up to 20 from HTML search page.[39m
+2025-06-29 04:07:53.366 [32minfo[39m: [32m[CraigslistScraper] Successfully parsed 20 items from HTML search results.[39m
+2025-06-29 04:07:53.366 [34mdebug[39m: [34m[BrowserPool] Released browser session. Active sessions: 0[39m
+2025-06-29 04:07:53.366 [34mdebug[39m: [34m[CraigslistScraper] Browser released back to pool[39m
+2025-06-29 04:07:53.366 [32minfo[39m: [32m[CronJob] No new listings detected for feed e9899fcd97748a2e6152aa03 (Sublets in Seattle, WA, USA - Craigslist) based on snapshot.[39m
+2025-06-29 04:07:53.366 [32minfo[39m: [32m[FeedService] Updating status for feed ID: e9899fcd97748a2e6152aa03 to IDLE. Message: Cron check completed. No new listings found.[39m
+2025-06-29 04:07:53.644 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in Seattle, WA, USA - RedNote (ID: e31ec73852a42c2f0ed740f3, Type: rednote-apify)[39m
+2025-06-29 04:07:53.644 [32minfo[39m: [32m[FeedService] Updating status for feed ID: e31ec73852a42c2f0ed740f3 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:07:53.712 [32minfo[39m: [32m[RednoteApifyScraper] Starting Apify actor for source: cmcgq6ng70008v0vr23pe6te1. Max items: 20[39m
+2025-06-29 04:07:53.713 [32minfo[39m: [32m[RednoteApifyScraper] Running Apify actor with input: {"keywords":["西雅图转租"],"maxItems":20}[39m
+2025-06-29 04:08:10.098 [32minfo[39m: [32m[FacebookApifyScraper] Actor run completed. Run ID: E8FtLFkhJqaluh6YA[39m
+2025-06-29 04:08:10.098 [32minfo[39m: [32m[FacebookApifyScraper] Dataset URL: https://console.apify.com/storage/datasets/tHkK6If0Ta2CziOYR[39m
+2025-06-29 04:08:10.305 [32minfo[39m: [32m[FacebookApifyScraper] Retrieved 20 items from dataset[39m
+2025-06-29 04:08:10.305 [32minfo[39m: [32m[FacebookApifyScraper] Limited to 20 items as requested[39m
+2025-06-29 04:08:10.306 [32minfo[39m: [32m[FacebookApifyScraper] Transformed 20 items to RawItem format[39m
+2025-06-29 04:08:10.306 [32minfo[39m: [32m[CronJob] No new listings detected for feed 1b2e6ec4d14be3e1b5138614 (Sublets in Seattle, WA, USA - Facebook) based on snapshot.[39m
+2025-06-29 04:08:10.306 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 1b2e6ec4d14be3e1b5138614 to IDLE. Message: Cron check completed. No new listings found.[39m
+2025-06-29 04:08:10.509 [32minfo[39m: [32m[CronJob] Checking feed: Sublets in New York, NY, USA - Craigslist (ID: 7374ff5d547b624aee7e25d8, Type: craigslist)[39m
+2025-06-29 04:08:10.509 [32minfo[39m: [32m[FeedService] Updating status for feed ID: 7374ff5d547b624aee7e25d8 to RUNNING. Message: Cron check started[39m
+2025-06-29 04:08:10.577 [32minfo[39m: [32m[CraigslistScraper] Fetching HTML search results from: https://newyork.craigslist.org/search/sub?query=sublet. Max items to parse: 20[39m
+2025-06-29 04:08:11.185 [34mdebug[39m: [34m[BrowserPool] Created new browser session. Active sessions: 1[39m
+2025-06-29 04:08:11.185 [34mdebug[39m: [34m[CraigslistScraper] Browser acquired from pool. Pool stats: {"activeSessions":1,"maxConcurrentSessions":8}[39m
