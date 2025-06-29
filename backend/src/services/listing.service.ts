@@ -33,10 +33,10 @@ export const listingService = {
         include: {
           city: {
             include: {
-              feeds: { select: { id: true, name: true } }
-            }
-          }
-        }
+              feeds: { select: { id: true, name: true } },
+            },
+          },
+        },
       });
 
       if (userCityFeeds.length === 0) {
@@ -45,9 +45,9 @@ export const listingService = {
         );
         return { listings: [], totalCount: 0 };
       }
-      
-      const feedIdsUserCanAccess = userCityFeeds.flatMap(uc => 
-        uc.city.feeds.map(feed => feed.id)
+
+      const feedIdsUserCanAccess = userCityFeeds.flatMap((uc) =>
+        uc.city.feeds.map((feed) => feed.id)
       );
 
       const whereClause: Prisma.ListingWhereInput = {
@@ -171,25 +171,37 @@ export const listingService = {
 
       // Determine if we need dealrank sorting
       const useDealRank = sortBy === "dealrank";
-      
+
       // If using dealrank, fetch all matching listings first (without pagination)
       // Otherwise, use normal pagination
       const queryTakeLimit = useDealRank ? undefined : limit;
       const querySkip = useDealRank ? undefined : skip;
 
       // Determine orderBy based on sortBy
-      let orderBy: Prisma.ListingOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "asc" }];
+      let orderBy: Prisma.ListingOrderByWithRelationInput[] = [
+        { createdAt: "desc" },
+        { id: "asc" },
+      ];
       if (!useDealRank) {
         switch (sortBy) {
           case "price":
-            orderBy = [{ price: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            orderBy = [
+              { price: sortOrder === "asc" ? "asc" : "desc" },
+              { id: "asc" },
+            ];
             break;
           case "rooms":
-            orderBy = [{ rooms: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            orderBy = [
+              { rooms: sortOrder === "asc" ? "asc" : "desc" },
+              { id: "asc" },
+            ];
             break;
           case "date":
           default:
-            orderBy = [{ createdAt: sortOrder === "asc" ? "asc" : "desc" }, { id: "asc" }];
+            orderBy = [
+              { createdAt: sortOrder === "asc" ? "asc" : "desc" },
+              { id: "asc" },
+            ];
             break;
         }
       }
@@ -216,8 +228,10 @@ export const listingService = {
 
       // If using dealrank, apply ranking and then paginate
       if (useDealRank && listings.length > 0) {
-        logger.info(`[ListingService] Applying DealRank to ${listings.length} listings`);
-        
+        logger.info(
+          `[ListingService] Applying DealRank to ${listings.length} listings`
+        );
+
         // Convert filters to FilterValues for dealrank service
         const dealRankFilters: FilterValues = {
           priceRange: {
@@ -238,46 +252,56 @@ export const listingService = {
         };
 
         // Convert Prisma listings to StandardizedListing format
-        const standardizedListings: StandardizedListing[] = listings.map((listing) => ({
-          casavaId: listing.casavaId,
-          sourceId: listing.sourceId,
-          title: listing.title,
-          description: listing.description,
-          address: {
-            street: listing.addressStreet,
-            city: listing.addressCity,
-            state: listing.addressState,
-            postalCode: listing.addressPostalCode,
-            country: listing.addressCountry,
-          },
-          price: listing.price.toString(),
-          availableFrom: listing.availableFrom,
-          availableTo: listing.availableTo,
-          rooms: listing.rooms,
-          bathrooms: listing.bathrooms,
-          amenities: listing.amenities,
-          contactMethod: listing.contactMethod as ContactMethod,
-          images: listing.images,
-          parking: listing.parking,
-          genderPreference: listing.genderPreference,
-          postTime: listing.postTime,
-          postUrl: listing.postUrl,
-          source: listing.source as ListingSource,
-          intent: listing.intent as ListingIntent,
-          isSubleaseListing: true, // Listings from database are assumed to be valid sublease listings
-          feedId: listing.feedId,
-          userId: listing.userId,
-        }));
+        const standardizedListings: StandardizedListing[] = listings.map(
+          (listing) => ({
+            casavaId: listing.casavaId,
+            sourceId: listing.sourceId,
+            title: listing.title,
+            description: listing.description,
+            address: {
+              street: listing.addressStreet,
+              city: listing.addressCity,
+              state: listing.addressState,
+              postalCode: listing.addressPostalCode,
+              country: listing.addressCountry,
+            },
+            price: listing.price.toString(),
+            availableFrom: listing.availableFrom,
+            availableTo: listing.availableTo,
+            rooms: listing.rooms,
+            bathrooms: listing.bathrooms,
+            amenities: listing.amenities,
+            contactMethod: listing.contactMethod as ContactMethod,
+            images: listing.images,
+            parking: listing.parking,
+            genderPreference: listing.genderPreference,
+            postTime: listing.postTime,
+            postUrl: listing.postUrl,
+            source: listing.source as ListingSource,
+            intent: listing.intent as ListingIntent,
+            isSubleaseListing: true, // Listings from database are assumed to be valid sublease listings
+            feedId: listing.feedId,
+            userId: listing.userId,
+          })
+        );
 
         // Apply dealrank
-        const rankedListings = await dealRankService.rankListings(standardizedListings, dealRankFilters);
-        
+        const rankedListings = await dealRankService.rankListings(
+          standardizedListings,
+          dealRankFilters
+        );
+
         // Apply pagination to ranked results
-        const paginatedRankedListings = rankedListings.slice(skip, skip + limit);
-        
+        const paginatedRankedListings = rankedListings.slice(
+          skip,
+          skip + limit
+        );
+
         // Convert back to Prisma format with additional dealrank data
         const finalListings = paginatedRankedListings.map((rankedListing) => {
-          const originalListing = listings.find(l => l.casavaId === rankedListing.casavaId);
+          const originalListing = listings.find(
+            (l) => l.casavaId === rankedListing.casavaId
+          );
           return {
             ...originalListing!,
             dealScore: rankedListing.dealScore,
@@ -323,19 +347,21 @@ export const listingService = {
         include: {
           city: {
             include: {
-              feeds: { select: { id: true } }
-            }
-          }
-        }
+              feeds: { select: { id: true } },
+            },
+          },
+        },
       });
 
       if (userCityFeeds.length === 0) {
-        logger.info(`[ListingService] findById: User ${userId} has no city access.`);
+        logger.info(
+          `[ListingService] findById: User ${userId} has no city access.`
+        );
         return null;
       }
-      
-      const feedIds = userCityFeeds.flatMap(uc => 
-        uc.city.feeds.map(feed => feed.id)
+
+      const feedIds = userCityFeeds.flatMap((uc) =>
+        uc.city.feeds.map((feed) => feed.id)
       );
 
       const listing = await prisma.listing.findFirst({
@@ -371,17 +397,17 @@ export const listingService = {
       logger.debug(
         `[ListingService] findByUserId: Called for requestingUserId: ${requestingUserId}`
       );
-      
+
       // Get feeds from cities the user has access to
       const userCityFeeds = await prisma.userCity.findMany({
         where: { userId: requestingUserId },
         include: {
           city: {
             include: {
-              feeds: { select: { id: true } }
-            }
-          }
-        }
+              feeds: { select: { id: true } },
+            },
+          },
+        },
       });
 
       if (userCityFeeds.length === 0) {
@@ -390,9 +416,9 @@ export const listingService = {
         );
         return [];
       }
-      
-      const feedIds = userCityFeeds.flatMap(uc => 
-        uc.city.feeds.map(feed => feed.id)
+
+      const feedIds = userCityFeeds.flatMap((uc) =>
+        uc.city.feeds.map((feed) => feed.id)
       );
 
       const listings = await prisma.listing.findMany({
@@ -433,14 +459,14 @@ export const listingService = {
         include: {
           city: {
             include: {
-              feeds: { select: { id: true } }
-            }
-          }
-        }
+              feeds: { select: { id: true } },
+            },
+          },
+        },
       });
 
-      const feedIdsUserCanAccess = userCityFeeds.flatMap(uc => 
-        uc.city.feeds.map(feed => feed.id)
+      const feedIdsUserCanAccess = userCityFeeds.flatMap((uc) =>
+        uc.city.feeds.map((feed) => feed.id)
       );
 
       if (!feedIdsUserCanAccess.includes(data.feedId)) {
@@ -471,7 +497,12 @@ export const listingService = {
           addressState: data.address.state,
           addressPostalCode: data.address.postalCode,
           addressCountry: data.address.country,
-          price: data.price,
+          price:
+            typeof data.price === "string"
+              ? data.price
+              : typeof data.price === "number"
+              ? String(data.price)
+              : "N/A",
           availableFrom: new Date(data.availableFrom),
           availableTo: new Date(data.availableTo),
           rooms: data.rooms,
@@ -545,7 +576,14 @@ export const listingService = {
       const prismaUpdateData: Prisma.ListingUpdateInput = {
         ...(data.title && { title: data.title }),
         ...(data.description && { description: data.description }),
-        ...(data.price !== undefined && { price: data.price }),
+        ...(data.price !== undefined && {
+          price:
+            typeof data.price === "string"
+              ? data.price
+              : typeof data.price === "number"
+              ? String(data.price)
+              : "N/A",
+        }),
         ...(data.address?.street && { addressStreet: data.address.street }),
         ...(data.address?.city && { addressCity: data.address.city }),
         ...(data.address?.state && { addressState: data.address.state }),

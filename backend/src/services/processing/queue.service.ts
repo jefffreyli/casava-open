@@ -148,15 +148,27 @@ async function saveListingsToDatabase(
     // Save ONLY sublease listings to database
     const listingsToSave = subleaseListings.map((listing) => ({
       casavaId:
-        listing.casavaId ||
+        sanitizeString(listing.casavaId) ||
         `processed-${feedId}-${crypto.randomBytes(8).toString("hex")}`,
       sourceId:
-        listing.sourceId ||
-        listing.postUrl?.split("/").pop()?.replace(".html", "") ||
+        sanitizeString(listing.sourceId) ||
+        sanitizeString(
+          listing.postUrl?.split("/").pop()?.replace(".html", "")
+        ) ||
         crypto.randomBytes(8).toString("hex"),
-      title: listing.title || "Untitled Listing",
-      description: listing.description || "No description provided.",
-      price: typeof listing.price === "string" ? listing.price : "N/A",
+      title: sanitizeString(listing.title) || "Untitled Listing",
+      description:
+        sanitizeString(listing.description) || "No description provided.",
+      price: (() => {
+        if (typeof listing.price === "string") {
+          const numeric = parseFloat(listing.price.replace(/[^0-9.]/g, ""));
+          return isNaN(numeric) ? "N/A" : `$${numeric}`;
+        }
+        if (typeof listing.price === "number") {
+          return listing.price > 0 ? `$${listing.price}` : "N/A";
+        }
+        return "N/A";
+      })(),
       availableFrom: (() => {
         const fromDate = new Date(listing.availableFrom);
         return !isNaN(fromDate.getTime()) ? fromDate : new Date();
@@ -206,7 +218,7 @@ async function saveListingsToDatabase(
             title: sanitizeString(listing.title) || "Untitled Listing",
             description:
               sanitizeString(listing.description) || "No description provided.",
-            price: listing.price,
+            price: sanitizeString(String(listing.price)) || "N/A",
             availableFrom: listing.availableFrom,
             availableTo: listing.availableTo,
             rooms: listing.rooms,
@@ -227,7 +239,10 @@ async function saveListingsToDatabase(
             source: listing.source,
             intent: listing.intent,
           },
-          create: listing,
+          create: {
+            ...listing,
+            price: sanitizeString(String(listing.price)) || "N/A",
+          },
         })
       )
     );
@@ -253,7 +268,7 @@ async function saveListingsToDatabase(
               postalCode: saved.addressPostalCode,
               country: saved.addressCountry,
             },
-            price: saved.price,
+            price: saved.price || "N/A",
             availableFrom: saved.availableFrom,
             availableTo: saved.availableTo,
             rooms: saved.rooms,

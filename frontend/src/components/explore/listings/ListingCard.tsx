@@ -208,8 +208,18 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     await toggleSave(listing.id);
   };
 
-  // Convert price to number if it's a string
-  const priceValue = typeof price === "string" ? parseFloat(price) : price;
+  // Handle price formatting - price is now a string
+  const formatPrice = (price: string | number | undefined | null) => {
+    const priceStr = String(price ?? "N/A");
+    if (priceStr === "N/A" || priceStr.startsWith("$")) {
+      return priceStr;
+    }
+    const numericPrice = parseFloat(priceStr);
+    if (isNaN(numericPrice)) {
+      return priceStr; // Return original string if can't parse
+    }
+    return `$${numericPrice.toLocaleString()}`;
+  };
 
   // Handle image URLs
   const imageUrls = React.useMemo(() => {
@@ -435,9 +445,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
                 {titleText}
               </h3>
               <p className={`text-md ${priceStyle} font-['JetBrains_Mono']`}>
-                {typeof priceValue === "number"
-                  ? `$${priceValue.toLocaleString()}`
-                  : priceValue}
+                {formatPrice(price)}
               </p>
             </div>
 

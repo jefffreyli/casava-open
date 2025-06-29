@@ -41,7 +41,7 @@ export interface Listing {
 
   address: Address;
 
-  price: number;
+  price: string;
   priceNegotiable?: boolean;
 
   availableFrom: string; // ISO Date string (e.g., "2023-10-26")

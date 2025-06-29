@@ -95,15 +95,28 @@ export function getPropertyDescription(listing: Listing): string {
 }
 
 /**
- * Formats currency to USD
+ * Formats currency to USD - handles both numbers and strings
  */
-export function formatCurrency(amount: number): string {
+export function formatCurrency(price: string | number): string {
+  if (typeof price === 'string') {
+    // If already formatted or "N/A", return as is
+    if (price === 'N/A' || price.startsWith('$')) {
+      return price;
+    }
+    // Try to parse as number
+    const numericPrice = parseFloat(price);
+    if (isNaN(numericPrice)) {
+      return price; // Return original string if can't parse
+    }
+    price = numericPrice;
+  }
+  
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(price as number);
 }
 
 /**

@@ -56,14 +56,15 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       `[useListings fetcher] Failed to fetch listings from ${url}. Status: ${response.status}`,
       errorBody
     );
-    
+
     // Create error with backend error details
     const error = new Error(
-      errorBody.error?.message || errorBody.message ||
+      errorBody.error?.message ||
+        errorBody.message ||
         `Failed to fetch listings: ${response.status} ${response.statusText}`
     );
     (error as any).status = response.status; // Attach status to error object for SWR
-    
+
     // Attach file:line reference if available from backend
     if (errorBody.error?.fileLineRef) {
       (error as any).fileLineRef = errorBody.error.fileLineRef;
@@ -71,7 +72,7 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
     if (errorBody.error?.location) {
       (error as any).location = errorBody.error.location;
     }
-    
+
     throw error;
   }
 
@@ -84,8 +85,14 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
 
   // Map raw backend data to frontend Listing type
   const mappedListings: Listing[] = rawData.listings.map((l: any): Listing => {
-    const priceAsNumber =
-      typeof l.price === "string" ? parseFloat(l.price) : l.price;
+    let priceStr: string;
+    if (typeof l.price === "string") {
+      priceStr = l.price;
+    } else if (typeof l.price === "number") {
+      priceStr = l.price > 0 ? `$${l.price}` : "N/A";
+    } else {
+      priceStr = "N/A";
+    }
 
     return {
       ...l, // Spread raw listing data
@@ -101,7 +108,7 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
         postalCode: Number(l.addressPostalCode) || 0,
         country: l.addressCountry || "USA",
       },
-      price: isNaN(priceAsNumber) ? 0 : priceAsNumber,
+      price: priceStr,
       availableFrom: l.availableFrom, // Expecting ISO string
       availableTo: l.availableTo, // Expecting ISO string
       postTime: l.postTime, // Expecting ISO string
