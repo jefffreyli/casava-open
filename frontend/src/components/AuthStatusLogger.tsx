@@ -7,7 +7,7 @@ interface AuthStatusLoggerProps {
 
 const AuthStatusLogger = ({ isAuthenticated }: AuthStatusLoggerProps) => {
   useEffect(() => {
-    // eslint-disable-next-line no-console
+     
     console.log(
       isAuthenticated
         ? "[AuthStatusLogger] User is authenticated."

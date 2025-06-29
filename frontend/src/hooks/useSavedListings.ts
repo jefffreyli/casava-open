@@ -7,7 +7,7 @@ import logger from "@/utils/logger";
 // --- Module-level global state and logic ---
 
 const savedStatusMap = new Map<string, boolean>();
-let statusUpdateQueue = new Set<string>();
+const statusUpdateQueue = new Set<string>();
 let debounceTimer: NodeJS.Timeout | null = null;
 const listeners = new Set<() => void>();
 

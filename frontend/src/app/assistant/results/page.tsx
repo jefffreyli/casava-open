@@ -6,6 +6,7 @@ import { Listing, ListingIntent, ListingSource } from "@/types";
 import { ListingCard } from "@/components/explore/listings/ListingCard";
 import { ChatInterface } from "@/components/assistant/ChatInterface";
 import { PreferencesModal } from "@/components/assistant/PreferencesModal";
+import { transformPreferencesToBackend } from "@/utils/listingTransformer";
 import { Button } from "@/components/ui/button";
 import {
   AdjustmentsHorizontalIcon,
@@ -185,6 +186,7 @@ export default function AssistantResultsPage() {
   const [otherListings, setOtherListings] = useState<Listing[]>([]);
   const [preferences, setPreferences] = useState<any>(null);
   const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState(false);
+  const [savedListingIds, setSavedListingIds] = useState<string[]>([]);
 
   useEffect(() => {
     // Get preferences from localStorage or redirect to preferences page
@@ -252,6 +254,25 @@ export default function AssistantResultsPage() {
       JSON.stringify(newPreferences)
     );
     await fetchRankings(newPreferences);
+  };
+
+  const handleSaveListing = async (listing: Listing) => {
+    try {
+      // TODO: Replace with actual save API call
+      const isCurrentlySaved = savedListingIds.includes(listing.id);
+      
+      if (isCurrentlySaved) {
+        // Remove from saved
+        setSavedListingIds(prev => prev.filter(id => id !== listing.id));
+        console.log("Removed listing from saved:", listing.title);
+      } else {
+        // Add to saved
+        setSavedListingIds(prev => [...prev, listing.id]);
+        console.log("Saved listing:", listing.title);
+      }
+    } catch (error) {
+      console.error("Failed to save/unsave listing:", error);
+    }
   };
 
   if (isLoading) {
@@ -332,8 +353,10 @@ export default function AssistantResultsPage() {
           <div className="lg:pl-6">
             <ChatInterface
               topListings={topListings}
-              preferences={preferences}
+              preferences={transformPreferencesToBackend(preferences)}
               onRefinePreferences={handleRefinePreferences}
+              onSaveListing={handleSaveListing}
+              savedListingIds={savedListingIds}
             />
           </div>
         </div>

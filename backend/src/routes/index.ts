@@ -9,6 +9,7 @@ import rankingRoutes from "./ranking.routes.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 import logger from "../utils/logger.js";
 import checkoutRoutes from "./checkout.routes.js";
+import chatRoutes from "./chat.routes.js";
 import testRoutes from "./test.routes.js";
 
 const router = Router();
@@ -45,6 +46,10 @@ router.use("/feeds", authenticateTokenMiddleware, feedRoutes);
 logger.info("[Router] /api/feeds routes configured with JWT auth.");
 
 router.use("/checkout", checkoutRoutes);
+
+// Chat routes - AI assistant with embeddings search
+router.use("/chat", authenticateTokenMiddleware, chatRoutes);
+logger.info("[Router] /api/chat routes configured with JWT auth.");
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {
