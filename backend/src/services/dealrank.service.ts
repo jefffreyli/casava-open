@@ -3,6 +3,14 @@ import { StandardizedListing } from "../types/listing.types.js";
 import { UserPreferences, rankListingsForUser, getTopListings, RankedListing } from "./ranking.service.js";
 import logger from "../utils/logger.js";
 
+// Helper function to extract numeric price from string prices like "$1200/month"
+function extractPriceNumber(price: string): number {
+  if (typeof price === 'number') return price;
+  if (price === 'N/A' || !price) return 0;
+  const numericPrice = parseFloat(price.replace(/[^0-9.]/g, ''));
+  return isNaN(numericPrice) ? 0 : numericPrice;
+}
+
 // Filter values interface that matches frontend filters
 export interface FilterValues {
   priceRange?: {
@@ -145,11 +153,14 @@ function applyBasicScoring(
       let score = 50; // Base score
 
       // Price scoring (40% weight)
-      if (userPreferences.priceRange?.max && typeof listing.price === 'number') {
-        const priceRatio = listing.price / userPreferences.priceRange.max;
-        if (priceRatio <= 0.8) score += 20; // Great deal
-        else if (priceRatio <= 1.0) score += 10; // Within budget
-        else score -= 15; // Over budget
+      if (userPreferences.priceRange?.max) {
+        const listingPrice = extractPriceNumber(listing.price);
+        if (listingPrice > 0) {
+          const priceRatio = listingPrice / userPreferences.priceRange.max;
+          if (priceRatio <= 0.8) score += 20; // Great deal
+          else if (priceRatio <= 1.0) score += 10; // Within budget
+          else score -= 15; // Over budget
+        }
       }
 
       // Room scoring (30% weight)
@@ -225,7 +236,7 @@ export async function getMarketInsights(
   const rankedListings = await rankListings(listings, userPreferences);
   
   const prices = rankedListings
-    .map((l) => typeof l.price === 'number' ? l.price : 0)
+    .map((l) => extractPriceNumber(l.price))
     .filter((p) => p > 0);
   
   const scores = rankedListings.map((l) => l.dealScore || 0);

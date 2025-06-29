@@ -35,7 +35,7 @@ export interface StandardizedListing {
   title: string;
   description: string;
   address: Address;
-  price: number; // Maps to Prisma Float, but number works in TypeScript
+  price: string; // Maps to Prisma String - can be dollar amount or "N/A"
   availableFrom: Date; // Maps to Prisma DateTime
   availableTo: Date; // Maps to Prisma DateTime
   rooms: number; // Maps to Prisma Int

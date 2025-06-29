@@ -102,7 +102,7 @@ model Listing {
   addressState      String
   addressPostalCode Int
   addressCountry    String
-  price             Float
+  price             String
   availableFrom     DateTime
   availableTo       DateTime
   rooms             Int

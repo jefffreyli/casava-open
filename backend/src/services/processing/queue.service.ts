@@ -115,7 +115,7 @@ async function saveListingsToDatabase(processedListings: StandardizedListing[], 
       sourceId: listing.sourceId || listing.postUrl?.split("/").pop()?.replace(".html", "") || crypto.randomBytes(8).toString("hex"),
       title: listing.title || "Untitled Listing",
       description: listing.description || "No description provided.",
-      price: typeof listing.price === "number" ? listing.price : 0,
+      price: typeof listing.price === "string" ? parseFloat(listing.price.replace(/[^0-9.]/g, '')) || 0 : 0,
       availableFrom: (() => {
         const fromDate = new Date(listing.availableFrom);
         return !isNaN(fromDate.getTime()) ? fromDate : new Date();

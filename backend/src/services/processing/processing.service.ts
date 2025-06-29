@@ -47,7 +47,7 @@ export const listingSchema = {
     title: { type: Type.STRING },
     description: { type: Type.STRING },
     address: addressSchema,
-    price: { type: Type.NUMBER },
+    price: { type: Type.STRING },
     availableFrom: { type: Type.STRING, format: "date-time" },
     availableTo: { type: Type.STRING, format: "date-time" },
     rooms: { type: Type.INTEGER },
@@ -231,7 +231,7 @@ export async function processListingService(
             postalCode: Number(item.address?.postalCode || 0),
             country: item.address?.country || "USA",
           },
-          price: typeof item.price === "number" ? item.price : 0,
+          price: typeof item.price === "string" ? item.price : "N/A",
           availableFrom: new Date(item.availableFrom || new Date()),
           availableTo: new Date(
             item.availableTo || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
@@ -295,7 +295,7 @@ export async function processListingService(
               postalCode: Number(item.address?.postalCode || 0),
               country: item.address?.country || "USA",
             },
-            price: typeof item.price === "number" ? item.price : 0,
+            price: typeof item.price === "string" ? item.price : "N/A",
             availableFrom: new Date(item.availableFrom || new Date()),
             availableTo: new Date(
               item.availableTo ||
@@ -342,7 +342,7 @@ export async function processListingService(
               postalCode: Number(item.address?.postalCode || 0),
               country: item.address?.country || "USA",
             },
-            price: typeof item.price === "number" ? item.price : 0,
+            price: typeof item.price === "string" ? item.price : "N/A",
             availableFrom: new Date(item.availableFrom || new Date()),
             availableTo: new Date(
               item.availableTo ||
@@ -475,7 +475,7 @@ export async function processListingService(
           postalCode: Number(parsedData.address?.postalCode || 0),
           country: parsedData.address?.country || "USA",
         },
-        price: typeof parsedData.price === "number" ? parsedData.price : 0,
+        price: typeof parsedData.price === "string" ? parsedData.price : "N/A",
         availableFrom: new Date(parsedData.availableFrom || new Date()),
         availableTo: new Date(
           parsedData.availableTo ||

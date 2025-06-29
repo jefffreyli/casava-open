@@ -323,8 +323,8 @@ export function generatePrompt(
   
   1. **title (string, max 80 chars):**
      - Create a NEW, factual title using ONLY verified attributes
-     - Format: "[rooms]BR/[bathrooms]BA [type] in [neighborhood], $[price]"
-     - Example: "1BR/2BA Sublet in Capitol Hill, $1430"
+     - Format: "[rooms]BR/[bathrooms]BA [type] in [neighborhood], $[price]/[timeframe]"
+     - Example: "1BR/2BA Sublet in Capitol Hill, $1430/month"
   
   2. **description (string, max 750 chars):**
      - Write a NEW, neutral summary focusing on objective facts
@@ -336,11 +336,15 @@ export function generatePrompt(
      - Apply the city name formatting rules from CRITICAL RULES section
      - Other fields: Use scrapedJsonLD.address or defaults
   
-  4. **price (number):**
-     - Priority 1: scrapedJsonLD.offers.price (numeric value only)
-     - Priority 2: Parse scrapedPriceString (extract only numeric value)
-     - Fallback: 0
-     - NEVER round or modify the numeric value
+  4. **price (string):**
+     - Priority 1: scrapedJsonLD.offers.price (format as "$X/month", "$X/day", etc.)
+     - Priority 2: Parse scrapedPriceString (keep original format like "$1200/month", "$112/day")
+     - **CRITICAL: Always include time frame** - "$1024/month", "$112/day", "$89/day"
+     - **Airbnb listings**: Almost always per day (e.g., "$112/day", "$89/day")
+     - **Long-term rentals/subleases**: Usually per month (e.g., "$1200/month")
+     - If time frame unclear from source, make educated guess based on listing type and price range
+     - Fallback: "N/A" (if no price information found)
+     - NEVER output "$0" - use "N/A" instead if price is unclear
   
   5. **availableFrom (string, yyyy-MM-dd):**
      - Parse EXACTLY from scrapedAvailabilityHint
@@ -410,7 +414,7 @@ export function generatePrompt(
       "postalCode": "98122",
       "country": "USA"
     },
-    "price": 1430,
+    "price": "$1430/month",
     "availableFrom": "${new Date().getFullYear()}-06-23",
     "availableTo": "${new Date().getFullYear()}-08-31",
     "rooms": 1,

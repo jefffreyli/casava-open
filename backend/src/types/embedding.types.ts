@@ -7,7 +7,7 @@ export interface EmbeddingConfig {
 export interface EmbeddingMetadata {
   title: string;
   city: string;
-  price: number;
+  price: string;
   rooms: number;
   bathrooms: number;
   amenities: string[];

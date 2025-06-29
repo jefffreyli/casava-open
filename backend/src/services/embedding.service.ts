@@ -80,7 +80,7 @@ Description: ${listing.description}
 
 Location: ${listing.address.street}, ${listing.address.city}, ${listing.address.state} ${listing.address.postalCode}
 
-Price: $${listing.price}/month
+Price: ${listing.price}
 
 Property Details: ${listing.rooms} bedroom${listing.rooms !== 1 ? 's' : ''}, ${listing.bathrooms} bathroom${listing.bathrooms !== 1 ? 's' : ''}
 
