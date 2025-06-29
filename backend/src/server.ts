@@ -12,6 +12,7 @@
 import dotenv from "dotenv";
 import app from "./app.js";
 import logger from "./utils/logger.js";
+import { embeddingService } from "./services/embedding.service.js";
 import "./cron/index.js";
 
 // TO DEBUG, IF FAILING START, RUN
@@ -24,6 +25,10 @@ const PORT = process.env.PORT || 3001;
 
 const startServer = async () => {
   try {
+    // Initialize pgvector embedding service
+    await embeddingService.initialize();
+    logger.info('Embedding service initialized successfully');
+
     // Start the server
     const server = app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);

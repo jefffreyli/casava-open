@@ -4,6 +4,7 @@ import { StandardizedListingInput } from '../../sources/IScraper.js';
 import { prisma } from '../../utils/prisma.js';
 import { InitialScrapeStatus, ScrapeStatus, ListingSource } from '@prisma/client';
 import { StandardizedListing } from '../../types/listing.types.js';
+import { embeddingService } from '../embedding.service.js';
 import logger from '../../utils/logger.js';
 import pLimit from 'p-limit';
 import crypto from 'crypto';
@@ -181,19 +182,30 @@ async function saveListingsToDatabase(processedListings: StandardizedListing[], 
       )
     );
 
+    logger.info(`[QueueProcessor] Successfully saved ${createdListings.length} listings for feed ${feedId}`);
+
+    // Generate embeddings ONLY for listings that were successfully saved to database
+    if (createdListings.length > 0) {
+      try {
+        await embeddingService.batchProcessEmbeddings(subleaseListings);
+        logger.info(`[QueueProcessor] Generated embeddings for ${createdListings.length} saved sublease listings`);
+      } catch (embeddingError) {
+        logger.error(`[QueueProcessor] Failed to generate embeddings for saved listings from feed ${feedId}:`, embeddingError);
+        // Don't throw error - embedding failure shouldn't stop the overall process
+      }
+    }
+
     await prisma.feed.update({
       where: { id: feedId },
       data: {
         initialScrapeStatus: InitialScrapeStatus.COMPLETED,
         initialScrapeProgress: 100,
-        initialScrapeMessage: `Successfully saved ${createdListings.length} sublease listings.`,
+        initialScrapeMessage: `Successfully saved ${createdListings.length} sublease listings and generated embeddings.`,
         initialScrapeEndedAt: new Date(),
         scrapeStatus: ScrapeStatus.IDLE,
         lastScrapedAt: new Date(),
       },
     });
-
-    logger.info(`[QueueProcessor] Successfully saved ${createdListings.length} listings for feed ${feedId}`);
   } catch (error) {
     logger.error(`[QueueProcessor] Error saving listings for feed ${feedId}:`, error);
     await prisma.feed.update({

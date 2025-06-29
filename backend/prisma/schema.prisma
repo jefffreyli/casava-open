@@ -66,6 +66,7 @@ model User {
   sessions      Session[]
   savedListings Listing[]      @relation("UserSavedListings")
   userCities    UserCity[]
+  chatSessions  ChatSession[]
 
   @@map("users")
 }
@@ -120,6 +121,13 @@ model Listing {
   updatedAt         DateTime      @updatedAt
   userId            String?
   feedId            String
+  
+  // Vector database tracking fields
+  vectorId          String?       // Vector database ID (usually same as casavaId)
+  lastEmbedded      DateTime?     // When embedding was last generated
+  embeddingVersion  String?       // Track embedding model version (e.g., "text-embedding-004")
+  embeddingHash     String?       // Hash of content to detect changes
+  
   feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
   user              User?         @relation(fields: [userId], references: [id])
   savedByUsers      User[]        @relation("UserSavedListings")
@@ -136,6 +144,8 @@ model Listing {
   @@index([feedId])
   @@index([feedId, createdAt])
   @@index([userId])
+  @@index([vectorId])
+  @@index([lastEmbedded])
   @@map("listings")
 }
 
@@ -251,4 +261,32 @@ enum InitialScrapeStatus {
   SAVING_LISTINGS
   COMPLETED
   FAILED
+}
+
+model ChatSession {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String?  // Optional session title
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id            String      @id @default(cuid())
+  sessionId     String
+  role          String      // "user" | "assistant"
+  content       String
+  metadata      Json?       // Store retrieved listings, sources, confidence scores, etc.
+  createdAt     DateTime    @default(now())
+  session       ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("chat_messages")
 }

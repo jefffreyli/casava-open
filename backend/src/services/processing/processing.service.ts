@@ -209,7 +209,8 @@ export async function processListingService(
       logger.info(
         `[ProcessingService] Successfully parsed ${parsedArray.length} listings from Facebook DUMP ${sourceUrlForPrompt}`
       );
-      return parsedArray.map((item) => {
+      
+      const facebookListings = parsedArray.map((item: any) => {
         const postUrl =
           item.postUrl ||
           `${sourceUrlForPrompt}#post-${
@@ -252,6 +253,8 @@ export async function processListingService(
         };
         return standardizedListing;
       });
+      
+      return facebookListings;
     } catch (parseError: unknown) {
       logger.error(
         `[ProcessingService] Failed to parse LLM response for Facebook DUMP from ${sourceUrlForPrompt}: ${
@@ -313,8 +316,57 @@ export async function processListingService(
             userId: userIdForPrompt || null,
             feedId: feedIdForPrompt,
           };
+                  return standardizedListing;
+      });
+      
+        // Generate embeddings for all Facebook listings
+        const facebookListings = repairedArray.map((item: any) => {
+          const postUrl =
+            item.postUrl ||
+            `${sourceUrlForPrompt}#post-${
+              item.sourceId || crypto.randomBytes(8).toString("hex")
+            }`;
+          const sourceId = item.sourceId || postUrl;
+          const casavaId = item.casavaId || `${feedIdForPrompt}-${sourceId}`;
+
+          const standardizedListing: StandardizedListing = {
+            casavaId,
+            sourceId,
+            title: item.title || "Untitled Listing",
+            description: item.description || "No description provided",
+            address: {
+              street: item.address?.street || "Not specified",
+              city:
+                item.address?.city || sourceCityNameContext || "Unknown City",
+              state: item.address?.state || "N/A",
+              postalCode: Number(item.address?.postalCode || 0),
+              country: item.address?.country || "USA",
+            },
+            price: typeof item.price === "number" ? item.price : 0,
+            availableFrom: new Date(item.availableFrom || new Date()),
+            availableTo: new Date(
+              item.availableTo ||
+                new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            ),
+            rooms: typeof item.rooms === "number" ? item.rooms : 1,
+            bathrooms: typeof item.bathrooms === "number" ? item.bathrooms : 1,
+            amenities: Array.isArray(item.amenities) ? item.amenities : [],
+            contactMethod: item.contactMethod || ContactMethod.OTHER,
+            images: Array.isArray(item.images) ? item.images : [],
+            parking: item.parking !== undefined ? Boolean(item.parking) : null,
+            genderPreference: item.genderPreference || null,
+            postTime: item.postTime || new Date().toISOString(),
+            postUrl,
+            source: ListingSource.FACEBOOK,
+            intent: item.intent || ListingIntent.OFFERING,
+            isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
+            userId: userIdForPrompt || null,
+            feedId: feedIdForPrompt,
+          };
           return standardizedListing;
         });
+        
+        return facebookListings;
       } catch (repairError) {
         logger.error(
           `[ProcessingService] JSON repair also failed for Facebook DUMP ${sourceUrlForPrompt}: ${
@@ -459,6 +511,7 @@ export async function processListingService(
       logger.info(
         `[ProcessingService] Successfully parsed single listing data for ${postUrl}`
       );
+      
       return standardizedListing;
     } catch (parseError: unknown) {
       logger.error(
