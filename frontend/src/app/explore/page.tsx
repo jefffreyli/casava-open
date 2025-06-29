@@ -41,7 +41,11 @@ const formatDateForApi = (
     const day = d.getDate().toString().padStart(2, "0");
     return `${year}-${month}-${day}`;
   } catch (e) {
-    logger.warn("Invalid date provided for API formatting:", date, e);
+    logger.warn(
+      "Invalid date provided for API formatting:",
+      date,
+      e instanceof Error ? e : String(e)
+    );
     return undefined;
   }
 };
@@ -86,13 +90,21 @@ const applyClientFilters = (
   });
 };
 
+function isErrorWithFileLineRef(
+  error: unknown
+): error is { fileLineRef: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "fileLineRef" in error &&
+    typeof (error as { fileLineRef: unknown }).fileLineRef === "string"
+  );
+}
+
 export default function ExplorePage() {
   const { data: session, status: sessionStatus } = useSession();
   const currentBackendUserId = session?.user?.backendUserId;
 
-  const [selectedFeedObject, setSelectedFeedObject] = useState<Feed | null>(
-    null
-  );
   const [isCreatingFeedFromSavedState, setIsCreatingFeedFromSavedState] =
     useState(false);
 
@@ -113,7 +125,6 @@ export default function ExplorePage() {
     fetchFeeds,
     createFeed,
     isMutating: isCreatingFeed,
-    deleteFeed,
   } = useFeeds();
 
   const serverSideFilters: ServerSideFilterParams | null = useMemo(() => {
@@ -170,7 +181,6 @@ export default function ExplorePage() {
     isLoading: isLoadingListingsOverall,
     isLoadingMore,
     hasMore,
-    size,
     setSize,
     mutate: refreshAllListingsFromServer,
     isValidating: isListingsValidating,
@@ -220,14 +230,17 @@ export default function ExplorePage() {
   // Add polling for listings when feeds are processing
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
-    
+
     // Check if any feed is currently processing
     const hasProcessingFeeds = availableFeeds.some(
       (feed) =>
         feed.initialScrapeStatus &&
-        ["PENDING", "FETCHING_LISTINGS", "PROCESSING_LISTINGS", "SAVING_LISTINGS"].includes(
-          feed.initialScrapeStatus
-        )
+        [
+          "PENDING",
+          "FETCHING_LISTINGS",
+          "PROCESSING_LISTINGS",
+          "SAVING_LISTINGS",
+        ].includes(feed.initialScrapeStatus)
     );
 
     if (hasProcessingFeeds) {
@@ -275,7 +288,6 @@ export default function ExplorePage() {
       setCurrentSortBy("newest");
       handleFilterResetAndApply();
       if (sessionStatus === "authenticated") fetchFeeds();
-      setSelectedFeedObject(null);
     }
     setPrevBackendUserId(currentBackendUserId);
   }, [
@@ -306,7 +318,7 @@ export default function ExplorePage() {
           } catch (error) {
             logger.error(
               "[ExplorePage] Failed to create feed from saved state:",
-              error
+              error instanceof Error ? error : String(error)
             );
           } finally {
             setIsCreatingFeedFromSavedState(false);
@@ -327,14 +339,6 @@ export default function ExplorePage() {
     [allFetchedListings, filterValues]
   );
 
-  const handleFeedSelectInFilter = useCallback(
-    (feed: Feed | null) => {
-      setSelectedFeedObject(feed);
-      handleFilterChange({ feedId: feed?.id || "" });
-    },
-    [handleFilterChange]
-  );
-
   const handleLocalFilterChange = useCallback(
     (newFilters: Partial<FilterValues>) => {
       handleFilterChange(newFilters);
@@ -344,7 +348,6 @@ export default function ExplorePage() {
 
   const handleLocalFilterReset = useCallback(() => {
     handleFilterResetAndApply();
-    setSelectedFeedObject(null);
     setCurrentSortBy("newest");
   }, [handleFilterResetAndApply]);
 
@@ -360,22 +363,6 @@ export default function ExplorePage() {
       setCurrentSortBy(newSortValue);
     },
     [setCurrentSortBy]
-  );
-
-  const handleFeedDelete = useCallback(
-    async (feedId: string) => {
-      const success = await deleteFeed(feedId);
-      if (success) {
-        toast.success("Location deleted successfully");
-        if (selectedFeedObject?.id === feedId) {
-          setSelectedFeedObject(null);
-          handleFilterChange({ feedId: "" });
-        }
-      } else {
-        toast.error("Failed to delete location");
-      }
-    },
-    [deleteFeed, selectedFeedObject, handleFilterChange]
   );
 
   const handleWizardSubmit = async (data: { destination: string }) => {
@@ -415,9 +402,9 @@ export default function ExplorePage() {
   // Show wizard immediately if authenticated and no feeds exist
   // Don't wait for backend session - if feeds loaded and empty, show wizard
   if (
-    sessionStatus === "authenticated" && 
-    !isLoadingFeeds && 
-    availableFeeds.length === 0 && 
+    sessionStatus === "authenticated" &&
+    !isLoadingFeeds &&
+    availableFeeds.length === 0 &&
     !showProcessingUI
   ) {
     return (
@@ -431,7 +418,11 @@ export default function ExplorePage() {
   }
 
   // Show minimal loading only if feeds are actually loading
-  if (sessionStatus === "authenticated" && isLoadingFeeds && availableFeeds.length === 0) {
+  if (
+    sessionStatus === "authenticated" &&
+    isLoadingFeeds &&
+    availableFeeds.length === 0
+  ) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="w-full max-w-md">
@@ -445,10 +436,10 @@ export default function ExplorePage() {
     // Calculate overall progress across all processing feeds
     const totalFeeds = processingFeeds.length;
     const completedFeeds = availableFeeds.filter(
-      feed => feed.initialScrapeStatus === "COMPLETED"
+      (feed) => feed.initialScrapeStatus === "COMPLETED"
     ).length;
     const allFeeds = availableFeeds.length;
-    
+
     // Calculate progress percentage (0-100)
     let progressPercentage = 0;
     if (totalFeeds > 0) {
@@ -464,17 +455,17 @@ export default function ExplorePage() {
 
     return (
       <div className="flex flex-col items-center justify-center min-h-screen container mx-auto p-8">
-        <h1 className="text-2xl font-bold text-center mb-2">
+        <h1 className="text-3xl text-center mb-2">
           {isCreatingFeed || isCreatingFeedFromSavedState
             ? "Setting up your search..."
-            : "Finding your perfect sublets..."}
+            : "Scouring the market..."}
         </h1>
         <p className="text-gray-600 text-center mb-8">
           {isCreatingFeed || isCreatingFeedFromSavedState
             ? "We're creating your personalized feed"
             : "Hang tight! We're gathering listings from across the web"}
         </p>
-        
+
         {/* Progress Bar */}
         <div className="w-full max-w-md mb-6">
           <div className="flex justify-between text-sm text-gray-600 mb-2">
@@ -482,14 +473,15 @@ export default function ExplorePage() {
             <span>{progressPercentage}%</span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-3">
-            <div 
+            <div
               className="bg-blue-600 h-3 rounded-full transition-all duration-500 ease-out"
               style={{ width: `${progressPercentage}%` }}
             />
           </div>
           {totalFeeds > 0 && (
             <div className="mt-2 text-xs text-gray-500 text-center">
-              Scraping {totalFeeds} source{totalFeeds !== 1 ? 's' : ''} • {completedFeeds} completed
+              Scraping {totalFeeds} source{totalFeeds !== 1 ? "s" : ""} •{" "}
+              {completedFeeds} completed
             </div>
           )}
         </div>
@@ -545,13 +537,13 @@ export default function ExplorePage() {
                       ? displayError
                       : (displayError as Error).message}
                   </p>
-                  {process.env.NODE_ENV === 'development' && 
-                   typeof displayError === 'object' && 
-                   (displayError as any).fileLineRef && (
-                    <p className="text-sm mt-1 font-mono text-red-500">
-                      at {(displayError as any).fileLineRef}
-                    </p>
-                  )}
+                  {process.env.NODE_ENV === "development" &&
+                    typeof displayError === "object" &&
+                    isErrorWithFileLineRef(displayError) && (
+                      <p className="text-sm mt-1 font-mono text-red-500">
+                        at {displayError.fileLineRef}
+                      </p>
+                    )}
                   <Button
                     onClick={handleRefreshAction}
                     variant="outline"
@@ -584,7 +576,6 @@ export default function ExplorePage() {
                         <ListingsGrid
                           listings={displayedListings}
                           isLoading={isLoadingMore}
-                          hasMore={hasMore}
                           sortBy={currentSortBy}
                           onSortByChange={handleSortChange}
                         />

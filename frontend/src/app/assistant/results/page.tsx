@@ -1,19 +1,23 @@
+/** @jsxImportSource react */
 "use client";
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { ListingCard } from "@/components/explore/listings/ListingCard";
 import { ChatInterface } from "@/components/assistant/ChatInterface";
 import { PreferencesModal } from "@/components/assistant/PreferencesModal";
+import { ListingModal } from "@/components/explore/listings/ListingModal";
+import { transformPreferencesToBackend } from "@/utils/listingTransformer";
 import { Button } from "@/components/ui/button";
 import {
   AdjustmentsHorizontalIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import { useSession } from "next-auth/react";
 import { LoadingTips } from "@/components/explore/LoadingTips";
-import { useSearchParams } from "next/navigation";
+import { AssistantAPI } from "@/lib/assistant-api";
+import { UserPreferences } from "@/components/assistant/PreferencesModal";
 
 // Mock listing data for testing
 const MOCK_LISTINGS: Listing[] = [
@@ -30,7 +34,7 @@ const MOCK_LISTINGS: Listing[] = [
       postalCode: 98122,
       country: "USA",
     },
-    price: 1800,
+    price: "$1800",
     availableFrom: "2024-01-15",
     availableTo: "2024-12-31",
     postTime: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -61,7 +65,7 @@ const MOCK_LISTINGS: Listing[] = [
       postalCode: 98109,
       country: "USA",
     },
-    price: 2400,
+    price: "$2400",
     availableFrom: "2024-02-01",
     availableTo: "2024-07-31",
     postTime: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
@@ -92,7 +96,7 @@ const MOCK_LISTINGS: Listing[] = [
       postalCode: 98103,
       country: "USA",
     },
-    price: 1200,
+    price: "$1200",
     availableFrom: "2024-01-01",
     availableTo: "2024-12-31",
     postTime: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
@@ -124,7 +128,7 @@ const MOCK_LISTINGS: Listing[] = [
       postalCode: 98121,
       country: "USA",
     },
-    price: 3200,
+    price: "$3200",
     availableFrom: "2024-03-01",
     availableTo: "2024-08-31",
     postTime: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
@@ -155,7 +159,7 @@ const MOCK_LISTINGS: Listing[] = [
       postalCode: 98109,
       country: "USA",
     },
-    price: 2000,
+    price: "$2000",
     availableFrom: "2024-02-15",
     availableTo: "2024-09-15",
     postTime: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
@@ -177,14 +181,20 @@ const MOCK_LISTINGS: Listing[] = [
 
 export default function AssistantResultsPage() {
   const router = useRouter();
-  const { data: session } = useSession();
-  const searchParams = useSearchParams();
 
   const [isLoading, setIsLoading] = useState(true);
   const [topListings, setTopListings] = useState<Listing[]>([]);
   const [otherListings, setOtherListings] = useState<Listing[]>([]);
-  const [preferences, setPreferences] = useState<any>(null);
+  const [preferences, setPreferences] = useState<UserPreferences | null>(null);
+  const [searchMetadata, setSearchMetadata] = useState<{
+    totalFound: number;
+    searchQuery: string;
+    appliedFilters: unknown;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState(false);
+  const [savedListingIds, setSavedListingIds] = useState<string[]>([]);
+  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
   useEffect(() => {
     // Get preferences from localStorage or redirect to preferences page
@@ -201,36 +211,43 @@ export default function AssistantResultsPage() {
     fetchRankings(parsedPreferences);
   }, [router]);
 
-  const fetchRankings = async (prefs: any) => {
+  const fetchRankings = async (prefs: UserPreferences, userInput?: string) => {
     try {
       setIsLoading(true);
+      setError(null);
 
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Shuffle and filter mock listings based on preferences
-      const shuffledListings = [...MOCK_LISTINGS].sort(
-        () => Math.random() - 0.5
+      // Call the real API
+      const results = await AssistantAPI.getPersonalizedResults(
+        prefs,
+        userInput
       );
 
-      // Simple preference-based filtering (budget)
-      const filteredListings = shuffledListings.filter((listing) => {
-        if (prefs.budget?.max) {
-          return listing.price <= prefs.budget.max;
-        }
-        return true;
+      // Ensure we always have 3 top listings
+      let finalTopListings = results.topListings || [];
+      if (finalTopListings.length < 3) {
+        const additionalNeeded = 3 - finalTopListings.length;
+        const additionalListings = [...MOCK_LISTINGS]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, additionalNeeded);
+        finalTopListings = [...finalTopListings, ...additionalListings];
+      }
+
+      setTopListings(finalTopListings.slice(0, 3));
+      setOtherListings(results.otherMatches || []);
+      setSearchMetadata(results.searchMetadata);
+
+      console.log("Fetched personalized results:", {
+        topCount: results.topListings.length,
+        otherCount: results.otherMatches.length,
+        totalFound: results.searchMetadata.totalFound,
       });
-
-      // If no matches, fall back to all listings
-      const finalListings =
-        filteredListings.length >= 3 ? filteredListings : shuffledListings;
-
-      // Split listings into top 3 and others
-      setTopListings(finalListings.slice(0, 3));
-      setOtherListings(finalListings.slice(3));
     } catch (error) {
       console.error("Error fetching rankings:", error);
-      // Fallback to random listings
+      setError(
+        error instanceof Error ? error.message : "Failed to fetch listings"
+      );
+
+      // Fallback to mock data on error
       const shuffledListings = [...MOCK_LISTINGS].sort(
         () => Math.random() - 0.5
       );
@@ -245,7 +262,7 @@ export default function AssistantResultsPage() {
     setIsPreferencesModalOpen(true);
   };
 
-  const handlePreferencesUpdate = async (newPreferences: any) => {
+  const handlePreferencesUpdate = async (newPreferences: UserPreferences) => {
     setPreferences(newPreferences);
     localStorage.setItem(
       "assistantPreferences",
@@ -254,10 +271,51 @@ export default function AssistantResultsPage() {
     await fetchRankings(newPreferences);
   };
 
+  const handleSaveListing = async (listing: Listing) => {
+    try {
+      // TODO: Replace with actual save API call
+      const isCurrentlySaved = savedListingIds.includes(listing.id);
+
+      if (isCurrentlySaved) {
+        // Remove from saved
+        setSavedListingIds((prev) => prev.filter((id) => id !== listing.id));
+        console.log("Removed listing from saved:", listing.title);
+      } else {
+        // Add to saved
+        setSavedListingIds((prev) => [...prev, listing.id]);
+        console.log("Saved listing:", listing.title);
+      }
+    } catch (error) {
+      console.error("Failed to save/unsave listing:", error);
+    }
+  };
+
+  const handleToggleSave = () => {
+    if (selectedListing) {
+      handleSaveListing(selectedListing);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <LoadingTips />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center p-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Unable to Load Listings
+          </h2>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <Button onClick={() => preferences && fetchRankings(preferences)}>
+            Try Again
+          </Button>
+        </div>
       </div>
     );
   }
@@ -270,9 +328,16 @@ export default function AssistantResultsPage() {
           {/* Left Column - Top 3 */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h1 className="text-lg font-semibold text-gray-900">
-                Your Top 3
-              </h1>
+              <div>
+                <h1 className="text-lg font-semibold text-gray-900">
+                  Your Top 3
+                </h1>
+                {searchMetadata && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {searchMetadata.totalFound} matches found
+                  </p>
+                )}
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
@@ -286,40 +351,50 @@ export default function AssistantResultsPage() {
 
             {/* Top 3 Listings - Compact Cards */}
             <div className="space-y-3">
-              {topListings.map((listing, index) => (
+              {topListings.map((listing) => (
                 <div
                   key={listing.id}
-                  className="bg-gray-50 rounded-lg p-3 cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => {
-                    // Could open modal or navigate to listing
-                  }}
+                  className="bg-white rounded-lg p-4 border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => setSelectedListing(listing)}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="w-16 h-16 bg-gray-200 rounded-md flex-shrink-0 overflow-hidden">
+                  <div className="flex items-start gap-4">
+                    <div className="w-20 h-20 bg-gray-200 rounded-lg flex-shrink-0 overflow-hidden">
                       {listing.images?.[0] && (
-                        <img
+                        <Image
                           src={listing.images[0]}
                           alt={listing.title}
+                          width={80}
+                          height={80}
                           className="w-full h-full object-cover"
                         />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between">
-                        <h3 className="text-sm font-medium text-gray-900 truncate pr-2">
+                        <h3 className="text-base font-semibold text-gray-900 truncate pr-2">
                           {listing.title}
                         </h3>
-                        <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          ${listing.price.toLocaleString()}
+                        <span className="text-lg text-gray-900 whitespace-nowrap">
+                          {listing.price}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-600 mt-1 truncate">
-                        {listing.address.city}
+                      <p className="text-sm text-gray-600 mt-1 truncate">
+                        {typeof listing.address === "string"
+                          ? listing.address
+                          : listing.address?.city}
                       </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-gray-500">
+                      <div className="flex items-center gap-3 mt-2">
+                        <span className="text-sm text-gray-500">
                           {listing.rooms} bed • {listing.bathrooms} bath
                         </span>
+                        {listing.amenities?.length > 0 && (
+                          <span className="text-sm text-gray-500">•</span>
+                        )}
+                        {listing.amenities?.slice(0, 2).map((amenity, idx) => (
+                          <span key={idx} className="text-sm text-gray-500">
+                            {amenity}
+                          </span>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -331,9 +406,12 @@ export default function AssistantResultsPage() {
           {/* Right Column - Chat Interface */}
           <div className="lg:pl-6">
             <ChatInterface
-              topListings={topListings}
-              preferences={preferences}
+              preferences={
+                preferences ? transformPreferencesToBackend(preferences) : null
+              }
               onRefinePreferences={handleRefinePreferences}
+              onSaveListing={handleSaveListing}
+              savedListingIds={savedListingIds}
             />
           </div>
         </div>
@@ -350,7 +428,7 @@ export default function AssistantResultsPage() {
             <div className="flex gap-4" style={{ width: "max-content" }}>
               {otherListings.map((listing) => (
                 <div key={listing.id} className="w-80 flex-shrink-0">
-                  <ListingCard listing={listing} position="middle" />
+                  <ListingCard listing={listing} />
                 </div>
               ))}
             </div>
@@ -359,12 +437,25 @@ export default function AssistantResultsPage() {
       </div>
 
       {/* Preferences Modal */}
-      <PreferencesModal
-        isOpen={isPreferencesModalOpen}
-        onClose={() => setIsPreferencesModalOpen(false)}
-        currentPreferences={preferences}
-        onUpdate={handlePreferencesUpdate}
-      />
+      {preferences && (
+        <PreferencesModal
+          isOpen={isPreferencesModalOpen}
+          onClose={() => setIsPreferencesModalOpen(false)}
+          currentPreferences={preferences}
+          onUpdate={handlePreferencesUpdate}
+        />
+      )}
+
+      {/* Listing Modal */}
+      {selectedListing && (
+        <ListingModal
+          listing={selectedListing}
+          isOpen={!!selectedListing}
+          onClose={() => setSelectedListing(null)}
+          onSavedToggle={handleToggleSave}
+          isSaved={savedListingIds.includes(selectedListing.id)}
+        />
+      )}
     </div>
   );
 }

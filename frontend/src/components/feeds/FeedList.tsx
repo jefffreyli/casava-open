@@ -4,13 +4,10 @@
 import Link from "next/link";
 import {
   RssIcon,
-  PencilIcon,
-  TrashIcon,
   ArrowPathIcon,
   ExclamationTriangleIcon,
-  CheckCircleIcon,
 } from "@heroicons/react/24/outline";
-import { Feed, InitialScrapeStatusType } from "@/types/feed";
+import { Feed } from "@/types/feed";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -19,7 +16,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import logger from "@/utils/logger";
 
 const getInitialScrapeDisplayInfo = (
   feed: Feed
@@ -212,7 +208,7 @@ export function FeedList({
                   </div>
                   <div className="flex items-center space-x-2 flex-shrink-0">
                     <Tooltip>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger>
                         <div>
                           <Button
                             variant="outline"
@@ -238,7 +234,7 @@ export function FeedList({
                       )}
                     </Tooltip>
                     <Tooltip>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger>
                         <div>
                           <Button
                             variant="outline"
@@ -257,7 +253,7 @@ export function FeedList({
                       )}
                     </Tooltip>
                     <Tooltip>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger>
                         <div>
                           <Button
                             variant="outline"

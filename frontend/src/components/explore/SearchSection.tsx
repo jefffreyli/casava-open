@@ -19,8 +19,6 @@ interface SearchSectionProps {
   onFilterReset: () => void;
   activeFilterCount: number;
   onSearch: () => void;
-  onCompareClick: () => void;
-  comparisonCount: number;
 }
 
 export function SearchSection({
@@ -33,8 +31,6 @@ export function SearchSection({
   onFilterReset,
   activeFilterCount,
   onSearch,
-  onCompareClick,
-  comparisonCount,
 }: SearchSectionProps) {
   return (
     <div className="w-full bg-white border-b">

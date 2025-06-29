@@ -13,7 +13,7 @@ const features: string[] = [
 
 const PricingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
   const userEmail = session?.user?.email;
 
   const handleLifetimeAccess = async () => {
@@ -35,7 +35,7 @@ const PricingPage: React.FC = () => {
         toast.error("Failed to create checkout session.");
       }
     } catch (err) {
-      toast.error("Error connecting to payment service.");
+      toast.error("Error connecting to payment service: " + err);
     } finally {
       setLoading(false);
     }

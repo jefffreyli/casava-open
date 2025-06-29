@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useMapsLibrary, useMap } from "@vis.gl/react-google-maps";
+import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import { debounce } from "lodash";
 
 interface PlaceAutocompleteProps {
@@ -184,6 +184,9 @@ export const PlaceAutocomplete = ({
         aria-label="Search for a city"
         role="combobox"
         aria-autocomplete="list"
+        aria-haspopup="listbox"
+        aria-owns="autocomplete-listbox"
+        aria-controls="autocomplete-listbox"
         aria-expanded={showSuggestions ? "true" : "false"}
       />
 

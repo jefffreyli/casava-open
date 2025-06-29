@@ -209,7 +209,7 @@ export const listingController = {
         userId: userId,
         availableFrom: new Date(req.body.availableFrom),
         availableTo: new Date(req.body.availableTo),
-        price: parseFloat(req.body.price),
+        price: req.body.price,
         rooms: parseInt(req.body.rooms, 10),
         bathrooms: parseFloat(req.body.bathrooms),
         // ensure other fields like source, intent, address are correctly mapped
@@ -247,7 +247,7 @@ export const listingController = {
 
       const listingData: Partial<StandardizedListing> = {
         ...req.body,
-        ...(req.body.price && { price: parseFloat(req.body.price) }),
+        ...(req.body.price && { price: req.body.price }),
         ...(req.body.rooms && { rooms: parseInt(req.body.rooms, 10) }),
         ...(req.body.bathrooms && {
           bathrooms: parseFloat(req.body.bathrooms),

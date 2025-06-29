@@ -35,7 +35,7 @@ export const authOptions: NextAuthConfig = {
       // });
       return true;
     },
-    async jwt({ token, account, user }) {
+    async jwt({ token, account }) {
       if (account?.access_token) {
         token.accessToken = account.access_token;
       }

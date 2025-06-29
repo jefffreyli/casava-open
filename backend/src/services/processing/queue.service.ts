@@ -5,11 +5,17 @@ import { prisma } from "../../utils/prisma.js";
 import {
   InitialScrapeStatus,
   ScrapeStatus,
-  ListingSource,
+  ListingSource as PrismaListingSource,
 } from "@prisma/client";
-import { StandardizedListing } from "../../types/listing.types.js";
+import {
+  StandardizedListing,
+  ContactMethod,
+  ListingSource,
+  ListingIntent,
+} from "../../types/listing.types.js";
 import { embeddingService } from "../embedding.service.js";
 import logger from "../../utils/logger.js";
+import { sanitizeString, sanitizeStringArray } from "./dataCleaning.js";
 import pLimit from "p-limit";
 import crypto from "crypto";
 
@@ -142,15 +148,27 @@ async function saveListingsToDatabase(
     // Save ONLY sublease listings to database
     const listingsToSave = subleaseListings.map((listing) => ({
       casavaId:
-        listing.casavaId ||
+        sanitizeString(listing.casavaId) ||
         `processed-${feedId}-${crypto.randomBytes(8).toString("hex")}`,
       sourceId:
-        listing.sourceId ||
-        listing.postUrl?.split("/").pop()?.replace(".html", "") ||
+        sanitizeString(listing.sourceId) ||
+        sanitizeString(
+          listing.postUrl?.split("/").pop()?.replace(".html", "")
+        ) ||
         crypto.randomBytes(8).toString("hex"),
-      title: listing.title || "Untitled Listing",
-      description: listing.description || "No description provided.",
-      price: typeof listing.price === "string" ? listing.price : "N/A",
+      title: sanitizeString(listing.title) || "Untitled Listing",
+      description:
+        sanitizeString(listing.description) || "No description provided.",
+      price: (() => {
+        if (typeof listing.price === "string") {
+          const numeric = parseFloat(listing.price.replace(/[^0-9.]/g, ""));
+          return isNaN(numeric) ? "N/A" : `$${numeric}`;
+        }
+        if (typeof listing.price === "number") {
+          return listing.price > 0 ? `$${listing.price}` : "N/A";
+        }
+        return "N/A";
+      })(),
       availableFrom: (() => {
         const fromDate = new Date(listing.availableFrom);
         return !isNaN(fromDate.getTime()) ? fromDate : new Date();
@@ -163,22 +181,24 @@ async function saveListingsToDatabase(
       })(),
       rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
       bathrooms: typeof listing.bathrooms === "number" ? listing.bathrooms : 1,
-      amenities: Array.isArray(listing.amenities) ? listing.amenities : [],
+      amenities: sanitizeStringArray(listing.amenities),
       contactMethod: listing.contactMethod || "OTHER",
-      addressStreet: listing.address?.street || "Not specified",
-      addressCity: listing.address?.city || "Unknown City",
-      addressState: listing.address?.state || "N/A",
+      addressStreet: sanitizeString(listing.address?.street) || "Not specified",
+      addressCity: sanitizeString(listing.address?.city) || "Unknown City",
+      addressState: sanitizeString(listing.address?.state) || "N/A",
       addressPostalCode:
         typeof listing.address?.postalCode === "number"
           ? listing.address.postalCode
           : 0,
-      addressCountry: listing.address?.country || "USA",
-      images: Array.isArray(listing.images) ? listing.images : [],
+      addressCountry: sanitizeString(listing.address?.country) || "USA",
+      images: sanitizeStringArray(listing.images),
       parking: listing.parking !== undefined ? Boolean(listing.parking) : null,
-      genderPreference: listing.genderPreference || null,
+      genderPreference: sanitizeString(listing.genderPreference) || null,
       postTime: new Date(listing.postTime).toISOString(),
-      postUrl: listing.postUrl,
-      source: (listing.source as ListingSource) || ListingSource.craigslist,
+      postUrl: sanitizeString(listing.postUrl),
+      source:
+        (listing.source as PrismaListingSource) ||
+        PrismaListingSource.craigslist,
       intent: listing.intent || "OFFERING",
       isSubleaseListing:
         typeof listing.isSubleaseListing === "boolean"
@@ -195,29 +215,34 @@ async function saveListingsToDatabase(
             casavaId: listing.casavaId,
           },
           update: {
-            title: listing.title,
-            description: listing.description,
-            price: listing.price,
+            title: sanitizeString(listing.title) || "Untitled Listing",
+            description:
+              sanitizeString(listing.description) || "No description provided.",
+            price: sanitizeString(String(listing.price)) || "N/A",
             availableFrom: listing.availableFrom,
             availableTo: listing.availableTo,
             rooms: listing.rooms,
             bathrooms: listing.bathrooms,
-            amenities: listing.amenities,
+            amenities: sanitizeStringArray(listing.amenities),
             contactMethod: listing.contactMethod,
-            addressStreet: listing.addressStreet,
-            addressCity: listing.addressCity,
-            addressState: listing.addressState,
+            addressStreet:
+              sanitizeString(listing.addressStreet) || "Not specified",
+            addressCity: sanitizeString(listing.addressCity) || "Unknown City",
+            addressState: sanitizeString(listing.addressState) || "N/A",
             addressPostalCode: listing.addressPostalCode,
-            addressCountry: listing.addressCountry,
-            images: listing.images,
+            addressCountry: sanitizeString(listing.addressCountry) || "USA",
+            images: sanitizeStringArray(listing.images),
             parking: listing.parking,
-            genderPreference: listing.genderPreference,
+            genderPreference: sanitizeString(listing.genderPreference) || null,
             postTime: listing.postTime,
-            postUrl: listing.postUrl,
+            postUrl: sanitizeString(listing.postUrl),
             source: listing.source,
             intent: listing.intent,
           },
-          create: listing,
+          create: {
+            ...listing,
+            price: sanitizeString(String(listing.price)) || "N/A",
+          },
         })
       )
     );
@@ -229,7 +254,40 @@ async function saveListingsToDatabase(
     // Generate embeddings ONLY for listings that were successfully saved to database
     if (createdListings.length > 0) {
       try {
-        await embeddingService.batchProcessEmbeddings(subleaseListings);
+        // Convert saved Prisma listings back to StandardizedListing format for embeddings
+        const listingsForEmbedding: StandardizedListing[] = createdListings.map(
+          (saved) => ({
+            casavaId: saved.casavaId,
+            sourceId: saved.sourceId,
+            title: saved.title,
+            description: saved.description,
+            address: {
+              street: saved.addressStreet,
+              city: saved.addressCity,
+              state: saved.addressState,
+              postalCode: saved.addressPostalCode,
+              country: saved.addressCountry,
+            },
+            price: saved.price || "N/A",
+            availableFrom: saved.availableFrom,
+            availableTo: saved.availableTo,
+            rooms: saved.rooms,
+            bathrooms: saved.bathrooms,
+            amenities: saved.amenities,
+            contactMethod: saved.contactMethod as ContactMethod,
+            images: saved.images,
+            parking: saved.parking,
+            genderPreference: saved.genderPreference,
+            postTime: saved.postTime,
+            postUrl: saved.postUrl,
+            source: saved.source as ListingSource,
+            intent: saved.intent as ListingIntent,
+            isSubleaseListing: saved.isSubleaseListing,
+            feedId: saved.feedId,
+          })
+        );
+
+        await embeddingService.batchProcessEmbeddings(listingsForEmbedding);
         logger.info(
           `[QueueProcessor] Generated embeddings for ${createdListings.length} saved sublease listings`
         );

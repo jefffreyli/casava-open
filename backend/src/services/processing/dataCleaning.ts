@@ -1,3 +1,20 @@
+// Sanitize strings to remove null bytes and other problematic characters
+export function sanitizeString(input: string | null | undefined): string {
+  if (!input) return '';
+  
+  return input
+    .replace(/\x00/g, '') // Remove null bytes
+    .replace(/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '') // Remove other control characters except \n, \r, \t
+    .replace(/\uFFFD/g, '') // Remove replacement characters
+    .trim();
+}
+
+// Sanitize arrays of strings
+export function sanitizeStringArray(input: string[] | null | undefined): string[] {
+  if (!input || !Array.isArray(input)) return [];
+  return input.map(str => sanitizeString(str)).filter(str => str.length > 0);
+}
+
 // Add repairJson function at the top level
 export function repairJson(jsonString: string): string {
   // Basic JSON repair - remove any non-JSON text before/after the array

@@ -18,7 +18,7 @@ export interface EmbeddingMetadata {
 }
 
 export interface VectorSearchResult {
-  id: string;
+  listing_id: string;
   score: number;
   metadata: EmbeddingMetadata;
 }

@@ -37,7 +37,6 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
     contactInfo,
     securityDeposit,
     userName,
-    title,
   } = listing;
 
   return (
@@ -109,8 +108,12 @@ export function ListingDetails({ listing, onClose }: ListingDetailsProps) {
               <div>
                 <h5 className="font-medium">Pricing</h5>
                 <p className="text-gray-600">
-                  {typeof price === "number"
-                    ? `$${price.toLocaleString()}`
+                  {typeof price === "string" && !price.startsWith("$")
+                    ? `$${
+                        parseFloat(
+                          price.replace(/[^0-9.-]+/g, "")
+                        ).toLocaleString() || price
+                      }`
                     : price}
                   {priceNegotiable && " (Negotiable)"}
                 </p>

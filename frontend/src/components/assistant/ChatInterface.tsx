@@ -9,111 +9,109 @@ import {
   SparklesIcon,
   UserIcon,
 } from "@heroicons/react/24/outline";
-import { useSession } from "next-auth/react";
+import { useChat, UserPreferences } from "@/hooks/useChat";
+import { ListingCarousel } from "./ListingCarousel";
+import { toast } from "sonner";
 
-interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-}
+// Simple markdown-like formatting component
+const MessageContent = ({ content }: { content: string }) => {
+  // Basic markdown formatting
+  const formatText = (text: string) => {
+    return (
+      text
+        // Bold **text**
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        // Italic *text*
+        .replace(/\*(.*?)\*/g, "<em>$1</em>")
+        // Code `text`
+        .replace(
+          /`(.*?)`/g,
+          '<code class="bg-gray-200 px-1 rounded text-sm">$1</code>'
+        )
+        // Line breaks
+        .replace(/\n/g, "<br />")
+    );
+  };
+
+  return (
+    <div
+      className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere"
+      dangerouslySetInnerHTML={{ __html: formatText(content) }}
+    />
+  );
+};
 
 interface ChatInterfaceProps {
-  topListings: Listing[];
-  preferences: any;
+  preferences: UserPreferences | null;
   onRefinePreferences: () => void;
+  onSaveListing?: (listing: Listing) => void;
+  savedListingIds?: string[];
 }
 
 export function ChatInterface({
-  topListings,
   preferences,
   onRefinePreferences,
+  onSaveListing,
+  savedListingIds = [],
 }: ChatInterfaceProps) {
-  const { data: session } = useSession();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content: `Hello! Based on your preferences, I believe these three listings are your strongest matches. Let's analyze them. You can ask me to compare them, or scroll down to pin other options.`,
-      timestamp: new Date(),
-    },
-  ]);
   const [inputValue, setInputValue] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Generate a unique session ID for this chat
+  const [sessionId] = useState(
+    () => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  );
+
+  // Only use chat hook if preferences are available
+  const chatHookResult = useChat({
+    sessionId,
+    preferences: preferences || {
+      budget: { min: 0, max: 3000 },
+      bedrooms: 1,
+      bathrooms: 1,
+      city: "Seattle",
+    },
+    onError: (error) => {
+      toast.error("Chat Error", {
+        description: error,
+      });
+    },
+  });
+
+  const { messages, isLoading, sendMessage, addWelcomeMessage } =
+    chatHookResult;
+
+  // Initialize welcome message
+  useEffect(() => {
+    if (messages.length === 0) {
+      addWelcomeMessage(
+        `Hi! I've found some great sublet options for you. Ask me about listings, neighborhoods, or pricing.`
+      );
+    }
+  }, [messages.length, addWelcomeMessage]);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
-  }, [messages]);
+    const scrollToBottom = () => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "end",
+        });
+      }
+    };
 
-  // Simple mock responses for POC
-  const getMockResponse = (userInput: string): string => {
-    const input = userInput.toLowerCase();
-
-    if (
-      input.includes("price") ||
-      input.includes("cost") ||
-      input.includes("budget")
-    ) {
-      return "Looking at your top 3 listings, here's the price breakdown:\n\n• Capitol Hill Studio: $1,800/month (utilities included)\n• Amazon Area 1BR: $2,400/month (utilities separate)\n• Fremont Shared House: $1,200/month (utilities included)\n\nThe Fremont option offers the best value, while the Amazon location provides premium amenities.";
-    }
-
-    if (
-      input.includes("location") ||
-      input.includes("neighborhood") ||
-      input.includes("area")
-    ) {
-      return "Each location has unique advantages:\n\n• Capitol Hill: Vibrant nightlife, walkable, great restaurants\n• South Lake Union: Tech hub, close to Amazon, modern amenities\n• Fremont: Artistic community, dog-friendly, more affordable\n\nBased on your preferences, which neighborhood appeals most to you?";
-    }
-
-    if (input.includes("compare") || input.includes("difference")) {
-      return "Here's a quick comparison of your top matches:\n\n**Best Value**: Fremont house at $1,200 with utilities\n**Best Commute**: Amazon area at $2,400 for tech workers\n**Best Lifestyle**: Capitol Hill at $1,800 for social scene\n\nWould you like me to dive deeper into any specific aspect?";
-    }
-
-    if (
-      input.includes("commute") ||
-      input.includes("transport") ||
-      input.includes("transit")
-    ) {
-      return "Transportation analysis:\n\n• Capitol Hill: Excellent bus connections, walkable to downtown\n• Amazon Area: Walking distance to major tech offices\n• Fremont: More residential, but good bus routes to downtown\n\nWhat's your primary commute destination?";
-    }
-
-    // Default response
-    return "I can help you analyze these listings in detail. I can compare prices, discuss neighborhood benefits, evaluate commute times, or highlight specific amenities. What aspect interests you most?";
-  };
+    // Use a timeout to ensure the DOM has updated
+    const timeoutId = setTimeout(scrollToBottom, 100);
+    return () => clearTimeout(timeoutId);
+  }, [messages, isLoading]);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
 
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      role: "user",
-      content: inputValue,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
     const currentInput = inputValue;
     setInputValue("");
-    setIsLoading(true);
-
-    // Simulate thinking time
-    await new Promise((resolve) =>
-      setTimeout(resolve, 1000 + Math.random() * 1000)
-    );
-
-    const assistantMessage: ChatMessage = {
-      id: (Date.now() + 1).toString(),
-      role: "assistant",
-      content: getMockResponse(currentInput),
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, assistantMessage]);
-    setIsLoading(false);
+    await sendMessage(currentInput);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -170,60 +168,78 @@ export function ChatInterface({
       )}
 
       {/* Chat Messages */}
-      <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-        <div className="space-y-4">
+      <ScrollArea className="flex-1 overflow-hidden">
+        <div className="p-4 space-y-4">
           {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex gap-3 ${
-                message.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              {message.role === "assistant" && (
-                <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
-                  <Sparkles className="w-4 h-4 text-orange-600" />
-                </div>
-              )}
-
+            <div key={message.id} className="space-y-3">
               <div
-                className={`max-w-[80%] ${
-                  message.role === "user"
-                    ? "bg-primary text-white"
-                    : "bg-gray-100 text-gray-900"
-                } rounded-lg px-4 py-2`}
+                className={`flex gap-3 ${
+                  message.role === "user" ? "justify-end" : "justify-start"
+                }`}
               >
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                <p
-                  className={`text-xs mt-1 ${
-                    message.role === "user" ? "text-white/70" : "text-gray-500"
+                {message.role === "assistant" && (
+                  <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <SparklesIcon className="w-4 h-4 text-white" />
+                  </div>
+                )}
+                <div
+                  className={`max-w-[80%] rounded-lg p-3 break-words ${
+                    message.role === "user"
+                      ? "bg-orange-500 text-white ml-auto"
+                      : "bg-gray-100 text-gray-900"
                   }`}
                 >
-                  {formatTime(message.timestamp)}
-                </p>
+                  <MessageContent content={message.content} />
+                  <div
+                    className={`text-xs mt-1 ${
+                      message.role === "user"
+                        ? "text-orange-100"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {formatTime(message.timestamp)}
+                  </div>
+                </div>
+                {message.role === "user" && (
+                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
+                    <UserIcon className="w-4 h-4 text-gray-600" />
+                  </div>
+                )}
               </div>
 
-              {message.role === "user" && (
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <UserIcon className="w-4 h-4 text-primary" />
-                </div>
-              )}
+              {/* Show listing carousel for assistant messages if there are listings */}
+              {message.role === "assistant" &&
+                message.listings &&
+                message.listings.length > 0 && (
+                  <div className="ml-11">
+                    <ListingCarousel
+                      listings={message.listings}
+                      onSaveListing={onSaveListing}
+                      savedListingIds={savedListingIds}
+                    />
+                  </div>
+                )}
             </div>
           ))}
 
+          {/* Loading indicator */}
           {isLoading && (
-            <div className="flex gap-3 justify-start">
-              <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-orange-600" />
+            <div className="flex gap-3">
+              <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <SparklesIcon className="w-4 h-4 text-white" />
               </div>
-              <div className="bg-gray-100 rounded-lg px-4 py-2">
-                <div className="flex gap-1">
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-100" />
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-200" />
+              <div className="bg-gray-100 rounded-lg p-3">
+                <div className="flex space-x-1">
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-100" />
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-200" />
                 </div>
               </div>
             </div>
           )}
+
+          {/* Invisible div for auto-scroll target */}
+          <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
 
@@ -234,18 +250,21 @@ export function ChatInterface({
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder="Ask about pricing, locations, or comparisons..."
+            placeholder="Ask me about these listings..."
             className="flex-1"
             disabled={isLoading}
           />
           <Button
             onClick={handleSendMessage}
             disabled={!inputValue.trim() || isLoading}
-            size="icon"
+            className="bg-orange-500 hover:bg-orange-600 text-white"
           >
             <PaperAirplaneIcon className="w-4 h-4" />
           </Button>
         </div>
+        <p className="text-xs text-gray-500 mt-2">
+          Press Enter to send • Shift + Enter for new line
+        </p>
       </div>
     </Card>
   );

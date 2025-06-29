@@ -1,7 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Icon } from "@iconify/react";
-import Image from "next/image";
 
 // Updated trusted organizations with different categories
 const trustedOrganizations = {

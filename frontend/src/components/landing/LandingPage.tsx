@@ -5,106 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 // LinkedIn logo will be handled with a custom SVG
-import {
-  ArrowRightIcon,
-  SparklesIcon,
-  UsersIcon,
-  ChevronDownIcon,
-  CheckCircleIcon,
-  ChartBarIcon,
-  PlayIcon,
-} from "@heroicons/react/24/outline"; // Added icons
+import { ChevronDownIcon, PlayIcon } from "@heroicons/react/24/outline"; // Added icons
 import CustomVideoPlayer from "./CustomVideoPlayer";
-import TrustedByOrganizations from "./TrustedByOrganizations";
-import { Footer } from "../layout/Footer";
 import Testimonials from "./Testimonials";
 import CTA from "./CTA";
 import HowItWorks from "./HowItWorks";
-import TheProblem from "./TheProblem";
-import CurrentSolutions from "./CurrentSolutions";
 import Features from "./Features";
 import BeforeAfterSlider from "./BeforeAfterSlider";
-
-// New component for the dynamic right side
-const HeroShowcase = () => {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
-      className="relative w-full h-[450px] lg:h-[500px] flex items-center justify-center"
-    >
-      {/* Card 1: Main Video Call UI */}
-      <div className="relative z-10 w-[85%] max-w-[380px] h-[400px] bg-white border border-gray-200 rounded-2xl p-4 flex flex-col shadow-lg">
-        <div className="flex-grow w-full bg-gray-100 rounded-lg overflow-hidden">
-          <Image
-            src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=1976&auto=format&fit=crop"
-            alt="Person in a video call"
-            width={350}
-            height={250}
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="flex items-center justify-between pt-3">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-full bg-gray-200 overflow-hidden">
-              <Image
-                src="https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=1961&auto=format&fit=crop"
-                alt="User avatar"
-                width={32}
-                height={32}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-800">
-                Anna sent you a message
-              </p>
-              <p className="text-xs text-gray-500">2 min ago</p>
-            </div>
-          </div>
-          <button className="text-xs font-medium text-blue-600 hover:text-blue-700">
-            Reply
-          </button>
-        </div>
-      </div>
-
-      {/* Card 2: Top Right Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 20, x: 10 }}
-        animate={{ opacity: 1, y: 0, x: 0 }}
-        transition={{ duration: 0.5, delay: 0.4, ease: "easeOut" }}
-        className="absolute z-20 top-0 -right-4 lg:right-0 w-48 bg-white/70 backdrop-blur-md border border-gray-200/80 rounded-2xl p-3 shadow-xl"
-      >
-        <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 flex items-center justify-center bg-green-100 rounded-full">
-            <ChartBarIcon className="w-5 h-5 text-green-600" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-gray-800">1.2k+</p>
-            <p className="text-xs text-gray-500">Active renters</p>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Card 3: Bottom Left Testimonial */}
-      <motion.div
-        initial={{ opacity: 0, y: -20, x: -10 }}
-        animate={{ opacity: 1, y: 0, x: 0 }}
-        transition={{ duration: 0.5, delay: 0.6, ease: "easeOut" }}
-        className="absolute z-20 bottom-4 -left-4 lg:-left-10 w-60 bg-white/70 backdrop-blur-md border border-gray-200/80 rounded-2xl p-3.5 shadow-xl"
-      >
-        <div className="flex items-start space-x-2.5">
-          <CheckCircleIcon className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
-          <p className="text-xs text-gray-700 leading-snug">
-            "Finally found a clean, safe, and affordable place for my summer
-            internship. A total lifesaver!"
-          </p>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-};
+import { Footer } from "@/components/layout/Footer";
 
 const LandingPage = () => {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
@@ -123,7 +31,7 @@ const LandingPage = () => {
       );
     }, 2000);
     return () => clearInterval(interval);
-  }, []);
+  }, [rotatingWords.length]);
 
   const scrollToBottom = () => {
     document
@@ -208,7 +116,7 @@ const LandingPage = () => {
             </h1>
 
             <div className="text-base md:text-lg text-gray-600">
-              Finding a mid-term rental you love shouldn't be harder than{" "}
+              Finding a mid-term rental you love shouldn&apos;t be harder than{" "}
               <AnimatePresence mode="wait">
                 <motion.span
                   key={currentWordIndex}
@@ -224,8 +132,8 @@ const LandingPage = () => {
             </div>
 
             <p className="max-w-xl text-sm">
-              Don't just search. Gain an unbeatable advantage with Casava and
-              ensure your next move is the right one.
+              Don&apos;t just search. Gain an unbeatable advantage with Casava
+              and ensure your next move is the right one.
             </p>
 
             {/* CTA Buttons */}

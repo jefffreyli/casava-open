@@ -1,4 +1,3 @@
-// frontend/src/app/api/auth/[...nextauth]/route.ts
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import type {
@@ -6,7 +5,6 @@ import type {
   Account,
   Profile,
   User as NextAuthUser,
-  Session,
 } from "next-auth";
 import type { AdapterUser } from "next-auth/adapters";
 import type { JWT } from "next-auth/jwt";
@@ -43,7 +41,14 @@ declare module "next-auth" {
   }
 }
 
-export const authOptions: NextAuthConfig = {
+// Add this interface after the existing module declarations
+interface ExtendedUser extends NextAuthUser {
+  backendUserId?: string;
+  backendAccessToken?: string;
+  backendRefreshToken?: string;
+}
+
+const authOptions: NextAuthConfig = {
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -80,7 +85,7 @@ export const authOptions: NextAuthConfig = {
           const backendPayload = {
             email: profile.email,
             name: profile.name || user.name,
-            image: (profile as any).picture || user.image,
+            image: (profile as { picture?: string }).picture || user.image,
             provider: account.provider, // Send the provider name
             providerAccountId: account.providerAccountId, // Use the stable ID from the account object
           };
@@ -117,17 +122,19 @@ export const authOptions: NextAuthConfig = {
 
           // Attach backend data to the NextAuth user object to pass to JWT callback
           if (backendData.user?.id)
-            (user as any).backendUserId = backendData.user.id;
+            (user as ExtendedUser).backendUserId = backendData.user.id;
           if (backendData.backendAccessToken)
-            (user as any).backendAccessToken = backendData.backendAccessToken;
+            (user as ExtendedUser).backendAccessToken =
+              backendData.backendAccessToken;
           if (backendData.backendRefreshToken)
-            (user as any).backendRefreshToken = backendData.backendRefreshToken;
+            (user as ExtendedUser).backendRefreshToken =
+              backendData.backendRefreshToken;
 
           return true; // Proceed with NextAuth sign-in
-        } catch (error: any) {
+        } catch (error: unknown) {
           logger.error(
             "[NextAuth signInCB] Error calling backend /auth/handle-social-login:",
-            error
+            error instanceof Error ? error : String(error)
           );
           return false; // Prevent NextAuth sign-in
         }
@@ -147,17 +154,25 @@ export const authOptions: NextAuthConfig = {
       return true; // Fallback, adjust if other providers have different backend sync needs
     },
 
-    async jwt({ token, user, account }) {
-      // logger.debug("[NextAuth jwtCB] Called", { tokenHasUser: !!user, accountProvider: account?.provider });
+    async jwt({
+      token,
+      user,
+    }: {
+      token: JWT;
+      user?: NextAuthUser | AdapterUser;
+    }) {
+      logger.debug("[NextAuth jwtCB] Called", { tokenHasUser: !!user });
       // `user` object is available on initial sign-in
       if (user) {
-        // (user as any) to access custom properties set in signIn callback
-        if ((user as any).backendUserId)
-          token.backendUserId = (user as any).backendUserId;
-        if ((user as any).backendAccessToken)
-          token.backendAccessToken = (user as any).backendAccessToken;
-        if ((user as any).backendRefreshToken)
-          token.backendRefreshToken = (user as any).backendRefreshToken;
+        // (user as ExtendedUser) to access custom properties set in signIn callback
+        if ((user as ExtendedUser).backendUserId)
+          token.backendUserId = (user as ExtendedUser).backendUserId;
+        if ((user as ExtendedUser).backendAccessToken)
+          token.backendAccessToken = (user as ExtendedUser).backendAccessToken;
+        if ((user as ExtendedUser).backendRefreshToken)
+          token.backendRefreshToken = (
+            user as ExtendedUser
+          ).backendRefreshToken;
       }
       return token;
     },
@@ -182,8 +197,7 @@ export const authOptions: NextAuthConfig = {
   debug: process.env.NODE_ENV === "development",
 };
 
-const { handlers, auth: authFunction } = NextAuth(authOptions);
+const { handlers } = NextAuth(authOptions);
 
 export const GET = handlers.GET;
 export const POST = handlers.POST;
-export const auth = authFunction;

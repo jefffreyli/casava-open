@@ -8,8 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { RefreshButton } from "@/components/ui/refresh-button";
 
 // Loading dots animation component
 const LoadingDots = () => (
@@ -58,9 +56,17 @@ export function SavedListingsGrid({
             new Date(b.postTime).getTime() - new Date(a.postTime).getTime()
         );
       case "price-low":
-        return sorted.sort((a, b) => a.price - b.price);
+        return sorted.sort((a, b) => {
+          const aPrice = parseFloat(a.price.replace(/[^0-9.-]+/g, "")) || 0;
+          const bPrice = parseFloat(b.price.replace(/[^0-9.-]+/g, "")) || 0;
+          return aPrice - bPrice;
+        });
       case "price-high":
-        return sorted.sort((a, b) => b.price - a.price);
+        return sorted.sort((a, b) => {
+          const aPrice = parseFloat(a.price.replace(/[^0-9.-]+/g, "")) || 0;
+          const bPrice = parseFloat(b.price.replace(/[^0-9.-]+/g, "")) || 0;
+          return bPrice - aPrice;
+        });
       default:
         return sorted;
     }

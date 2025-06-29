@@ -205,8 +205,8 @@ export function AnimatedPanel({
               <div>
                 <h5 className="font-medium text-xs">Pricing</h5>
                 <p className="text-gray-600 text-xs">
-                  {typeof price === "number"
-                    ? `$${price.toLocaleString()}`
+                  {typeof price === "string" && !price.startsWith("$")
+                    ? `$${parseFloat(price.replace(/[^0-9.-]+/g, "")).toLocaleString() || price}`
                     : price}
                   {priceNegotiable && " (Negotiable)"}
                 </p>

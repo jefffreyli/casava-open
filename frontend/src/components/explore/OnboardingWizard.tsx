@@ -3,32 +3,10 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  ArrowPathIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CalendarIcon,
-} from "@heroicons/react/24/outline";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ArrowPathIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { PlaceAutocomplete } from "./places-autocomplete";
 import { APIProvider } from "@vis.gl/react-google-maps";
-import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { format } from "date-fns";
-import {
-  DayPicker,
-  type DayPickerProps,
-  type DateRange,
-} from "react-day-picker";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   saveOnboardingState,
@@ -36,6 +14,7 @@ import {
   clearOnboardingState,
 } from "@/utils/onboardingState";
 import logger from "@/utils/logger";
+import { useSession } from "next-auth/react";
 
 // Define the structure for the search data
 interface SearchData {
@@ -138,9 +117,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   onSubmit,
   isSubmitting,
 }) => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { status: sessionStatus } = useSession();
   const router = useRouter();
-  const [step, setStep] = useState(1);
+  const [step] = useState(1);
   const [searchData, setSearchData] = useState<SearchData>({ destination: "" });
   // const [dateRange, setDateRange] = useState<DateRange | undefined>(); // Commented out - no longer needed
 
@@ -191,9 +170,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       clearOnboardingState();
     }
   }, []);
-
-  // const handleNext = () => setStep((s) => s + 1); // Commented out - no longer needed
-  // const handleBack = () => setStep((s) => s - 1); // Commented out - no longer needed
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

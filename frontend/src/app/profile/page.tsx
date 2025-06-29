@@ -2,11 +2,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link"; // Import Link for the sign-in prompt
 import { Button } from "@/components/ui/button"; // Assuming you want to use your Button component
-import { ArrowLeftIcon, UserIcon } from "@heroicons/react/24/outline";
 import NotificationSettings from "@/components/profile/NotificationSettings";
+import { ArrowLeftIcon, UserIcon } from "@heroicons/react/24/outline";
 
-// Helper function to get the appropriate API base URL
-// For server-to-server calls, use internal URLs in production if available
+// Force dynamic rendering since this page uses cookies
+export const dynamic = "force-dynamic";
+
 function getAPIBaseURL(): string {
   if (process.env.NODE_ENV === "development") {
     return "http://localhost:3001/api"; // Direct backend URL for local server-side development
@@ -108,7 +109,7 @@ export default async function ProfilePage() {
               className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
               aria-label="Back to Explore"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" />
+              <ArrowLeftIcon className="h-4 w-4 mr-1" />
               Back to Explore
             </Link>
           </div>
@@ -116,7 +117,7 @@ export default async function ProfilePage() {
           <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
             <div className="flex items-center">
               <div className="bg-orange-500 p-2 rounded-lg mr-3">
-                <User className="h-8 w-8 text-white" />
+                <UserIcon className="h-8 w-8 text-white" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">Profile</h1>

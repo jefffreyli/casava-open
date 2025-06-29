@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import LeftFeature from "./LeftFeature";
 import RightFeature from "./RightFeature";
+import Image from "next/image";
 
 const FaviconIcon = () => (
   <svg
@@ -28,10 +29,12 @@ const features = [
     description:
       "Quickly see which listings offer the best value with our automatic deal ranking system. Instantly identify top deals and make smarter decisions.",
     image: (
-      <img
+      <Image
         src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
         alt="Deal rankings dashboard"
         className="w-full h-full object-cover rounded-xl"
+        width={800}
+        height={800}
       />
     ),
     imageAlt: "Deal rankings feature image",
@@ -45,10 +48,12 @@ const features = [
     description:
       "Get notified the moment new listings are posted. Stay ahead of the competition and never miss out on a great opportunity again.",
     image: (
-      <img
+      <Image
         src="https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
         alt="Mobile notification alerts"
         className="w-full h-full object-cover rounded-xl"
+        width={800}
+        height={800}
       />
     ),
     imageAlt: "Notification alerts feature image",
@@ -62,10 +67,12 @@ const features = [
     description:
       "Easily save and organize listings you're interested in. Access your saved items anytime and keep track of potential deals.",
     image: (
-      <img
+      <Image
         src="https://images.unsplash.com/photo-1486312338219-ce68e2c6b696?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
         alt="Organized saved listings interface"
         className="w-full h-full object-cover rounded-xl"
+        width={800}
+        height={800}
       />
     ),
     imageAlt: "Saved listings feature image",

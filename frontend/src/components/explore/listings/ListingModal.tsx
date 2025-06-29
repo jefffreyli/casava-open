@@ -4,19 +4,13 @@ import { Button } from "@/components/ui/button";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  ArrowTopRightOnSquareIcon,
   MapPinIcon,
-  CalendarIcon,
   XMarkIcon,
-  DocumentTextIcon,
-  InformationCircleIcon,
-  CheckCircleIcon,
   BookmarkIcon,
 } from "@heroicons/react/24/outline";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
-import { useSavedListings } from "@/hooks/useSavedListings";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 
 interface ListingModalProps {
@@ -35,7 +29,6 @@ export function ListingModal({
   onSavedToggle,
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const { toggleSave } = useSavedListings();
 
   const imageUrls = React.useMemo(() => {
     const isImageFile = (url: string) => {

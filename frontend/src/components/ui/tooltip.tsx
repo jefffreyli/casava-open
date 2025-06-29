@@ -19,10 +19,9 @@ export const TooltipProvider = ({
 
 interface TooltipTriggerProps {
   children: React.ReactNode;
-  asChild?: boolean;
 }
 
-export const TooltipTrigger = ({ children, asChild }: TooltipTriggerProps) => (
+export const TooltipTrigger = ({ children }: TooltipTriggerProps) => (
   <>{children}</>
 );
 

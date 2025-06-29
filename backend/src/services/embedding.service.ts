@@ -212,7 +212,7 @@ Source: ${listing.source}
 
       // Transform results
       const searchResults: VectorSearchResult[] = results.map(row => ({
-        id: row.listing_id,
+        listing_id: row.listing_id,
         score: 1 - row.cosine_distance, // Convert distance to similarity score
         metadata: row.metadata as EmbeddingMetadata
       }));

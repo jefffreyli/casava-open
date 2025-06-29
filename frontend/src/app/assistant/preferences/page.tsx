@@ -88,15 +88,16 @@ export default function AssistantPreferences() {
         min: 0,
         max: parseInt(formData.budget) || 3000,
       },
-      bedrooms: formData.bedrooms.toString(),
+      bedrooms: formData.bedrooms,
       bathrooms: formData.bathrooms,
+      city: "Seattle", // Default to Seattle for now - you may want to add city selection
       lifestyle: formData.lifestyle
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
       priorities: formData.priorities,
       moveInDate: new Date().toISOString().split("T")[0], // Default to today
-      leaseDuration: "flexible",
+      duration: "flexible",
     };
 
     localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
@@ -144,7 +145,7 @@ export default function AssistantPreferences() {
                   The Essentials
                 </h1>
                 <p className="text-lg text-gray-600">
-                  Let's start with the basics.
+                  Let&apos;s start with the basics.
                 </p>
               </div>
 

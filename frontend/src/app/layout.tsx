@@ -5,9 +5,8 @@ import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Providers } from "@/components/providers/Providers";
 
 export const metadata: Metadata = {
-  title: "Casava - Build. Commit. Translate.",
-  description:
-    "AI localization for teams who ship fast. Translate apps, websites, and entire databases using the best LLM models.",
+  title: "Casava",
+  description: "",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/apple-touch-icon.png" }],

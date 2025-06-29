@@ -8,7 +8,7 @@ interface AccessTokenPayload extends JWTPayload {
   name?: string | null;
   email?: string | null;
 
-  [propName: string]: any;
+  [propName: string]: unknown;
 }
 
 let publicKey: CryptoKey | undefined;
@@ -30,7 +30,7 @@ async function getPublicKey(): Promise<CryptoKey> {
   } catch (error) {
     logger.error(
       "[TokenValidation.server] Failed to import JWT public key:",
-      error
+      error instanceof Error ? error : String(error)
     );
     throw new Error("Failed to import JWT public key.");
   }
@@ -70,7 +70,7 @@ export async function verifyAccessTokenServerSide(
     });
     // logger.debug('[TokenValidation.server] Token verified successfully server-side for initial render.');
     return payload as AccessTokenPayload;
-  } catch (error: any) {
+  } catch {
     // logger.warn(`[TokenValidation.server] Server-side token verification failed: ${error.message}`);
     // Common errors: 'JWTExpired', 'JWSSignatureVerificationFailed', 'JWTClaimValidationFailed' (iss, aud)
     return null;

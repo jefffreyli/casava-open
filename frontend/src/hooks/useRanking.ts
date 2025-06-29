@@ -83,8 +83,9 @@ export const useRanking = () => {
 
       const data = await response.json();
       return data;
-    } catch (err: any) {
-      const errorMessage = err.message || "Failed to rank listings";
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to rank listings";
       setError(errorMessage);
       return null;
     } finally {
@@ -123,8 +124,9 @@ export const useRanking = () => {
 
       const data = await response.json();
       return data;
-    } catch (err: any) {
-      const errorMessage = err.message || "Failed to get recommendations";
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to get recommendations";
       setError(errorMessage);
       return null;
     } finally {

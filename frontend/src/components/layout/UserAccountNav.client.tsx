@@ -88,7 +88,10 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
         }
       }
     } catch (error) {
-      logger.error("[UserAccountNav] Error during backend logout call:", error);
+      logger.error(
+        "[UserAccountNav] Error during backend logout call:",
+        error instanceof Error ? error : String(error)
+      );
       // Proceed with frontend logout regardless
     }
 
@@ -108,7 +111,7 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
     } catch (e) {
       logger.error(
         "[UserAccountNav] Error clearing local storage or SWR cache:",
-        e
+        e instanceof Error ? e : String(e)
       );
     }
 

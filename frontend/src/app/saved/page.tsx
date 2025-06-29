@@ -6,8 +6,7 @@ import { SavedListingsGrid } from "@/components/saved/savedListingsGrid";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
-import { BookmarkIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, BookmarkIcon } from "@heroicons/react/24/outline";
 import { useSavedListings } from "@/hooks/useSavedListings";
 
 export default function SavedListingsPage() {
@@ -59,7 +58,7 @@ export default function SavedListingsPage() {
               className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
               aria-label="Back to Explore"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" />
+              <ArrowLeftIcon className="h-4 w-4 mr-1" />
               Back to Explore
             </Link>
           </div>
