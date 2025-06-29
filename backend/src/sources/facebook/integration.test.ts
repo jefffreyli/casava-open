@@ -200,7 +200,7 @@ describe("FacebookScraper Integration", () => {
         sourceId: item.facebookPostId || `post${index + 1}`,
         title: `Processed ${item.title}`,
         description: item.description || "Processed description",
-        price: index === 0 ? 1200 : 800,
+        price: index === 0 ? "$1200/month" : "$800/month",
         images: item.extractedImageUrls || [],
         postUrl: item.post_url,
         postTime: item.post_time_iso_scraped || new Date().toISOString(),
@@ -259,13 +259,13 @@ describe("FacebookScraper Integration", () => {
     // Verify the processed results
     expect(result[0]).toMatchObject({
       sourceId: "post1",
-      price: 1200,
+              price: "$1200/month",
       images: ["https://example.com/apt1.jpg"],
     });
 
     expect(result[1]).toMatchObject({
       sourceId: "post2",
-      price: 800,
+      price: "$800/month",
       images: ["https://example.com/studio1.jpg"],
     });
   });

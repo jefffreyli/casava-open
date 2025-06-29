@@ -471,7 +471,7 @@ export const listingService = {
           addressState: data.address.state,
           addressPostalCode: data.address.postalCode,
           addressCountry: data.address.country,
-          price: parseFloat(data.price.replace(/[^0-9.]/g, '')) || 0,
+          price: data.price,
           availableFrom: new Date(data.availableFrom),
           availableTo: new Date(data.availableTo),
           rooms: data.rooms,
@@ -545,7 +545,7 @@ export const listingService = {
       const prismaUpdateData: Prisma.ListingUpdateInput = {
         ...(data.title && { title: data.title }),
         ...(data.description && { description: data.description }),
-        ...(data.price !== undefined && { price: parseFloat(data.price.replace(/[^0-9.]/g, '')) || 0 }),
+        ...(data.price !== undefined && { price: data.price }),
         ...(data.address?.street && { addressStreet: data.address.street }),
         ...(data.address?.city && { addressCity: data.address.city }),
         ...(data.address?.state && { addressState: data.address.state }),

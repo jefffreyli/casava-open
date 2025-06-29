@@ -43,12 +43,7 @@ export class FacebookScraper implements IScraper {
       id: listing.sourceId || `fb_post_${index}`,
       url: listing.postUrl || `${source.url}#post-${index}`,
       title: listing.title || "Facebook Post",
-      price:
-        typeof listing.price === "number"
-          ? listing.price.toString()
-          : listing.price
-          ? String(listing.price)
-          : "",
+      price: listing.price || "",
       location: listing.address?.city || "",
       postTime: listing.postTime || new Date().toISOString(),
       images: listing.images || [],
