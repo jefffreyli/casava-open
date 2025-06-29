@@ -1,0 +1,576 @@
+2025-06-28 19:15:17.864 [32minfo[39m: [32m[Logger] Winston logger initialized.[39m
+2025-06-28 19:15:17.866 [34mdebug[39m: [34m[Logger] Debug logging is enabled.[39m
+2025-06-28 19:15:18.103 [32minfo[39m: [32m[Prisma] Prisma client initialized.[39m
+2025-06-28 19:15:18.107 [32minfo[39m: [32m[Router] /api/auth routes configured.[39m
+2025-06-28 19:15:18.107 [32minfo[39m: [32m[Router] /api/listings/saved routes configured with JWT auth.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/listings routes configured with JWT auth.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/listings ranking routes configured with JWT auth.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/processing routes configured with JWT auth.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/user routes configured.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/feeds routes configured with JWT auth.[39m
+2025-06-28 19:15:18.108 [32minfo[39m: [32m[Router] /api/test routes configured (development only).[39m
+2025-06-28 19:15:18.110 [32minfo[39m: [32m[App] CORS enabled for origin: http://localhost:3000[39m
+2025-06-28 19:15:18.110 [32minfo[39m: [32m[App] Cookie parser, JSON, and URLencoded middleware configured.[39m
+2025-06-28 19:15:18.111 [32minfo[39m: [32m[App] Main API router configured under /api.[39m
+2025-06-28 19:15:18.132 [32minfo[39m: [32m[CronJob] Hourly feed check job initialized and scheduled.[39m
+2025-06-28 19:15:18.442 [32minfo[39m: [32m[AuthService] RSA keys and jose functions imported successfully.[39m
+2025-06-28 19:15:19.466 [32minfo[39m: [32m[EmbeddingService] PostgreSQL pgvector initialized successfully[39m
+2025-06-28 19:15:19.466 [32minfo[39m: [32mEmbedding service initialized successfully[39m
+2025-06-28 19:15:19.468 [32minfo[39m: [32mServer running on port 3001[39m
+2025-06-28 19:15:20.565 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:15:20.566 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:15:20.566 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:15:21.223 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:21.226 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:21.853 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:21.853 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:15:21.853 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:15:21.854 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:15:21.854 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:15:21.871 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:21.872 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:21.872 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:21.873 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:21.873 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:22.005 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:22.005 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:22.005 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:22.005 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:22.005 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:22.071 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:22.071 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:22.071 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:22.684 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:22.684 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:22.701 [32minfo[39m: [32m[RequestLogger] GET /api/listings?page=1&pageSize=12&sortBy=date&sortBy=date&sortOrder=desc&sortOrder=desc - IP: ::1[39m
+2025-06-28 19:15:22.701 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:22.701 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:22.701 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:22.701 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:22.767 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:22.768 [32minfo[39m: [32m[ListingController] queryAllListings: User cmcgx5rhz000avh8zhpwn4hkt fetching listings with filters: {"page":"1","pageSize":"12","sortBy":["date","date"],"sortOrder":["desc","desc"]}[39m
+2025-06-28 19:15:22.768 [32minfo[39m: [32m[ListingService] findAll: Called for userId: cmcgx5rhz000avh8zhpwn4hkt with client filters: {"page":"1","pageSize":"12","sortBy":["date","date"],"sortOrder":["desc","desc"]}[39m
+2025-06-28 19:15:23.039 [34mdebug[39m: [34m[ListingService] findAll: Final Prisma whereClause: {"feedId":{"in":["934f9bff06d95b75b65c4925"]}}, skip: 0, take: 12[39m
+2025-06-28 19:15:23.531 [32minfo[39m: [32m[ListingService] findAll: Returning 0 listings for page 1 (total: 0) for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:24.241 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:24.241 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:24.241 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:24.242 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.242 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.346 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:24.347 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:24.347 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:24.347 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.347 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.413 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:24.413 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:24.413 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:24.823 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:24.823 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:24.826 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:24.826 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:24.826 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:24.826 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.826 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.892 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:24.892 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:24.892 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:24.893 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.893 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:24.962 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:24.963 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:24.963 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:25.299 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.299 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.304 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:25.304 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:25.304 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:25.305 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.305 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.371 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:25.371 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:25.371 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:25.372 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.372 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.438 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:25.438 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.438 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:25.778 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.778 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.783 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:25.783 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:25.783 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:25.783 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.784 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.855 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:25.855 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:25.855 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:25.856 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.856 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:25.921 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:25.921 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:25.921 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:26.269 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:26.269 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:26.538 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:26.539 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:26.539 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:26.539 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:26.539 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:26.605 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:26.605 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:26.605 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:26.605 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:26.605 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:26.672 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:26.672 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:26.672 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:27.025 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:27.025 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:27.031 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:15:27.031 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:27.031 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:27.031 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:27.031 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:27.098 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:27.098 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:15:27.098 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:15:27.098 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:27.098 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4bedcb87-16a4-4c59-9469-73a7dc408080[39m
+2025-06-28 19:15:27.164 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:15:27.164 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:27.164 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:15:27.502 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:15:27.502 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:07.309 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:16:07.309 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:16:07.309 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:16:07.448 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:07.449 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 5d888bf1-0206-4526-af9d-7731b5206048[39m
+2025-06-28 19:16:07.585 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:07.585 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:16:07.585 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:07.585 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:07.585 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:16:07.592 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:07.592 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:07.592 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:07.593 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 5d888bf1-0206-4526-af9d-7731b5206048[39m
+2025-06-28 19:16:07.593 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 5d888bf1-0206-4526-af9d-7731b5206048[39m
+2025-06-28 19:16:07.659 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:07.659 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:07.659 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:07.659 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 5d888bf1-0206-4526-af9d-7731b5206048[39m
+2025-06-28 19:16:07.659 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 5d888bf1-0206-4526-af9d-7731b5206048[39m
+2025-06-28 19:16:07.737 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:07.737 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:07.737 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:07.872 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:07.872 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:13.614 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:16:13.614 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:16:13.614 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:16:13.683 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:13.684 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4c6b99c8-17f3-44c0-b293-45894c472a53[39m
+2025-06-28 19:16:13.752 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:13.752 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:16:13.752 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:13.752 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:13.752 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:16:13.761 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:13.761 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:13.761 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:13.761 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4c6b99c8-17f3-44c0-b293-45894c472a53[39m
+2025-06-28 19:16:13.761 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4c6b99c8-17f3-44c0-b293-45894c472a53[39m
+2025-06-28 19:16:13.828 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:13.828 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:13.828 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:13.828 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 4c6b99c8-17f3-44c0-b293-45894c472a53[39m
+2025-06-28 19:16:13.828 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 4c6b99c8-17f3-44c0-b293-45894c472a53[39m
+2025-06-28 19:16:13.894 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:13.894 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:13.894 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:13.962 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:13.962 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:15.335 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:16:15.336 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:16:15.336 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:16:15.405 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:15.406 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:15.472 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:15.473 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:16:15.473 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:15.473 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:15.473 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:16:15.479 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:15.479 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:15.479 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:15.479 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:15.479 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:15.545 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:15.545 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:15.545 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:15.545 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:15.545 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:15.611 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:15.611 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:15.611 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:15.678 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:15.678 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:17.705 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:17.705 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:17.705 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:17.705 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.705 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.776 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:17.776 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:17.776 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:17.776 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.776 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.842 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:17.842 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:17.843 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:17.909 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:17.909 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:17.913 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:17.913 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:17.913 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:17.913 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.913 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.979 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:17.979 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:17.980 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:17.980 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:17.980 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:18.046 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:18.046 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:18.046 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:18.116 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:18.116 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:28.447 [32minfo[39m: [32m[RequestLogger] POST /api/feeds - IP: ::1[39m
+2025-06-28 19:16:28.447 [34mdebug[39m: [34m[RequestLogger] Body: {"name":"Sublets in New York, NY, USA","destination":"New York, NY, USA"}[39m
+2025-06-28 19:16:28.447 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:28.447 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:28.447 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:28.447 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:28.582 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:28.582 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:28.582 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:28.583 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:28.583 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:28.649 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:28.650 [32minfo[39m: [32m[FeedController] User cmcgx5rhz000avh8zhpwn4hkt is creating new feed. Name: "Sublets in New York, NY, USA", Destination: New York, NY, USA[39m
+2025-06-28 19:16:28.650 [32minfo[39m: [32m[FeedService] User cmcgx5rhz000avh8zhpwn4hkt requesting access to city: "New York, NY, USA"[39m
+2025-06-28 19:16:28.650 [32minfo[39m: [32m[CityService] Finding or creating city: New York, NY, USA (normalized: new-york-ny-usa)[39m
+2025-06-28 19:16:29.463 [32minfo[39m: [32m[CityService] Created new city: New York, NY, USA (ID: cmch1guxa0008vhptv8pw3nij)[39m
+2025-06-28 19:16:30.012 [32minfo[39m: [32m[CityService] Created/updated user-city association: cmcgx5rhz000avh8zhpwn4hkt -> cmch1guxa0008vhptv8pw3nij[39m
+2025-06-28 19:16:30.215 [32minfo[39m: [32m[FeedService] No existing feeds for New York, NY, USA. Creating new feeds...[39m
+2025-06-28 19:16:30.215 [32minfo[39m: [32m[FeedService] Creating feeds in parallel for New York, NY, USA: Craigslist + Facebook + Airbnb + RedNote[39m
+2025-06-28 19:16:30.215 [32minfo[39m: [32m[FeedService] Queuing Furnished Finder feed creation for New York, NY, USA[39m
+2025-06-28 19:16:30.216 [32minfo[39m: [32mAttempting to create feed with name "Sublets in New York, NY, USA - Furnished Finder" (URL: https://www.furnishedfinder.com/housing/us--ny--new-york), User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:30.216 [32minfo[39m: [32m[FeedService] Starting 1 feed creation(s) in parallel for New York, NY, USA[39m
+2025-06-28 19:16:30.357 [32minfo[39m: [32mUsing existing Source record with ID: cmcgz18sd0005vhnuuhl11ix7 of type furnishedfinder[39m
+2025-06-28 19:16:30.500 [32minfo[39m: [32mSuccessfully created Feed record with ID: f9d3c415d736c88941b6fc93, Name: "Sublets in New York, NY, USA - Furnished Finder", Type: furnishedfinder, Initial Status: PENDING, Cron Enabled: true[39m
+2025-06-28 19:16:30.501 [32minfo[39m: [32m[FeedService] Processing initial feed scraping for f9d3c415d736c88941b6fc93 (Type: furnishedfinder)[39m
+2025-06-28 19:16:30.501 [32minfo[39m: [32m[FeedService] Successfully created feed 1: Sublets in New York, NY, USA - Furnished Finder (ID: f9d3c415d736c88941b6fc93)[39m
+2025-06-28 19:16:30.501 [32minfo[39m: [32m[FeedService] Successfully created 1 out of 1 possible feeds for New York, NY, USA. All scraping processes have started in parallel.[39m
+2025-06-28 19:16:30.501 [32minfo[39m: [32m[FeedService] Successfully created 1 new feed(s) for New York, NY, USA[39m
+2025-06-28 19:16:30.644 [32minfo[39m: [32m[FurnishedFinderScraper] Starting Apify actor for source: cmcgz18sd0005vhnuuhl11ix7. Max items: 15[39m
+2025-06-28 19:16:30.644 [32minfo[39m: [32m[FurnishedFinderScraper] Running Apify actor with input: {"url":"https://www.furnishedfinder.com/housing/us--ny--new-york","proxyConfiguration":{"useApifyProxy":true,"apifyProxyGroups":["RESIDENTIAL"]},"host_profile":false}[39m
+2025-06-28 19:16:31.051 [32minfo[39m: [32m[FeedController] New city feeds created for "New York, NY, USA". User cmcgx5rhz000avh8zhpwn4hkt now has access to 1 feeds.[39m
+2025-06-28 19:16:31.069 [32minfo[39m: [32m[RequestLogger] GET /api/listings?page=1&pageSize=12&sortBy=date&sortBy=date&sortOrder=desc&sortOrder=desc - IP: ::1[39m
+2025-06-28 19:16:31.069 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:31.069 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:31.069 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:31.069 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:31.135 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:31.135 [32minfo[39m: [32m[ListingController] queryAllListings: User cmcgx5rhz000avh8zhpwn4hkt fetching listings with filters: {"page":"1","pageSize":"12","sortBy":["date","date"],"sortOrder":["desc","desc"]}[39m
+2025-06-28 19:16:31.135 [32minfo[39m: [32m[ListingService] findAll: Called for userId: cmcgx5rhz000avh8zhpwn4hkt with client filters: {"page":"1","pageSize":"12","sortBy":["date","date"],"sortOrder":["desc","desc"]}[39m
+2025-06-28 19:16:31.338 [34mdebug[39m: [34m[ListingService] findAll: Final Prisma whereClause: {"feedId":{"in":["f9d3c415d736c88941b6fc93"]}}, skip: 0, take: 12[39m
+2025-06-28 19:16:31.621 [32minfo[39m: [32m[ListingService] findAll: Returning 0 listings for page 1 (total: 0) for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:38.068 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:38.068 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:38.068 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:38.069 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:38.069 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:38.136 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:38.136 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:38.136 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:38.137 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:38.137 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:38.203 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:38.203 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:38.203 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:38.545 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:38.545 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:41.405 [32minfo[39m: [32m[FurnishedFinderScraper] Actor run completed. Run ID: On5dwax8hzLxSxOca[39m
+2025-06-28 19:16:41.405 [32minfo[39m: [32m[FurnishedFinderScraper] Dataset URL: https://console.apify.com/storage/datasets/yam8UPkb5x1Na5xKi[39m
+2025-06-28 19:16:41.499 [32minfo[39m: [32m[FurnishedFinderScraper] Retrieved 0 items from dataset[39m
+2025-06-28 19:16:41.499 [32minfo[39m: [32m[FurnishedFinderScraper] Transformed 0 items to RawItem format[39m
+2025-06-28 19:16:41.499 [32minfo[39m: [32m[FeedService] No items found for feed f9d3c415d736c88941b6fc93[39m
+2025-06-28 19:16:41.635 [32minfo[39m: [32m[FeedService] Initial scrape for feed f9d3c415d736c88941b6fc93 (Type: furnishedfinder) completed in background. Found 0 listings.[39m
+2025-06-28 19:16:41.839 [32minfo[39m: [32m[FurnishedFinderScraper] Starting Apify actor for source: cmcgz18sd0005vhnuuhl11ix7. Max items: 10[39m
+2025-06-28 19:16:41.839 [32minfo[39m: [32m[FurnishedFinderScraper] Running Apify actor with input: {"url":"https://www.furnishedfinder.com/housing/us--ny--new-york","proxyConfiguration":{"useApifyProxy":true,"apifyProxyGroups":["RESIDENTIAL"]},"host_profile":false}[39m
+2025-06-28 19:16:45.908 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:45.908 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:45.908 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:45.909 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:45.909 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:46.044 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:46.044 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:46.044 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:46.044 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:46.045 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:46.110 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:46.110 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:46.110 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:46.383 [32minfo[39m: [32mFound 0 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:46.383 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.333 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:52.333 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:52.333 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:52.333 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.333 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.400 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:52.400 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:52.400 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:52.400 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.400 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.468 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:52.468 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.468 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:52.536 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.536 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.539 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:52.540 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:52.540 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:52.541 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.541 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.607 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:52.607 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:52.607 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:52.607 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.607 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 18574c77-5090-47c2-892e-5db65354281a[39m
+2025-06-28 19:16:52.673 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:52.673 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.673 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:52.740 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:52.740 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:53.412 [32minfo[39m: [32m[FurnishedFinderScraper] Actor run completed. Run ID: QKmeNid1K7BUGkJcV[39m
+2025-06-28 19:16:53.412 [32minfo[39m: [32m[FurnishedFinderScraper] Dataset URL: https://console.apify.com/storage/datasets/2OVLOlwVTxl615Tx8[39m
+2025-06-28 19:16:53.514 [32minfo[39m: [32m[FurnishedFinderScraper] Retrieved 0 items from dataset[39m
+2025-06-28 19:16:53.514 [32minfo[39m: [32m[FurnishedFinderScraper] Transformed 0 items to RawItem format[39m
+2025-06-28 19:16:56.083 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:16:56.083 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:16:56.083 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:16:56.220 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:56.221 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:56.288 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:56.288 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:16:56.288 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:56.288 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:16:56.288 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:16:56.297 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:56.297 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:56.297 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:56.297 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:56.297 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:56.364 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:56.364 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:56.364 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:56.364 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:56.364 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:56.430 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:56.430 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:56.430 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:56.497 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:56.497 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:57.937 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:57.937 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:57.937 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:57.938 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:57.938 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.007 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:58.008 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:58.008 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:58.008 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.008 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.075 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:58.075 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:58.075 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:58.142 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:58.142 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:58.145 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:16:58.145 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:58.146 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:58.146 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.146 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.212 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:58.212 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:16:58.212 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:16:58.212 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.212 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:16:58.278 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:16:58.278 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:58.278 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:16:58.346 [32minfo[39m: [32mFound 0 feeds across 0 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:16:58.346 [32minfo[39m: [32m[FeedController] Successfully fetched 0 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:00.423 [32minfo[39m: [32m[RequestLogger] POST /api/feeds - IP: ::1[39m
+2025-06-28 19:17:00.424 [34mdebug[39m: [34m[RequestLogger] Body: {"name":"Sublets in New York, NY, USA","destination":"New York, NY, USA"}[39m
+2025-06-28 19:17:00.424 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:00.424 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:00.424 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:00.424 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:00.494 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:00.494 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:00.494 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:00.495 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:00.495 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:00.671 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:00.672 [32minfo[39m: [32m[FeedController] User cmcgx5rhz000avh8zhpwn4hkt is creating new feed. Name: "Sublets in New York, NY, USA", Destination: New York, NY, USA[39m
+2025-06-28 19:17:00.672 [32minfo[39m: [32m[FeedService] User cmcgx5rhz000avh8zhpwn4hkt requesting access to city: "New York, NY, USA"[39m
+2025-06-28 19:17:00.672 [32minfo[39m: [32m[CityService] Finding or creating city: New York, NY, USA (normalized: new-york-ny-usa)[39m
+2025-06-28 19:17:00.879 [32minfo[39m: [32m[CityService] Created new city: New York, NY, USA (ID: cmch1hj7v000dvhpt5x6rz9a6)[39m
+2025-06-28 19:17:01.222 [32minfo[39m: [32m[CityService] Created/updated user-city association: cmcgx5rhz000avh8zhpwn4hkt -> cmch1hj7v000dvhpt5x6rz9a6[39m
+2025-06-28 19:17:01.402 [32minfo[39m: [32m[FeedService] No existing feeds for New York, NY, USA. Creating new feeds...[39m
+2025-06-28 19:17:01.402 [32minfo[39m: [32m[FeedService] Creating feeds in parallel for New York, NY, USA: Craigslist + Facebook + Airbnb + RedNote[39m
+2025-06-28 19:17:01.402 [32minfo[39m: [32m[FeedService] Queuing Furnished Finder feed creation for New York, NY, USA[39m
+2025-06-28 19:17:01.403 [32minfo[39m: [32mAttempting to create feed with name "Sublets in New York, NY, USA - Furnished Finder" (URL: https://www.furnishedfinder.com/housing/us--ny--new-york), User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:01.403 [32minfo[39m: [32m[FeedService] Starting 1 feed creation(s) in parallel for New York, NY, USA[39m
+2025-06-28 19:17:01.470 [32minfo[39m: [32mUsing existing Source record with ID: cmcgz18sd0005vhnuuhl11ix7 of type furnishedfinder[39m
+2025-06-28 19:17:01.538 [32minfo[39m: [32mSuccessfully created Feed record with ID: 5aca7fdbd811a6e3df3f2840, Name: "Sublets in New York, NY, USA - Furnished Finder", Type: furnishedfinder, Initial Status: PENDING, Cron Enabled: true[39m
+2025-06-28 19:17:01.539 [32minfo[39m: [32m[FeedService] Processing initial feed scraping for 5aca7fdbd811a6e3df3f2840 (Type: furnishedfinder)[39m
+2025-06-28 19:17:01.539 [32minfo[39m: [32m[FeedService] Successfully created feed 1: Sublets in New York, NY, USA - Furnished Finder (ID: 5aca7fdbd811a6e3df3f2840)[39m
+2025-06-28 19:17:01.539 [32minfo[39m: [32m[FeedService] Successfully created 1 out of 1 possible feeds for New York, NY, USA. All scraping processes have started in parallel.[39m
+2025-06-28 19:17:01.539 [32minfo[39m: [32m[FeedService] Successfully created 1 new feed(s) for New York, NY, USA[39m
+2025-06-28 19:17:01.608 [32minfo[39m: [32m[FurnishedFinderScraper] Starting Apify actor for source: cmcgz18sd0005vhnuuhl11ix7. Max items: 15[39m
+2025-06-28 19:17:01.609 [32minfo[39m: [32m[FurnishedFinderScraper] Running Apify actor with input: {"url":"https://www.furnishedfinder.com/housing/us--ny--new-york","proxyConfiguration":{"useApifyProxy":true,"apifyProxyGroups":["RESIDENTIAL"]},"host_profile":false}[39m
+2025-06-28 19:17:01.894 [32minfo[39m: [32m[FeedController] New city feeds created for "New York, NY, USA". User cmcgx5rhz000avh8zhpwn4hkt now has access to 1 feeds.[39m
+2025-06-28 19:17:08.913 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:08.913 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:08.913 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:08.914 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:08.914 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:09.052 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:09.053 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:09.053 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:09.053 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:09.053 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:09.118 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:09.119 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:09.119 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:09.501 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:09.501 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:12.592 [32minfo[39m: [32m[FurnishedFinderScraper] Actor run completed. Run ID: GwtqxvaYQcuvnzDZe[39m
+2025-06-28 19:17:12.592 [32minfo[39m: [32m[FurnishedFinderScraper] Dataset URL: https://console.apify.com/storage/datasets/2PiHZR19C9nOhY2zg[39m
+2025-06-28 19:17:12.684 [32minfo[39m: [32m[FurnishedFinderScraper] Retrieved 0 items from dataset[39m
+2025-06-28 19:17:12.684 [32minfo[39m: [32m[FurnishedFinderScraper] Transformed 0 items to RawItem format[39m
+2025-06-28 19:17:12.684 [32minfo[39m: [32m[FeedService] No items found for feed 5aca7fdbd811a6e3df3f2840[39m
+2025-06-28 19:17:12.754 [32minfo[39m: [32m[FeedService] Initial scrape for feed 5aca7fdbd811a6e3df3f2840 (Type: furnishedfinder) completed in background. Found 0 listings.[39m
+2025-06-28 19:17:12.890 [32minfo[39m: [32m[FurnishedFinderScraper] Starting Apify actor for source: cmcgz18sd0005vhnuuhl11ix7. Max items: 10[39m
+2025-06-28 19:17:12.890 [32minfo[39m: [32m[FurnishedFinderScraper] Running Apify actor with input: {"url":"https://www.furnishedfinder.com/housing/us--ny--new-york","proxyConfiguration":{"useApifyProxy":true,"apifyProxyGroups":["RESIDENTIAL"]},"host_profile":false}[39m
+2025-06-28 19:17:16.916 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:16.916 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:16.916 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:16.917 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:16.917 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:16.984 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:16.984 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:16.984 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:16.985 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:16.985 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: b4a18586-af26-4860-84ea-7de1385f4d54[39m
+2025-06-28 19:17:17.051 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:17.051 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:17.051 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:17.473 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:17.473 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:24.406 [32minfo[39m: [32m[FurnishedFinderScraper] Actor run completed. Run ID: rC6GlKmntXTLceCU4[39m
+2025-06-28 19:17:24.406 [32minfo[39m: [32m[FurnishedFinderScraper] Dataset URL: https://console.apify.com/storage/datasets/Wqruy5wEv5HJFwvr9[39m
+2025-06-28 19:17:24.517 [32minfo[39m: [32m[FurnishedFinderScraper] Retrieved 0 items from dataset[39m
+2025-06-28 19:17:24.517 [32minfo[39m: [32m[FurnishedFinderScraper] Transformed 0 items to RawItem format[39m
+2025-06-28 19:17:29.420 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-28 19:17:29.420 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmcgx5rhz000avh8zhpwn4hkt"}[39m
+2025-06-28 19:17:29.420 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-28 19:17:29.557 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:29.558 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:29.739 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:29.739 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-28 19:17:29.739 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:17:29.739 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-28 19:17:29.739 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmcgx5rhz000avh8zhpwn4hkt via initiateBackendSession.[39m
+2025-06-28 19:17:29.751 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:29.751 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:29.752 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:29.752 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:29.752 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:29.818 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:29.818 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:29.818 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:29.818 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:29.818 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:29.884 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:29.884 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:29.884 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:30.226 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:30.226 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:33.415 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:33.415 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:33.415 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:33.415 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:33.416 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:33.482 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:33.482 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:33.482 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:33.482 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:33.482 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:33.548 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:33.548 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:33.548 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:33.965 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:33.965 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:33.970 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:33.970 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:33.970 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:33.970 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:33.971 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:34.036 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:34.036 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:34.036 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:34.037 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:34.037 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:34.103 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:34.103 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:34.103 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:34.447 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:34.447 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:36.382 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:36.382 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:36.382 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:36.383 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.383 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.450 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:36.451 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:36.451 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:36.451 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.451 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.517 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:36.517 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:36.518 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:36.888 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:36.888 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:36.894 [32minfo[39m: [32m[RequestLogger] GET /api/feeds - IP: ::1[39m
+2025-06-28 19:17:36.894 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:36.895 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:36.895 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.895 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.975 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:36.975 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /[39m
+2025-06-28 19:17:36.975 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-28 19:17:36.975 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmcgx5rhz000avh8zhpwn4hkt, JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:36.975 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 35abed7d-9968-4afd-b902-d85269c9716b[39m
+2025-06-28 19:17:37.044 [32minfo[39m: [32m[AuthMiddleware] User cmcgx5rhz000avh8zhpwn4hkt authenticated successfully for path: /.[39m
+2025-06-28 19:17:37.044 [34mdebug[39m: [34m[FeedController] Fetching all feeds for user ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:37.044 [34mdebug[39m: [34mFetching all feeds for User ID: cmcgx5rhz000avh8zhpwn4hkt[39m
+2025-06-28 19:17:37.390 [32minfo[39m: [32mFound 1 feeds across 1 cities for User ID: cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:17:37.390 [32minfo[39m: [32m[FeedController] Successfully fetched 1 feeds for user cmcgx5rhz000avh8zhpwn4hkt.[39m
+2025-06-28 19:19:37.768 [32minfo[39m: [32mSIGINT received. Shutting down gracefully...[39m

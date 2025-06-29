@@ -10,6 +10,7 @@ export enum ListingSource {
   CRAIGSLIST = "craigslist",
   AIRBNB = "airbnb",
   REDNOTE = "rednote",
+  FURNISHEDFINDER = "furnishedfinder",
 }
 
 export enum ContactMethod {

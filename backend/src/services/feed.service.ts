@@ -9,7 +9,7 @@ import {
 } from "@prisma/client";
 import { StandardizedListing } from "../types/listing.types.js";
 import { getScraper } from "../sources/scraperFactory.js";
-import { listingProcessingQueue } from './processing/queue.service.js';
+import { listingProcessingQueue } from "./processing/queue.service.js";
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
@@ -118,19 +118,23 @@ async function createFeedsForCity(
   // Craigslist feed
   const craigslistUrl = craigslistMapper.generateSubletUrl(city.displayName);
   if (craigslistUrl) {
-    logger.info(`[FeedService] Queuing Craigslist feed creation for ${city.displayName}`);
+    logger.info(
+      `[FeedService] Queuing Craigslist feed creation for ${city.displayName}`
+    );
     feedPromises.push(
       createSingleFeed(
         `${namePrefix} - Craigslist`,
         craigslistUrl,
         creatorUserId,
         city
-      ).then(result => result.feed).catch(error => {
-        logger.error(
-          `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${error.message}`
-        );
-        return null;
-      })
+      )
+        .then((result) => result.feed)
+        .catch((error) => {
+          logger.error(
+            `[FeedService] Error creating Craigslist feed for ${city.displayName}: ${error.message}`
+          );
+          return null;
+        })
     );
   } else {
     logger.warn(
@@ -141,19 +145,23 @@ async function createFeedsForCity(
   // Facebook Apify feed
   const facebookUrl = getFacebookGroupForCity(city.displayName);
   if (facebookUrl) {
-    logger.info(`[FeedService] Queuing Facebook Apify feed creation for ${city.displayName}`);
+    logger.info(
+      `[FeedService] Queuing Facebook Apify feed creation for ${city.displayName}`
+    );
     feedPromises.push(
       createSingleFeed(
         `${namePrefix} - Facebook`,
         facebookUrl,
         creatorUserId,
         city
-      ).then(result => result.feed).catch(error => {
-        logger.error(
-          `[FeedService] Error creating Facebook Apify feed for ${city.displayName}: ${error.message}`
-        );
-        return null;
-      })
+      )
+        .then((result) => result.feed)
+        .catch((error) => {
+          logger.error(
+            `[FeedService] Error creating Facebook Apify feed for ${city.displayName}: ${error.message}`
+          );
+          return null;
+        })
     );
   } else {
     logger.info(
@@ -164,19 +172,18 @@ async function createFeedsForCity(
   // Airbnb feed
   const airbnbUrl = generateAirbnbSearchUrl(city.displayName);
   if (airbnbUrl) {
-    logger.info(`[FeedService] Queuing Airbnb feed creation for ${city.displayName}`);
+    logger.info(
+      `[FeedService] Queuing Airbnb feed creation for ${city.displayName}`
+    );
     feedPromises.push(
-      createSingleFeed(
-        `${namePrefix} - Airbnb`,
-        airbnbUrl,
-        creatorUserId,
-        city
-      ).then(result => result.feed).catch(error => {
-        logger.error(
-          `[FeedService] Error creating Airbnb feed for ${city.displayName}: ${error.message}`
-        );
-        return null;
-      })
+      createSingleFeed(`${namePrefix} - Airbnb`, airbnbUrl, creatorUserId, city)
+        .then((result) => result.feed)
+        .catch((error) => {
+          logger.error(
+            `[FeedService] Error creating Airbnb feed for ${city.displayName}: ${error.message}`
+          );
+          return null;
+        })
     );
   } else {
     logger.warn(
@@ -187,19 +194,23 @@ async function createFeedsForCity(
   // RedNote feed
   const rednoteConfig = generateRedNoteSearchConfig(city.displayName);
   if (rednoteConfig) {
-    logger.info(`[FeedService] Queuing RedNote feed creation for ${city.displayName}`);
+    logger.info(
+      `[FeedService] Queuing RedNote feed creation for ${city.displayName}`
+    );
     feedPromises.push(
       createSingleFeed(
         `${namePrefix} - RedNote`,
         rednoteConfig.url,
         creatorUserId,
         city
-      ).then(result => result.feed).catch(error => {
-        logger.error(
-          `[FeedService] Error creating RedNote feed for ${city.displayName}: ${error.message}`
-        );
-        return null;
-      })
+      )
+        .then((result) => result.feed)
+        .catch((error) => {
+          logger.error(
+            `[FeedService] Error creating RedNote feed for ${city.displayName}: ${error.message}`
+          );
+          return null;
+        })
     );
   } else {
     logger.info(
@@ -207,21 +218,50 @@ async function createFeedsForCity(
     );
   }
 
+  // // Furnished Finder feed
+  // const furnishedFinderUrl = generateFurnishedFinderSearchUrl(city.displayName);
+  // if (furnishedFinderUrl) {
+  //   logger.info(
+  //     `[FeedService] Queuing Furnished Finder feed creation for ${city.displayName}`
+  //   );
+  //   feedPromises.push(
+  //     createSingleFeed(
+  //       `${namePrefix} - Furnished Finder`,
+  //       furnishedFinderUrl,
+  //       creatorUserId,
+  //       city
+  //     )
+  //       .then((result) => result.feed)
+  //       .catch((error) => {
+  //         logger.error(
+  //           `[FeedService] Error creating Furnished Finder feed for ${city.displayName}: ${error.message}`
+  //         );
+  //         return null;
+  //       })
+  //   );
+  // } else {
+  //   logger.warn(
+  //     `[FeedService] Could not generate Furnished Finder URL for city: ${city.displayName}`
+  //   );
+  // }
+
   // Execute all feed creations in parallel
   logger.info(
     `[FeedService] Starting ${feedPromises.length} feed creation(s) in parallel for ${city.displayName}`
   );
-  
+
   const results = await Promise.allSettled(feedPromises);
   const createdFeeds: PrismaFeed[] = [];
 
   results.forEach((result, index) => {
-    if (result.status === 'fulfilled' && result.value) {
+    if (result.status === "fulfilled" && result.value) {
       createdFeeds.push(result.value);
       logger.info(
-        `[FeedService] Successfully created feed ${index + 1}: ${result.value.name} (ID: ${result.value.id})`
+        `[FeedService] Successfully created feed ${index + 1}: ${
+          result.value.name
+        } (ID: ${result.value.id})`
       );
-    } else if (result.status === 'rejected') {
+    } else if (result.status === "rejected") {
       logger.error(
         `[FeedService] Feed creation ${index + 1} failed: ${result.reason}`
       );
@@ -274,7 +314,9 @@ function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
  * Generate RedNote search configuration for a city
  * RedNote scraper uses keywords and location for searching
  */
-function generateRedNoteSearchConfig(cityDisplayName: string): { url: string; config: any } | null {
+function generateRedNoteSearchConfig(
+  cityDisplayName: string
+): { url: string; config: any } | null {
   if (!cityDisplayName || typeof cityDisplayName !== "string") {
     logger.warn(
       `[FeedService] Received invalid city name for RedNote configuration generation: ${cityDisplayName}`
@@ -295,11 +337,11 @@ function generateRedNoteSearchConfig(cityDisplayName: string): { url: string; co
   // Map supported cities to Chinese sublease keywords only
   const cityKeywordMap: { [key: string]: string[] } = {
     // Seattle (matches "Seattle, WA, USA")
-    "seattle": ["西雅图转租"],
-    
-    // New York (matches "New York, NY, USA") 
+    seattle: ["西雅图转租"],
+
+    // New York (matches "New York, NY, USA")
     "new york": ["纽约转租"],
-    
+
     // San Francisco (matches "San Francisco, CA, USA")
     "san francisco": ["旧金山转租"],
   };
@@ -322,7 +364,9 @@ function generateRedNoteSearchConfig(cityDisplayName: string): { url: string; co
   }
 
   logger.info(
-    `[FeedService] Generated RedNote search config for: "${primaryLocation}" with Chinese keywords: ${keywords.join(", ")}`
+    `[FeedService] Generated RedNote search config for: "${primaryLocation}" with Chinese keywords: ${keywords.join(
+      ", "
+    )}`
   );
 
   // Create RedNote search configuration
@@ -338,11 +382,111 @@ function generateRedNoteSearchConfig(cityDisplayName: string): { url: string; co
     keywords: config.keywords.join(","),
     maxPosts: config.maxPosts.toString(),
   });
-  
+
   return {
     url: `rednote-search://housing?${searchParams.toString()}`,
     config,
   };
+}
+
+/**
+ * Generate Furnished Finder search URL for a city
+ * Furnished Finder scraper uses a simple slugify approach for now
+ */
+function generateFurnishedFinderSearchUrl(
+  cityDisplayName: string
+): string | null {
+  if (!cityDisplayName || typeof cityDisplayName !== "string") {
+    logger.warn(
+      `[FeedService] Received invalid city name for Furnished Finder URL generation: ${cityDisplayName}`
+    );
+    return null;
+  }
+
+  // US state abbreviations map
+  const stateAbbrMap: Record<string, string> = {
+    alabama: "al",
+    alaska: "ak",
+    arizona: "az",
+    arkansas: "ar",
+    california: "ca",
+    colorado: "co",
+    connecticut: "ct",
+    delaware: "de",
+    florida: "fl",
+    georgia: "ga",
+    hawaii: "hi",
+    idaho: "id",
+    illinois: "il",
+    indiana: "in",
+    iowa: "ia",
+    kansas: "ks",
+    kentucky: "ky",
+    louisiana: "la",
+    maine: "me",
+    maryland: "md",
+    massachusetts: "ma",
+    michigan: "mi",
+    minnesota: "mn",
+    mississippi: "ms",
+    missouri: "mo",
+    montana: "mt",
+    nebraska: "ne",
+    nevada: "nv",
+    "new hampshire": "nh",
+    "new jersey": "nj",
+    "new mexico": "nm",
+    "new york": "ny",
+    "north carolina": "nc",
+    "north dakota": "nd",
+    ohio: "oh",
+    oklahoma: "ok",
+    oregon: "or",
+    pennsylvania: "pa",
+    "rhode island": "ri",
+    "south carolina": "sc",
+    "south dakota": "sd",
+    tennessee: "tn",
+    texas: "tx",
+    utah: "ut",
+    vermont: "vt",
+    virginia: "va",
+    washington: "wa",
+    "west virginia": "wv",
+    wisconsin: "wi",
+    wyoming: "wy",
+    "district of columbia": "dc",
+  };
+
+  // Parse city and state from display name
+  const parts = cityDisplayName.split(",");
+  if (parts.length < 2) {
+    logger.warn(
+      `[FeedService] Could not parse city and state from: ${cityDisplayName}`
+    );
+    return null;
+  }
+  const city = parts[0].trim();
+  let state = parts[1].trim().toLowerCase();
+
+  // If state is already an abbreviation, use it; otherwise, map full name to abbreviation
+  if (state.length === 2) {
+    state = state.toLowerCase();
+  } else if (stateAbbrMap[state]) {
+    state = stateAbbrMap[state];
+  } else {
+    logger.warn(`[FeedService] Unknown state for Furnished Finder: ${state}`);
+    return null;
+  }
+
+  // Slugify city
+  const citySlug = city
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  // Compose URL
+  return `https://www.furnishedfinder.com/housing/us--${state}--${citySlug}`;
 }
 
 /**
@@ -394,11 +538,19 @@ async function createSingleFeed(
       sourceCity = city.displayName;
       sourceDisplayName = `Airbnb - ${city.displayName}`;
       baseUrl = sourceUrl; // For Airbnb, the sourceUrl is just the place name
-    } else if (name.includes("RedNote") || sourceUrl.startsWith("rednote-search://")) {
+    } else if (
+      name.includes("RedNote") ||
+      sourceUrl.startsWith("rednote-search://")
+    ) {
       feedSourceType = "rednote-apify";
       sourceCity = city.displayName;
       sourceDisplayName = `RedNote - ${city.displayName}`;
       baseUrl = sourceUrl; // For RedNote, the sourceUrl is the search configuration
+    } else if (name.includes("Furnished Finder")) {
+      feedSourceType = "furnishedfinder";
+      sourceCity = city.displayName;
+      sourceDisplayName = `Furnished Finder - ${city.displayName}`;
+      baseUrl = sourceUrl; // For Furnished Finder, the sourceUrl is the search URL
     } else {
       // Handle URL-based sources (Craigslist, Facebook)
       const urlObject = new URL(sourceUrl);
@@ -1048,7 +1200,7 @@ async function processInitialFeedScraping(
     });
 
     listingProcessingQueue.add(detailedItems as any[]);
-    
+
     // The function can now conclude. The processing is asynchronous.
     return [];
   } catch (error) {

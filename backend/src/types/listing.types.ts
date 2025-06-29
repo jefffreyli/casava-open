@@ -4,6 +4,7 @@ export enum ListingSource {
   CRAIGSLIST = "craigslist",
   REDNOTE = "rednote",
   AIRBNB = "airbnb",
+  FURNISHEDFINDER = "furnishedfinder",
 }
 
 // Enumerate the possible listing intents

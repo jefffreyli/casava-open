@@ -229,6 +229,7 @@ enum ListingSource {
   craigslist
   rednote
   airbnb
+  furnishedfinder
 }
 
 enum ListingIntent {

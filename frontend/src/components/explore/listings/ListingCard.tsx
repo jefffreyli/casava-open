@@ -59,6 +59,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     source === ListingSource.FACEBOOK_APIFY;
   const isFromAirbnb = source === ListingSource.AIRBNB;
   const isFromRednote = source === ListingSource.REDNOTE;
+  const isFromFurnishedFinder = source === ListingSource.FURNISHEDFINDER;
 
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
@@ -82,6 +83,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     ? "bg-red-100 border border-red-300 text-red-700"
     : isFromRednote
     ? "bg-red-100 border border-red-300 text-red-700"
+    : isFromFurnishedFinder
+    ? "bg-yellow-100 border border-yellow-300 text-yellow-700"
     : "bg-gray-100 border border-gray-300 text-gray-700";
 
   // Customize display text based on intent
@@ -410,6 +413,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
                   ? "Airbnb"
                   : isFromRednote
                   ? "RedNote"
+                  : isFromFurnishedFinder
+                  ? "Furnished Finder"
                   : "Other"}
               </span>
             </div>
