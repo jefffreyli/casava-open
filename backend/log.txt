@@ -255,3 +255,48 @@
 2025-06-29 03:37:09.597 [32minfo[39m: [32m[AuthMiddleware] User cmc5rjw5w00001vcvl8eukyxo authenticated successfully for path: /batch/status.[39m
 2025-06-29 03:37:09.598 [32minfo[39m: [32m[SavedListings] Starting batchIsListingSaved for user cmc5rjw5w00001vcvl8eukyxo with 12 listings.[39m
 2025-06-29 03:37:09.744 [32minfo[39m: [32m[SavedListings] Batch status check for user cmc5rjw5w00001vcvl8eukyxo completed in 146ms. Found 0 saved listings.[39m
+2025-06-29 03:37:30.583 [32minfo[39m: [32m[RequestLogger] POST /api/assistant/results - IP: ::1[39m
+2025-06-29 03:37:30.584 [34mdebug[39m: [34m[RequestLogger] Body: {"preferences":{"budget":{"min":0,"max":2500},"bedrooms":1,"bathrooms":1,"city":"Seattle","lifestyle":["I'm a nurse and need a quiet building in the city. Cheap"],"priorities":["price","location","amenities","vibe"],"moveInDate":"2025-06-29","duration":"flexible"}}[39m
+2025-06-29 03:37:30.585 [32minfo[39m: [32mRaw assistant results request body:[39m { preferences={"budget":{"min":0,"max":2500},"bedrooms":1,"bathrooms":1,"city":"Seattle","lifestyle":["I'm a nurse and need a quiet building in the city. Cheap"],"priorities":["price","location","amenities","vibe"],"moveInDate":"2025-06-29","duration":"flexible"} }
+2025-06-29 03:37:30.586 [32minfo[39m: [32mAssistant results request[39m { city="Seattle", budget={"min":0,"max":2500}, userInput=undefined }
+2025-06-29 03:37:30.586 [32minfo[39m: [32mBuilding personalized results[39m { searchQuery="In Seattle. 1 bedroom. 1 bathroom. Budget between $0 and $2500. Lifestyle: I'm a nurse and need a quiet building in the city. Cheap. Priorities: price, location, amenities, vibe. Move-in date: 2025-06", city="Seattle", budget={"min":0,"max":2500} }
+2025-06-29 03:37:30.586 [32minfo[39m: [32m[EmbeddingService] Searching for listings in cities: Seattle[39m
+2025-06-29 03:37:30.716 [32minfo[39m: [32m[RequestLogger] POST /api/auth/initiate-session - IP: ::1[39m
+2025-06-29 03:37:30.717 [34mdebug[39m: [34m[RequestLogger] Body: {"userIdFromNextAuth":"cmc5rjw5w00001vcvl8eukyxo"}[39m
+2025-06-29 03:37:30.717 [32minfo[39m: [32m[AuthRoutes] Received request for POST /initiate-session[39m
+2025-06-29 03:37:30.868 [34mdebug[39m: [34m[AuthService] Generating tokens for user ID: cmc5rjw5w00001vcvl8eukyxo[39m
+2025-06-29 03:37:30.880 [32minfo[39m: [32m[AuthService] Access token generated for user ID: cmc5rjw5w00001vcvl8eukyxo, JTI: 417926c3-b94e-4eff-9fad-59440c8095fa[39m
+2025-06-29 03:37:30.985 [32minfo[39m: [32m[EmbeddingService] Found 8 similar listings[39m
+2025-06-29 03:37:31.022 [32minfo[39m: [32m[AuthService] Refresh token stored for user ID: cmc5rjw5w00001vcvl8eukyxo[39m
+2025-06-29 03:37:31.022 [34mdebug[39m: [34m[AuthController] Setting token cookies.[39m
+2025-06-29 03:37:31.022 [34mdebug[39m: [34m[AuthController] Access token cookie set. MaxAge: 900000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-29 03:37:31.022 [34mdebug[39m: [34m[AuthController] Refresh token cookie set. MaxAge: 604800000ms, Path: /, SameSite: lax, Secure: false[39m
+2025-06-29 03:37:31.022 [32minfo[39m: [32m[AuthController] Backend session cookies set for user cmc5rjw5w00001vcvl8eukyxo via initiateBackendSession.[39m
+2025-06-29 03:37:31.342 [32minfo[39m: [32m[RequestLogger] POST /api/listings/saved/batch/status - IP: ::1[39m
+2025-06-29 03:37:31.342 [34mdebug[39m: [34m[RequestLogger] Body: {"listingIds":["cmch3fjlu0014vhl5r51q9hf2"]}[39m
+2025-06-29 03:37:31.343 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /batch/status[39m
+2025-06-29 03:37:31.343 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-29 03:37:31.344 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmc5rjw5w00001vcvl8eukyxo, JTI: 417926c3-b94e-4eff-9fad-59440c8095fa[39m
+2025-06-29 03:37:31.344 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 417926c3-b94e-4eff-9fad-59440c8095fa[39m
+2025-06-29 03:37:31.415 [32minfo[39m: [32m[AuthMiddleware] User cmc5rjw5w00001vcvl8eukyxo authenticated successfully for path: /batch/status.[39m
+2025-06-29 03:37:31.415 [34mdebug[39m: [34m[AuthMiddleware] Attempting authentication for path: /batch/status[39m
+2025-06-29 03:37:31.415 [34mdebug[39m: [34m[AuthService] Verifying token (first 10 chars): eyJhbGciOi...[39m
+2025-06-29 03:37:31.416 [32minfo[39m: [32m[AuthService] Token verified successfully for user ID: cmc5rjw5w00001vcvl8eukyxo, JTI: 417926c3-b94e-4eff-9fad-59440c8095fa[39m
+2025-06-29 03:37:31.416 [34mdebug[39m: [34m[AuthService] Checking blacklist for JTI: 417926c3-b94e-4eff-9fad-59440c8095fa[39m
+2025-06-29 03:37:31.485 [32minfo[39m: [32m[AuthMiddleware] User cmc5rjw5w00001vcvl8eukyxo authenticated successfully for path: /batch/status.[39m
+2025-06-29 03:37:31.485 [32minfo[39m: [32m[SavedListings] Starting batchIsListingSaved for user cmc5rjw5w00001vcvl8eukyxo with 1 listings.[39m
+2025-06-29 03:37:31.627 [32minfo[39m: [32m[SavedListings] Batch status check for user cmc5rjw5w00001vcvl8eukyxo completed in 142ms. Found 0 saved listings.[39m
+2025-06-29 03:37:32.831 [32minfo[39m: [32m[RequestLogger] POST /api/chat/message - IP: ::1[39m
+2025-06-29 03:37:32.831 [34mdebug[39m: [34m[RequestLogger] Body: {"message":"hi","sessionId":"session-1751193451264-6np4fn8bo","preferences":{"budget":{"min":0,"max":2500},"bedrooms":1,"bathrooms":1,"city":"Seattle","lifestyle":["I'm a nurse and need a quiet building in the city. Cheap"],"priorities":["price","location","amenities","vibe"],"duration":"flexible"}}[39m
+2025-06-29 03:37:32.832 [32minfo[39m: [32m[ChatController] Processing chat message[39m
+2025-06-29 03:37:32.832 [32minfo[39m: [32m[ChatService] Processing message for session session-1751193451264-6np4fn8bo[39m
+2025-06-29 03:37:32.832 [32minfo[39m: [32m[EmbeddingService] Searching for listings in cities: Seattle[39m
+2025-06-29 03:37:33.134 [32minfo[39m: [32m[EmbeddingService] Found 6 similar listings[39m
+2025-06-29 03:37:35.109 [32minfo[39m: [32m[ChatController] Generated response with 0 listings[39m
+2025-06-29 03:38:58.143 [32minfo[39m: [32m[RequestLogger] POST /api/chat/message - IP: ::1[39m
+2025-06-29 03:38:58.144 [34mdebug[39m: [34m[RequestLogger] Body: {"message":"hi","sessionId":"session-1751193524940-7ozj1rzb7","preferences":{"budget":{"min":0,"max":2500},"bedrooms":1,"bathrooms":1,"city":"Seattle","lifestyle":["I'm a nurse and need a quiet building in the city. Cheap"],"priorities":["price","location","amenities","vibe"],"duration":"flexible"}}[39m
+2025-06-29 03:38:58.144 [32minfo[39m: [32m[ChatController] Processing chat message[39m
+2025-06-29 03:38:58.145 [32minfo[39m: [32m[ChatService] Processing message for session session-1751193524940-7ozj1rzb7[39m
+2025-06-29 03:38:58.146 [32minfo[39m: [32m[EmbeddingService] Searching for listings in cities: Seattle[39m
+2025-06-29 03:38:58.523 [32minfo[39m: [32m[EmbeddingService] Found 6 similar listings[39m
+2025-06-29 03:39:00.840 [32minfo[39m: [32m[ChatController] Generated response with 0 listings[39m

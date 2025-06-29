@@ -13,6 +13,34 @@ import { useChat, UserPreferences } from "@/hooks/useChat";
 import { ListingCarousel } from "./ListingCarousel";
 import { toast } from "sonner";
 
+// Simple markdown-like formatting component
+const MessageContent = ({ content }: { content: string }) => {
+  // Basic markdown formatting
+  const formatText = (text: string) => {
+    return (
+      text
+        // Bold **text**
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        // Italic *text*
+        .replace(/\*(.*?)\*/g, "<em>$1</em>")
+        // Code `text`
+        .replace(
+          /`(.*?)`/g,
+          '<code class="bg-gray-200 px-1 rounded text-sm">$1</code>'
+        )
+        // Line breaks
+        .replace(/\n/g, "<br />")
+    );
+  };
+
+  return (
+    <div
+      className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere"
+      dangerouslySetInnerHTML={{ __html: formatText(content) }}
+    />
+  );
+};
+
 interface ChatInterfaceProps {
   preferences: UserPreferences | null;
   onRefinePreferences: () => void;
@@ -27,7 +55,8 @@ export function ChatInterface({
   savedListingIds = [],
 }: ChatInterfaceProps) {
   const [inputValue, setInputValue] = useState("");
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
 
   // Generate a unique session ID for this chat
   const [sessionId] = useState(
@@ -57,17 +86,26 @@ export function ChatInterface({
   useEffect(() => {
     if (messages.length === 0) {
       addWelcomeMessage(
-        `Hello! Based on your preferences, I've found some great sublet options for you. I can help you compare listings, analyze neighborhoods, discuss pricing, or answer any specific questions about these properties. What would you like to know?`
+        `Hi! I've found some great sublet options for you. Ask me about listings, neighborhoods, or pricing.`
       );
     }
   }, [messages.length, addWelcomeMessage]);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
-  }, [messages]);
+    const scrollToBottom = () => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "end",
+        });
+      }
+    };
+
+    // Use a timeout to ensure the DOM has updated
+    const timeoutId = setTimeout(scrollToBottom, 100);
+    return () => clearTimeout(timeoutId);
+  }, [messages, isLoading]);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -131,8 +169,8 @@ export function ChatInterface({
       )}
 
       {/* Chat Messages */}
-      <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-        <div className="space-y-4">
+      <ScrollArea className="flex-1 overflow-hidden">
+        <div className="p-4 space-y-4">
           {messages.map((message) => (
             <div key={message.id} className="space-y-3">
               <div
@@ -146,13 +184,13 @@ export function ChatInterface({
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-lg p-3 ${
+                  className={`max-w-[80%] rounded-lg p-3 break-words ${
                     message.role === "user"
                       ? "bg-orange-500 text-white ml-auto"
                       : "bg-gray-100 text-gray-900"
                   }`}
                 >
-                  <div className="text-sm">{message.content}</div>
+                  <MessageContent content={message.content} />
                   <div
                     className={`text-xs mt-1 ${
                       message.role === "user"
@@ -200,6 +238,9 @@ export function ChatInterface({
               </div>
             </div>
           )}
+
+          {/* Invisible div for auto-scroll target */}
+          <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
 
