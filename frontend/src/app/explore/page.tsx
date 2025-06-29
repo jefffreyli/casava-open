@@ -41,7 +41,11 @@ const formatDateForApi = (
     const day = d.getDate().toString().padStart(2, "0");
     return `${year}-${month}-${day}`;
   } catch (e) {
-    logger.warn("Invalid date provided for API formatting:", date, e);
+    logger.warn(
+      "Invalid date provided for API formatting:",
+      date,
+      e instanceof Error ? e : String(e)
+    );
     return undefined;
   }
 };
@@ -86,13 +90,21 @@ const applyClientFilters = (
   });
 };
 
+function isErrorWithFileLineRef(
+  error: unknown
+): error is { fileLineRef: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "fileLineRef" in error &&
+    typeof (error as { fileLineRef: unknown }).fileLineRef === "string"
+  );
+}
+
 export default function ExplorePage() {
   const { data: session, status: sessionStatus } = useSession();
   const currentBackendUserId = session?.user?.backendUserId;
 
-  const [selectedFeedObject, setSelectedFeedObject] = useState<Feed | null>(
-    null
-  );
   const [isCreatingFeedFromSavedState, setIsCreatingFeedFromSavedState] =
     useState(false);
 
@@ -113,7 +125,6 @@ export default function ExplorePage() {
     fetchFeeds,
     createFeed,
     isMutating: isCreatingFeed,
-    deleteFeed,
   } = useFeeds();
 
   const serverSideFilters: ServerSideFilterParams | null = useMemo(() => {
@@ -170,7 +181,6 @@ export default function ExplorePage() {
     isLoading: isLoadingListingsOverall,
     isLoadingMore,
     hasMore,
-    size,
     setSize,
     mutate: refreshAllListingsFromServer,
     isValidating: isListingsValidating,
@@ -278,7 +288,6 @@ export default function ExplorePage() {
       setCurrentSortBy("newest");
       handleFilterResetAndApply();
       if (sessionStatus === "authenticated") fetchFeeds();
-      setSelectedFeedObject(null);
     }
     setPrevBackendUserId(currentBackendUserId);
   }, [
@@ -309,7 +318,7 @@ export default function ExplorePage() {
           } catch (error) {
             logger.error(
               "[ExplorePage] Failed to create feed from saved state:",
-              error
+              error instanceof Error ? error : String(error)
             );
           } finally {
             setIsCreatingFeedFromSavedState(false);
@@ -330,14 +339,6 @@ export default function ExplorePage() {
     [allFetchedListings, filterValues]
   );
 
-  const handleFeedSelectInFilter = useCallback(
-    (feed: Feed | null) => {
-      setSelectedFeedObject(feed);
-      handleFilterChange({ feedId: feed?.id || "" });
-    },
-    [handleFilterChange]
-  );
-
   const handleLocalFilterChange = useCallback(
     (newFilters: Partial<FilterValues>) => {
       handleFilterChange(newFilters);
@@ -347,7 +348,6 @@ export default function ExplorePage() {
 
   const handleLocalFilterReset = useCallback(() => {
     handleFilterResetAndApply();
-    setSelectedFeedObject(null);
     setCurrentSortBy("newest");
   }, [handleFilterResetAndApply]);
 
@@ -363,22 +363,6 @@ export default function ExplorePage() {
       setCurrentSortBy(newSortValue);
     },
     [setCurrentSortBy]
-  );
-
-  const handleFeedDelete = useCallback(
-    async (feedId: string) => {
-      const success = await deleteFeed(feedId);
-      if (success) {
-        toast.success("Location deleted successfully");
-        if (selectedFeedObject?.id === feedId) {
-          setSelectedFeedObject(null);
-          handleFilterChange({ feedId: "" });
-        }
-      } else {
-        toast.error("Failed to delete location");
-      }
-    },
-    [deleteFeed, selectedFeedObject, handleFilterChange]
   );
 
   const handleWizardSubmit = async (data: { destination: string }) => {
@@ -555,9 +539,9 @@ export default function ExplorePage() {
                   </p>
                   {process.env.NODE_ENV === "development" &&
                     typeof displayError === "object" &&
-                    (displayError as any).fileLineRef && (
+                    isErrorWithFileLineRef(displayError) && (
                       <p className="text-sm mt-1 font-mono text-red-500">
-                        at {(displayError as any).fileLineRef}
+                        at {displayError.fileLineRef}
                       </p>
                     )}
                   <Button
@@ -592,7 +576,6 @@ export default function ExplorePage() {
                         <ListingsGrid
                           listings={displayedListings}
                           isLoading={isLoadingMore}
-                          hasMore={hasMore}
                           sortBy={currentSortBy}
                           onSortByChange={handleSortChange}
                         />

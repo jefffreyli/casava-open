@@ -51,7 +51,7 @@ const CTA = () => {
             credit card required.
           </p>
           <p className="text-gray-500 text-sm mb-6">
-            Join hundreds of students who've had unregrettable experiences.
+            Join hundreds of students who&apos;ve had unregrettable experiences.
           </p>
 
           {/* Trust Indicators */}

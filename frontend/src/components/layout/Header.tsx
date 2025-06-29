@@ -16,11 +16,10 @@ import {
   UserIcon,
   ArrowRightOnRectangleIcon,
   MapPinIcon,
-  PlusIcon,
   MagnifyingGlassIcon,
-  BookmarkIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
+import Image from "next/image";
 
 export function Header() {
   const { data: session } = useSession();
@@ -32,7 +31,7 @@ export function Header() {
         {/* Left section with logo */}
         <div className="flex items-center">
           <Link href={user ? "/explore" : "/"} className="flex items-center">
-            <img src="/casava.svg" alt="Casava Logo" className="h-4 w-auto" />
+            <Image src="/logo.svg" alt="Logo" width={32} height={32} />
           </Link>
         </div>
 

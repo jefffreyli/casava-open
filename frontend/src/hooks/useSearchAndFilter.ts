@@ -1,6 +1,5 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { FilterValues } from "@/types/filters";
-import { ListingIntent, ListingSource } from "@/types/listing";
 import logger from "@/utils/logger";
 
 const DEFAULT_FILTERS: FilterValues = {

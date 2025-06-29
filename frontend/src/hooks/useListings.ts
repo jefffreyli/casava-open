@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 
 import useSWRInfinite, { SWRInfiniteKeyLoader } from "swr/infinite";
-import { useSession, signOut } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { useBackendSession } from "@/contexts/BackendSessionContext";
 import logger from "@/utils/logger";
 
@@ -21,6 +21,12 @@ interface PaginatedListingsResponse {
   totalCount: number;
   currentPage: number;
   pageSize: number;
+}
+
+interface ApiError extends Error {
+  status?: number;
+  fileLineRef?: string;
+  location?: string;
 }
 
 // This interface defines the structure of filters sent to the backend
@@ -62,83 +68,87 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       errorBody.error?.message ||
         errorBody.message ||
         `Failed to fetch listings: ${response.status} ${response.statusText}`
-    );
-    (error as any).status = response.status; // Attach status to error object for SWR
+    ) as ApiError;
+    error.status = response.status; // Attach status to error object for SWR
 
     // Attach file:line reference if available from backend
     if (errorBody.error?.fileLineRef) {
-      (error as any).fileLineRef = errorBody.error.fileLineRef;
+      error.fileLineRef = errorBody.error.fileLineRef;
     }
     if (errorBody.error?.location) {
-      (error as any).location = errorBody.error.location;
+      error.location = errorBody.error.location;
     }
 
     throw error;
   }
 
   const rawData: {
-    listings: any[]; // Raw listings from backend
+    listings: unknown[]; // Raw listings from backend
     totalCount: number;
     currentPage: number;
     pageSize: number;
   } = await response.json();
 
   // Map raw backend data to frontend Listing type
-  const mappedListings: Listing[] = rawData.listings.map((l: any): Listing => {
-    let priceStr: string;
-    if (typeof l.price === "string") {
-      priceStr = l.price;
-    } else if (typeof l.price === "number") {
-      priceStr = l.price > 0 ? `$${l.price}` : "N/A";
-    } else {
-      priceStr = "N/A";
-    }
+  const mappedListings: Listing[] = rawData.listings.map(
+    (l: unknown): Listing => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const listing = l as any; // Cast to any for property access - raw backend data
+      let priceStr: string;
+      if (typeof listing.price === "string") {
+        priceStr = listing.price;
+      } else if (typeof listing.price === "number") {
+        priceStr = listing.price > 0 ? `$${listing.price}` : "N/A";
+      } else {
+        priceStr = "N/A";
+      }
 
-    return {
-      ...l, // Spread raw listing data
-      id: l.id, // Ensure essential fields are explicitly mapped
-      feedId: l.feedId,
-      title: l.title || "Untitled Listing",
-      description: l.description,
-      address: {
-        // Ensure address object is correctly formed
-        street: l.addressStreet || "Not specified",
-        city: l.addressCity || "Unknown City",
-        state: l.addressState || "N/A",
-        postalCode: Number(l.addressPostalCode) || 0,
-        country: l.addressCountry || "USA",
-      },
-      price: priceStr,
-      availableFrom: l.availableFrom, // Expecting ISO string
-      availableTo: l.availableTo, // Expecting ISO string
-      postTime: l.postTime, // Expecting ISO string
-      rooms: Number(l.rooms) || undefined,
-      bathrooms: Number(l.bathrooms) || undefined,
-      amenities: Array.isArray(l.amenities) ? l.amenities : [],
-      images: Array.isArray(l.images)
-        ? l.images
-        : l.imageUrl // Fallback for single imageUrl
-        ? Array.isArray(l.imageUrl)
-          ? l.imageUrl
-          : [l.imageUrl]
-        : [],
-      parking: l.parking,
-      genderPreference: l.genderPreference,
-      utilitiesIncluded: l.utilitiesIncluded,
-      contactInfo: l.contactInfo,
-      contactMethod: l.contactMethod,
-      securityDeposit: l.securityDeposit,
-      userName: l.userName,
-      postUrl: l.postUrl || null, // Ensure postUrl is handled if missing
-      intent: l.intent as ListingIntent, // Cast to enum
-      source: l.source as ListingSource, // Cast to enum
-      userId: l.userId,
-      // Ensure propertyType is mapped if it exists in your backend response, otherwise provide a default
-      propertyType: l.propertyType || l.title || "Unknown Type",
-      createdAt: l.createdAt,
-      updatedAt: l.updatedAt,
-    };
-  });
+      return {
+        ...listing, // Spread raw listing data
+        id: listing.id, // Ensure essential fields are explicitly mapped
+        feedId: listing.feedId,
+        title: listing.title || "Untitled Listing",
+        description: listing.description,
+        address: {
+          // Ensure address object is correctly formed
+          street: listing.addressStreet || "Not specified",
+          city: listing.addressCity || "Unknown City",
+          state: listing.addressState || "N/A",
+          postalCode: Number(listing.addressPostalCode) || 0,
+          country: listing.addressCountry || "USA",
+        },
+        price: priceStr,
+        availableFrom: listing.availableFrom, // Expecting ISO string
+        availableTo: listing.availableTo, // Expecting ISO string
+        postTime: listing.postTime, // Expecting ISO string
+        rooms: Number(listing.rooms) || undefined,
+        bathrooms: Number(listing.bathrooms) || undefined,
+        amenities: Array.isArray(listing.amenities) ? listing.amenities : [],
+        images: Array.isArray(listing.images)
+          ? listing.images
+          : listing.imageUrl // Fallback for single imageUrl
+          ? Array.isArray(listing.imageUrl)
+            ? listing.imageUrl
+            : [listing.imageUrl]
+          : [],
+        parking: listing.parking,
+        genderPreference: listing.genderPreference,
+        utilitiesIncluded: listing.utilitiesIncluded,
+        contactInfo: listing.contactInfo,
+        contactMethod: listing.contactMethod,
+        securityDeposit: listing.securityDeposit,
+        userName: listing.userName,
+        postUrl: listing.postUrl || null, // Ensure postUrl is handled if missing
+        intent: listing.intent as ListingIntent, // Cast to enum
+        source: listing.source as ListingSource, // Cast to enum
+        userId: listing.userId,
+        // Ensure propertyType is mapped if it exists in your backend response, otherwise provide a default
+        propertyType: listing.propertyType || listing.title || "Unknown Type",
+        createdAt: listing.createdAt,
+        updatedAt: listing.updatedAt,
+      };
+    }
+  );
 
   logger.debug(
     `[useListings fetcher] Successfully fetched and mapped page with ${mappedListings.length} listings from ${url}. Total: ${rawData.totalCount}`
@@ -155,7 +165,6 @@ export default function useListings(
   serverSideFilters: ServerSideFilterParams | null,
   feedsCacheKey: string | null
 ) {
-  const { data: session, status: sessionStatus } = useSession();
   const { isBackendSessionReady, currentReadyBackendUserId } =
     useBackendSession();
 
@@ -169,12 +178,7 @@ export default function useListings(
     previousPageData
   ) => {
     // Condition to prevent fetching: if session is not authenticated or backend session is not ready
-    if (
-      sessionStatus !== "authenticated" ||
-      !activeBackendUserId ||
-      !isBackendSessionReady ||
-      !feedsCacheKey
-    ) {
+    if (!activeBackendUserId || !isBackendSessionReady || !feedsCacheKey) {
       logger.debug(
         `[useListings getKey] Null key: Session/backend not ready or no feeds. FeedsKey: ${feedsCacheKey}`
       );
@@ -257,14 +261,14 @@ export default function useListings(
     dedupingInterval: 5000, // Deduplicate requests within 5 seconds
     initialSize: 1, // Fetch first page initially
     revalidateFirstPage: false, // Don't revalidate first page on arg change if other pages exist
-    onError: (err: any) => {
+    onError: (err: ApiError) => {
       logger.error("[useListings useSWRInfinite] SWR onError triggered:", err);
       if (err.status === 401 || err.status === 403) {
         // If auth error, sign out user
         signOut({ callbackUrl: "/signin?error=SessionExpiredOrInvalid" });
       }
     },
-    shouldRetryOnError: (err: any) => {
+    shouldRetryOnError: (err: ApiError) => {
       // Only retry if not an auth error
       return err.status !== 401 && err.status !== 403;
     },
@@ -301,13 +305,11 @@ export default function useListings(
 
   // Overall loading state for the UI (considers session, backend readiness, and SWR loading)
   const isLoading =
-    sessionStatus === "loading" || // NextAuth session is loading
-    (sessionStatus === "authenticated" &&
-      (!activeBackendUserId || !isBackendSessionReady)) || // Backend session not ready
-    isLoadingInitial; // SWR is in its initial loading phase
+    !activeBackendUserId || !isBackendSessionReady || isLoadingInitial; // SWR is in its initial loading phase
 
   // Effect to reset SWRInfinite's size (refetch from page 1) when serverSideFilters change
   // or when the active user changes.
+  const serverSideFiltersString = JSON.stringify(serverSideFilters);
   useEffect(() => {
     if (activeBackendUserId && isBackendSessionReady && serverSideFilters) {
       logger.debug(
@@ -317,11 +319,12 @@ export default function useListings(
       setSize(1);
     }
   }, [
-    JSON.stringify(serverSideFilters),
+    serverSideFiltersString,
     activeBackendUserId,
     isBackendSessionReady,
     feedsCacheKey,
     setSize,
+    serverSideFilters,
   ]);
 
   return {

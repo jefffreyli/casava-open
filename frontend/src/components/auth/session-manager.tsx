@@ -1,7 +1,7 @@
 // frontend/src/components/auth/session-manager.tsx
 "use client";
 import { useEffect, useRef } from "react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import logger from "@/utils/logger";
 import { useBackendSession } from "@/contexts/BackendSessionContext";
 
@@ -10,50 +10,12 @@ const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
-let isRefreshingBackendToken = false;
-let backendRefreshPromise: Promise<boolean> | null = null;
 let backendSessionInitiationAttemptedForCurrentAuthSession = false;
 
-async function callBackendRefreshToken(): Promise<boolean> {
-  if (isRefreshingBackendToken && backendRefreshPromise) {
-    return backendRefreshPromise;
-  }
-  isRefreshingBackendToken = true;
-  backendRefreshPromise = (async () => {
-    logger.info(
-      `[SessionManager] Attempting to refresh backend token via ${API_BASE_URL}/auth/refresh.`
-    );
-    try {
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        logger.warn(
-          `[SessionManager] Backend token refresh failed. Status: ${res.status}. Signing out.`
-        );
-        await signOut({ redirect: true, callbackUrl: "/signin" });
-        return false;
-      }
-      logger.info("[SessionManager] Backend token refreshed successfully.");
-      return true;
-    } catch (error: any) {
-      logger.error(
-        "[SessionManager] Error during backend refresh token call:",
-        error
-      );
-      await signOut({ redirect: true, callbackUrl: "/signin" });
-      return false;
-    } finally {
-      isRefreshingBackendToken = false;
-      backendRefreshPromise = null;
-    }
-  })();
-  return backendRefreshPromise;
-}
+// callBackendRefreshToken function removed as it was unused
 
 async function initiateAndSetBackendCookies(
-  nextAuthSessionUser: any,
+  nextAuthSessionUser: { backendUserId?: string } | null | undefined,
   setBackendSessionReadyCallback: (
     isReady: boolean,
     userId?: string | null
@@ -111,7 +73,7 @@ async function initiateAndSetBackendCookies(
   } catch (error) {
     logger.error(
       `[SessionManager] Network or other error calling /auth/initiate-session for ${backendUserId}:`,
-      error
+      error instanceof Error ? error : String(error)
     );
     setBackendSessionReadyCallback(false, backendUserId); // Set as not ready on error
     return false;
@@ -123,7 +85,6 @@ export function SessionManager() {
   const { setBackendSessionReady, currentReadyBackendUserId } =
     useBackendSession(); // Get setter and current ready user ID
   const proactiveRefreshIntervalMs = 14 * 60 * 1000;
-  const lastRefreshAttemptRef = useRef<number>(0);
   // Use a ref to track the backendUserId for which initiation was last completed successfully or attempted.
   const initiatedForBackendUserIdRef = useRef<string | null | undefined>(null);
 
@@ -197,9 +158,6 @@ export function SessionManager() {
       }
 
       // Proactive refresh logic (can remain as is)
-      const attemptProactiveBackendRefresh = async () => {
-        /* ... */
-      };
       const initialRefreshTimeout = setTimeout(() => {
         /* ... */
       }, 2000);
@@ -213,7 +171,13 @@ export function SessionManager() {
           clearInterval(proactiveRefreshIntervalId);
       };
     }
-  }, [status, session, setBackendSessionReady, currentReadyBackendUserId]); // Add currentReadyBackendUserId
+  }, [
+    status,
+    session,
+    setBackendSessionReady,
+    currentReadyBackendUserId,
+    proactiveRefreshIntervalMs,
+  ]);
 
   return null;
 }

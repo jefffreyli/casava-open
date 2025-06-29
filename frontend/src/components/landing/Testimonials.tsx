@@ -1,4 +1,3 @@
-import { UsersIcon } from "@heroicons/react/24/outline";
 import React from "react";
 
 // Testimonials data
@@ -66,11 +65,11 @@ const Testimonials = () => {
       <div className="max-w-5xl w-full flex flex-col items-center px-4">
         {/* Top Area */}
         <h2 className="text-3xl md:text-4xl font-medium text-center mb-3 text-gray-800">
-          Don't just take our word for it.
+          Don&apos;t just take our word for it.
         </h2>
         <p className="text-center text-gray-500 mb-8 max-w-2xl">
-          Join hundreds of students and interns who found their perfect sublet
-          with Casava.
+          Join hundreds of students and interns who&apos;ve found their perfect
+          sublet with Casava.
         </p>
 
         {/* Horizontal Auto-Scroll Area */}
@@ -89,7 +88,7 @@ const Testimonials = () => {
                 aria-label={`Testimonial from ${testimonial.name}`}
               >
                 <p className="text-gray-700 mb-3 leading-relaxed text-xs">
-                  "{testimonial.content}"
+                  &quot;{testimonial.content}&quot;
                 </p>
                 <div className="flex items-center space-x-2 mt-auto">
                   <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">

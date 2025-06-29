@@ -8,51 +8,50 @@ import {
   PaperAirplaneIcon,
   SparklesIcon,
   UserIcon,
-  ArrowPathIcon,
 } from "@heroicons/react/24/outline";
-import { useSession } from "next-auth/react";
 import { useChat, UserPreferences } from "@/hooks/useChat";
 import { ListingCarousel } from "./ListingCarousel";
 import { toast } from "sonner";
 
 interface ChatInterfaceProps {
-  topListings: Listing[];
-  preferences: UserPreferences;
+  preferences: UserPreferences | null;
   onRefinePreferences: () => void;
   onSaveListing?: (listing: Listing) => void;
   savedListingIds?: string[];
 }
 
 export function ChatInterface({
-  topListings,
   preferences,
   onRefinePreferences,
   onSaveListing,
   savedListingIds = [],
 }: ChatInterfaceProps) {
-  const { data: session } = useSession();
   const [inputValue, setInputValue] = useState("");
-  const [useStreaming, setUseStreaming] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   // Generate a unique session ID for this chat
-  const [sessionId] = useState(() => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+  const [sessionId] = useState(
+    () => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  );
 
-  const {
-    messages,
-    isLoading,
-    sendMessage,
-    retryLastMessage,
-    addWelcomeMessage,
-  } = useChat({
+  // Only use chat hook if preferences are available
+  const chatHookResult = useChat({
     sessionId,
-    preferences,
+    preferences: preferences || {
+      budget: { min: 0, max: 3000 },
+      bedrooms: 1,
+      bathrooms: 1,
+      city: "Seattle",
+    },
     onError: (error) => {
       toast.error("Chat Error", {
         description: error,
       });
     },
   });
+
+  const { messages, isLoading, sendMessage, addWelcomeMessage } =
+    chatHookResult;
 
   // Initialize welcome message
   useEffect(() => {
@@ -75,7 +74,7 @@ export function ChatInterface({
 
     const currentInput = inputValue;
     setInputValue("");
-    await sendMessage(currentInput, useStreaming);
+    await sendMessage(currentInput);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -142,83 +141,61 @@ export function ChatInterface({
                 }`}
               >
                 {message.role === "assistant" && (
-                  <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
-                    <SparklesIcon className="w-4 h-4 text-orange-600" />
+                  <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <SparklesIcon className="w-4 h-4 text-white" />
                   </div>
                 )}
-
                 <div
-                  className={`max-w-[80%] ${
+                  className={`max-w-[80%] rounded-lg p-3 ${
                     message.role === "user"
-                      ? "bg-primary text-white"
+                      ? "bg-orange-500 text-white ml-auto"
                       : "bg-gray-100 text-gray-900"
-                  } rounded-lg px-4 py-2`}
+                  }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                  <p
+                  <div className="text-sm">{message.content}</div>
+                  <div
                     className={`text-xs mt-1 ${
-                      message.role === "user" ? "text-white/70" : "text-gray-500"
+                      message.role === "user"
+                        ? "text-orange-100"
+                        : "text-gray-500"
                     }`}
                   >
                     {formatTime(message.timestamp)}
-                  </p>
+                  </div>
                 </div>
-
                 {message.role === "user" && (
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <UserIcon className="w-4 h-4 text-primary" />
+                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
+                    <UserIcon className="w-4 h-4 text-gray-600" />
                   </div>
                 )}
               </div>
 
-              {/* Render listings for assistant messages */}
-              {message.role === "assistant" && message.listings && message.listings.length > 0 && (
-                <div className="ml-11">
-                  <ListingCarousel
-                    listings={message.listings}
-                    title="Recommended Listings"
-                    compact={true}
-                    onSaveListing={onSaveListing}
-                    savedListingIds={savedListingIds}
-                  />
-                </div>
-              )}
-
-              {/* Render suggested questions */}
-              {message.role === "assistant" && message.suggestedQuestions && message.suggestedQuestions.length > 0 && (
-                <div className="ml-11">
-                  <div className="flex flex-wrap gap-2">
-                    {message.suggestedQuestions.map((question, index) => (
-                      <Button
-                        key={index}
-                        variant="outline"
-                        size="sm"
-                        className="text-xs"
-                        onClick={() => {
-                          setInputValue(question);
-                          setTimeout(() => handleSendMessage(), 100);
-                        }}
-                        disabled={isLoading}
-                      >
-                        {question}
-                      </Button>
-                    ))}
+              {/* Show listing carousel for assistant messages if there are listings */}
+              {message.role === "assistant" &&
+                message.listings &&
+                message.listings.length > 0 && (
+                  <div className="ml-11">
+                    <ListingCarousel
+                      listings={message.listings}
+                      onSaveListing={onSaveListing}
+                      savedListingIds={savedListingIds}
+                    />
                   </div>
-                </div>
-              )}
+                )}
             </div>
           ))}
 
+          {/* Loading indicator */}
           {isLoading && (
-            <div className="flex gap-3 justify-start">
-              <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
-                <SparklesIcon className="w-4 h-4 text-orange-600" />
+            <div className="flex gap-3">
+              <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <SparklesIcon className="w-4 h-4 text-white" />
               </div>
-              <div className="bg-gray-100 rounded-lg px-4 py-2">
-                <div className="flex gap-1">
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-100" />
-                  <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-200" />
+              <div className="bg-gray-100 rounded-lg p-3">
+                <div className="flex space-x-1">
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-100" />
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-200" />
                 </div>
               </div>
             </div>
@@ -233,53 +210,21 @@ export function ChatInterface({
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder="Ask about pricing, locations, amenities, or anything else..."
+            placeholder="Ask me about these listings..."
             className="flex-1"
             disabled={isLoading}
           />
           <Button
             onClick={handleSendMessage}
             disabled={!inputValue.trim() || isLoading}
-            size="icon"
+            className="bg-orange-500 hover:bg-orange-600 text-white"
           >
             <PaperAirplaneIcon className="w-4 h-4" />
           </Button>
-          {messages.length > 1 && (
-            <Button
-              onClick={retryLastMessage}
-              disabled={isLoading}
-              variant="outline"
-              size="icon"
-              title="Retry last message"
-            >
-              <ArrowPathIcon className="w-4 h-4" />
-            </Button>
-          )}
         </div>
-        
-        {/* Quick options */}
-        <div className="flex flex-wrap gap-2 mt-2">
-          {[
-            "Compare these listings",
-            "What's the best value?",
-            "Tell me about neighborhoods",
-            "Show me more options",
-          ].map((suggestion) => (
-            <Button
-              key={suggestion}
-              variant="ghost"
-              size="sm"
-              className="text-xs"
-              onClick={() => {
-                setInputValue(suggestion);
-                setTimeout(() => handleSendMessage(), 100);
-              }}
-              disabled={isLoading}
-            >
-              {suggestion}
-            </Button>
-          ))}
-        </div>
+        <p className="text-xs text-gray-500 mt-2">
+          Press Enter to send • Shift + Enter for new line
+        </p>
       </div>
     </Card>
   );

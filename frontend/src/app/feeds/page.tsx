@@ -5,17 +5,13 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
-  PlusIcon,
   MapPinIcon,
-  RssIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline"; // Added ArrowPathIcon
 import { FeedList } from "@/components/feeds/FeedList";
 import { FeedForm } from "@/components/feeds/FeedForm";
 import { Feed } from "@/types/feed";
-import { Button } from "@/components/ui/button";
 import useFeeds, { FeedCreateData, FeedUpdateData } from "@/hooks/useFeeds";
-import { useSession } from "next-auth/react";
 import logger from "@/utils/logger";
 import { LoadingStatusModal } from "@/components/ui/loading-status-modal";
 import { LoadingTips } from "@/components/explore/LoadingTips";
@@ -38,12 +34,10 @@ export default function FeedsPage() {
   const [operationError, setOperationError] = useState<string | null>(null);
   const [isApiCallLoading, setIsApiCallLoading] = useState(false);
 
-  const { data: session, status: sessionStatus } = useSession();
-
   useEffect(() => {
     clearFeedHookError();
     setOperationError(null);
-  }, [sessionStatus, clearFeedHookError]);
+  }, [clearFeedHookError]);
 
   const handleFormSubmit = async (
     feedData: FeedCreateData | FeedUpdateData
@@ -135,25 +129,11 @@ export default function FeedsPage() {
     clearFeedHookError();
   };
 
-  const handleAddNewFeed = () => {
-    if (sessionStatus === "unauthenticated") {
-      toast.error("Please sign in to create a new feed.");
-      return;
-    }
-    if (sessionStatus === "loading") return;
-
-    setEditingFeed(null);
-    setShowFeedForm(true);
-    setOperationError(null);
-    clearFeedHookError();
-  };
-
   const displayError = feedHookError || operationError;
 
   // isLoadingPageData represents the state where we are waiting for the initial list of feeds or session
   const isLoadingPageData =
-    sessionStatus === "loading" ||
-    (isLoadingFeedsHook && feeds.length === 0 && !feedHookError);
+    isLoadingFeedsHook && feeds.length === 0 && !feedHookError;
 
   // Find any feeds that are currently processing
   const processingFeeds = useMemo(
@@ -231,50 +211,29 @@ export default function FeedsPage() {
                     </p>
                   </div>
                 </div>
-                {sessionStatus === "unauthenticated" && !isLoadingPageData && (
+                {isLoadingPageData && (
                   <div className="text-center py-6 bg-yellow-50 border border-yellow-200 rounded-md">
-                    <p className="text-yellow-700">
-                      Please{" "}
-                      <Link
-                        href="/signin?callbackUrl=/feeds"
-                        className="font-bold underline hover:text-yellow-800"
-                      >
-                        sign in
-                      </Link>{" "}
-                      to view and manage your locations.
-                    </p>
-                  </div>
-                )}
-                {sessionStatus === "authenticated" && !isLoadingPageData && (
-                  <div className="text-center py-6 bg-blue-50 border border-blue-200 rounded-md mt-4">
-                    <p className="text-blue-700">
-                      We currently only support one location. Please delete your
-                      existing location to start a new search.
-                    </p>
+                    <p className="text-yellow-700">Loading...</p>
                   </div>
                 )}
               </div>
 
               {/* Centralized Loading Spinner for initial feed list load */}
-              {isLoadingPageData &&
-                sessionStatus === "authenticated" &&
-                !displayError && (
-                  <div className="flex justify-center items-center py-10">
-                    <ArrowPathIcon className="h-10 w-10 text-orange-500 animate-spin" />
-                  </div>
-                )}
+              {isLoadingPageData && !displayError && (
+                <div className="flex justify-center items-center py-10">
+                  <ArrowPathIcon className="h-10 w-10 text-orange-500 animate-spin" />
+                </div>
+              )}
 
               {/* Display FeedList only when not in initial loading and authenticated */}
-              {!isLoadingPageData &&
-                sessionStatus === "authenticated" &&
-                !displayError && (
-                  <FeedList
-                    feeds={feeds}
-                    onEdit={handleEditFeed}
-                    onDelete={handleDeleteFeed}
-                    isLoading={isMutatingFeedHook || isApiCallLoading}
-                  />
-                )}
+              {!isLoadingPageData && !displayError && (
+                <FeedList
+                  feeds={feeds}
+                  onEdit={handleEditFeed}
+                  onDelete={handleDeleteFeed}
+                  isLoading={isMutatingFeedHook || isApiCallLoading}
+                />
+              )}
             </>
           )}
         </div>

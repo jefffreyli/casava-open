@@ -9,7 +9,6 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
-import logger from "@/utils/logger";
 
 interface ActiveProcessingFeedsProps {
   feeds: Feed[];

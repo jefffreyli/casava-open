@@ -58,7 +58,7 @@ export async function verifyEmbeddingsFlow(): Promise<void> {
       );
 
       logger.info(`[VerifyEmbeddingsFlow] Search returned ${searchResults.length} results:`, 
-        searchResults.map(r => ({ id: r.id, score: r.score, city: r.metadata.city }))
+        searchResults.map(r => ({ listing_id: r.listing_id, score: r.score, city: r.metadata.city }))
       );
     }
 

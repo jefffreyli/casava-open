@@ -1,4 +1,5 @@
 import { Listing } from "@/types";
+import { ListingIntent, ListingSource } from "@/types/listing";
 
 // Backend listing format (StandardizedListing)
 export interface BackendListing {
@@ -34,7 +35,9 @@ export interface BackendListing {
 /**
  * Convert backend listing format to frontend listing format
  */
-export function transformBackendToFrontend(backendListing: BackendListing): Listing {
+export function transformBackendToFrontend(
+  backendListing: BackendListing
+): Listing {
   return {
     id: backendListing.casavaId,
     casavaId: backendListing.casavaId,
@@ -60,17 +63,34 @@ export function transformBackendToFrontend(backendListing: BackendListing): List
     genderPreference: backendListing.genderPreference,
     contactInfo: backendListing.contact.phone || backendListing.contact.email,
     postUrl: backendListing.url,
-    intent: "OFFERING" as any, // Default assumption
-    source: backendListing.source as any,
+    intent: "OFFERING" as ListingIntent, // Default assumption
+    source: backendListing.source as ListingSource,
     createdAt: backendListing.dateAdded.toISOString(),
     updatedAt: backendListing.lastUpdated.toISOString(),
   };
 }
 
+interface FrontendPreferences {
+  budget?: {
+    min?: number;
+    max?: number;
+  };
+  bedrooms?: number;
+  bathrooms?: number;
+  city?: string;
+  lifestyle?: string[];
+  priorities?: string[];
+  move_in_date?: string;
+  duration?: string;
+  additional_requirements?: string;
+}
+
 /**
  * Convert frontend preferences to backend UserPreferences format
  */
-export function transformPreferencesToBackend(preferences: any) {
+export function transformPreferencesToBackend(
+  preferences: FrontendPreferences
+) {
   return {
     budget: {
       min: preferences.budget?.min || 0,

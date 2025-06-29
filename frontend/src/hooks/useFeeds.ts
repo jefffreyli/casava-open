@@ -11,10 +11,6 @@ const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 const API_BASE_URL = IS_DEV ? "/api/backend" : PROD_API_URL;
 
-const FEED_URLS = [
-  "https://seattle.craigslist.org/search/see/sub#search=2~gallery~0",
-];
-
 export interface FeedCreateData {
   name: string;
   destination: string;
@@ -57,9 +53,13 @@ interface CreateFeedApiResponse {
   message: string;
   feed: BackendFeedResponseData;
   feeds?: BackendFeedResponseData[]; // Multiple feeds for city-based sharing
-  listings?: any[];
+  listings?: unknown[];
   isNewCity?: boolean; // Whether this is a new city or existing
   existingListings?: number; // Number of existing listings available
+}
+
+interface ApiError extends Error {
+  status?: number;
 }
 
 interface UseFeedsReturn {
@@ -85,7 +85,7 @@ export default function useFeeds(): UseFeedsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { data: session, status: sessionStatus } = useSession();
+  const { status: sessionStatus } = useSession();
   const { isBackendSessionReady, currentReadyBackendUserId } =
     useBackendSession();
 
@@ -153,7 +153,7 @@ export default function useFeeds(): UseFeedsReturn {
     };
   };
 
-  const handleApiError = useCallback((err: any, context: string) => {
+  const handleApiError = useCallback((err: ApiError, context: string) => {
     const errorMessage = err.message || `Unknown error in ${context}.`;
     logger.error(`[useFeeds] ${context} error:`, errorMessage, err);
     setError(errorMessage);
@@ -167,10 +167,7 @@ export default function useFeeds(): UseFeedsReturn {
 
   const fetchFeeds = useCallback(
     async (isPollingCall: boolean = false) => {
-      if (
-        sessionStatus !== "authenticated" ||
-        !activeBackendUserId
-      ) {
+      if (sessionStatus !== "authenticated" || !activeBackendUserId) {
         if (!isPollingCall) {
           logger.debug(
             `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}, activeBackendUserId: ${activeBackendUserId}`
@@ -206,8 +203,8 @@ export default function useFeeds(): UseFeedsReturn {
             errorData.message ||
               errorData.error ||
               `Failed to fetch feeds: ${response.statusText}`
-          );
-          (err as any).status = response.status;
+          ) as ApiError;
+          err.status = response.status;
           throw err;
         }
         const data: BackendFeedResponseData[] = await response.json();
@@ -218,20 +215,14 @@ export default function useFeeds(): UseFeedsReturn {
               new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           )
         );
-      } catch (err: any) {
-        handleApiError(err, "fetchFeeds");
+      } catch (err: unknown) {
+        handleApiError(err as ApiError, "fetchFeeds");
         if (!isPollingCall) setFeeds([]);
       } finally {
         if (!isPollingCall) setIsLoading(false);
       }
     },
-    [
-      activeBackendUserId,
-      clearError,
-      sessionStatus,
-      isBackendSessionReady,
-      handleApiError,
-    ]
+    [activeBackendUserId, clearError, sessionStatus, handleApiError]
   );
 
   useEffect(() => {
@@ -249,7 +240,13 @@ export default function useFeeds(): UseFeedsReturn {
             (!activeBackendUserId || !isBackendSessionReady))
       );
     }
-  }, [fetchFeeds, sessionStatus, activeBackendUserId, isBackendSessionReady]);
+  }, [
+    fetchFeeds,
+    sessionStatus,
+    activeBackendUserId,
+    isBackendSessionReady,
+    feeds.length,
+  ]);
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
@@ -289,7 +286,7 @@ export default function useFeeds(): UseFeedsReturn {
         clearInterval(intervalId);
       }
     };
-  }, [feeds, fetchFeeds, isBackendSessionReady, sessionStatus]);
+  }, [feeds, fetchFeeds, isBackendSessionReady, sessionStatus, feeds.length]);
 
   const createFeed = async (feedData: FeedCreateData): Promise<Feed | null> => {
     if (
@@ -327,29 +324,38 @@ export default function useFeeds(): UseFeedsReturn {
           errorData.error ||
             errorData.message ||
             `Failed to create feed: ${response.statusText}`
-        );
-        (err as any).status = response.status;
+        ) as ApiError;
+        err.status = response.status;
         throw err;
       }
       const apiResponse: CreateFeedApiResponse = await response.json();
-      
+
       if (apiResponse.isNewCity === false) {
         // Existing feeds found - user now has access to them
         logger.info(
-          `[useFeeds] User granted access to existing feeds for "${feedData.destination}". Found ${apiResponse.feeds?.length || 1} feeds with ${apiResponse.existingListings || 0} listings.`
+          `[useFeeds] User granted access to existing feeds for "${
+            feedData.destination
+          }". Found ${apiResponse.feeds?.length || 1} feeds with ${
+            apiResponse.existingListings || 0
+          } listings.`
         );
-        
+
         // Update feeds list with all accessible feeds for this city
-        const accessibleFeeds = (apiResponse.feeds || [apiResponse.feed]).map(mapBackendFeedToFrontend);
+        const accessibleFeeds = (apiResponse.feeds || [apiResponse.feed]).map(
+          mapBackendFeedToFrontend
+        );
         setFeeds((prevFeeds) => {
           // Add new feeds to the list, avoiding duplicates
-          const existingIds = new Set(prevFeeds.map(f => f.id));
-          const newFeeds = accessibleFeeds.filter(f => !existingIds.has(f.id));
+          const existingIds = new Set(prevFeeds.map((f) => f.id));
+          const newFeeds = accessibleFeeds.filter(
+            (f) => !existingIds.has(f.id)
+          );
           return [...newFeeds, ...prevFeeds].sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
         });
-        
+
         return accessibleFeeds[0]; // Return the primary feed
       } else {
         // New city - feeds are being created and processed
@@ -366,8 +372,8 @@ export default function useFeeds(): UseFeedsReturn {
         );
         return newFeed;
       }
-    } catch (err: any) {
-      handleApiError(err, "createFeed");
+    } catch (err: unknown) {
+      handleApiError(err as ApiError, "createFeed");
       return null;
     } finally {
       setIsMutating(false);
@@ -406,8 +412,8 @@ export default function useFeeds(): UseFeedsReturn {
           errorData.message ||
             errorData.error ||
             `Failed to update feed: ${response.statusText}`
-        );
-        (err as any).status = response.status;
+        ) as ApiError;
+        err.status = response.status;
         throw err;
       }
       const updatedBackendFeed: BackendFeedResponseData = await response.json();
@@ -416,8 +422,8 @@ export default function useFeeds(): UseFeedsReturn {
         prevFeeds.map((f) => (f.id === feedId ? updatedFeed : f))
       );
       return updatedFeed;
-    } catch (err: any) {
-      handleApiError(err, `updateFeed (ID: ${feedId})`);
+    } catch (err: unknown) {
+      handleApiError(err as ApiError, `updateFeed (ID: ${feedId})`);
       return null;
     } finally {
       setIsMutating(false);
@@ -451,14 +457,14 @@ export default function useFeeds(): UseFeedsReturn {
           errorData.message ||
             errorData.error ||
             `Failed to delete feed: ${response.statusText}`
-        );
-        (err as any).status = response.status;
+        ) as ApiError;
+        err.status = response.status;
         throw err;
       }
       setFeeds((prevFeeds) => prevFeeds.filter((f) => f.id !== feedId));
       return true;
-    } catch (err: any) {
-      handleApiError(err, `deleteFeed (ID: ${feedId})`);
+    } catch (err: unknown) {
+      handleApiError(err as ApiError, `deleteFeed (ID: ${feedId})`);
       return false;
     } finally {
       setIsMutating(false);

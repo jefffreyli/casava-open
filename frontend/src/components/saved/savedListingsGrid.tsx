@@ -8,8 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { RefreshButton } from "@/components/ui/refresh-button";
 
 // Loading dots animation component
 const LoadingDots = () => (

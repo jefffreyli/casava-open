@@ -24,7 +24,6 @@ const LoadingDots = () => (
 interface ListingsGridProps {
   listings: Listing[];
   isLoading: boolean; // Indicates if parent is loading more items for THIS grid
-  hasMore: boolean; // Prop from parent, though primarily used by parent for intersection observer
   sortBy: string;
   onSortByChange: (newSortValue: string) => void;
 }
@@ -32,7 +31,6 @@ interface ListingsGridProps {
 export function ListingsGrid({
   listings,
   isLoading = false, // Default to false
-  hasMore,
   sortBy,
   onSortByChange,
 }: ListingsGridProps) {
@@ -84,21 +82,12 @@ export function ListingsGrid({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 relative">
-        {listings.map((listing, index) => {
-          let position: "left" | "middle" | "right" = "middle";
-          // Ensure listings.length is greater than 0 before modulo, though map handles empty.
-          if (listings.length > 0) {
-            position =
-              index % 3 === 0 ? "left" : index % 3 === 1 ? "middle" : "right";
-          }
-          return (
-            <ListingCard
-              key={`${listing.id}-${index}`} // Compound key to ensure uniqueness
-              listing={listing}
-              position={position}
-            />
-          );
-        })}
+        {listings.map((listing, index) => (
+          <ListingCard
+            key={`${listing.id}-${index}`} // Compound key to ensure uniqueness
+            listing={listing}
+          />
+        ))}
       </div>
 
       {/* This component itself doesn't show a "loading more" spinner for the whole grid when items are already present.

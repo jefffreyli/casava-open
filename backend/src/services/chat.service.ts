@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { embeddingService } from "./embedding.service.js";
+import { EmbeddingService } from "./embedding.service.js";
 import { prisma } from "../utils/prisma.js";
 import logger from "../utils/logger.js";
 import {
@@ -40,12 +40,14 @@ export interface ChatResponse {
 
 export class ChatService {
   private ai: GoogleGenAI;
+  private embeddingService: EmbeddingService;
   private conversationHistory: Map<string, ChatMessage[]> = new Map();
 
   constructor() {
     this.ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY!,
     });
+    this.embeddingService = new EmbeddingService();
   }
 
   /**
@@ -75,7 +77,7 @@ export class ChatService {
       const searchQuery = this.buildSearchQuery(userMessage, preferences);
 
       // Get similar listings using embeddings
-      const searchResults = await embeddingService.searchSimilarListings(
+      const searchResults = await this.embeddingService.searchSimilarListings(
         searchQuery,
         [preferences.city],
         6
@@ -83,7 +85,7 @@ export class ChatService {
 
       // Fetch full listing details
       const listings = await this.fetchListingDetails(
-        searchResults.map((r) => r.id)
+        searchResults.map((r) => r.listing_id)
       );
 
       // Filter listings based on preferences

@@ -8,14 +8,9 @@ import { useSearchAndFilter } from "@/hooks/useSearchAndFilter";
 interface ListingTabViewProps {
   listings: Listing[];
   isLoading: boolean;
-  onRefresh: () => void;
 }
 
-export function ListingTabView({
-  listings,
-  isLoading,
-  onRefresh,
-}: ListingTabViewProps) {
+export function ListingTabView({ listings, isLoading }: ListingTabViewProps) {
   // 1. All hooks at the top level
   const [activeTab, setActiveTab] = React.useState<ListingIntent | "ALL">(
     "ALL"
@@ -134,7 +129,6 @@ export function ListingTabView({
       <ListingsGrid
         listings={filteredListings}
         isLoading={isLoading}
-        hasMore={false}
         sortBy="newest"
         onSortByChange={() => {}}
       />

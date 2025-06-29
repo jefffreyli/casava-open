@@ -55,7 +55,10 @@ const processStatusQueue = async (session: SessionContextValue["data"]) => {
       broadcastUpdate();
     }
   } catch (err) {
-    logger.error("Error fetching batch save status:", err);
+    logger.error(
+      "Error fetching batch save status:",
+      err instanceof Error ? err : String(err)
+    );
     // On error, re-queue the failed IDs for a later attempt.
     idsToCheck.forEach((id) => statusUpdateQueue.add(id));
   }
@@ -114,7 +117,10 @@ export const useSavedListings = () => {
         savedStatusMap.set(listingId, originalStatus);
         broadcastUpdate();
         toast.error("Failed to update saved status. Please try again.");
-        logger.error("Error in toggleSave:", err);
+        logger.error(
+          "Error in toggleSave:",
+          err instanceof Error ? err : String(err)
+        );
       }
     },
     [session]
@@ -162,7 +168,10 @@ export const useSavedListings = () => {
       broadcastUpdate();
       return data;
     } catch (err) {
-      logger.error("Error fetching saved listings:", err);
+      logger.error(
+        "Error fetching saved listings:",
+        err instanceof Error ? err : String(err)
+      );
       return [];
     }
   }, [session]);

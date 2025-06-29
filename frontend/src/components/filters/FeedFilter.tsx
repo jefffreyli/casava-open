@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { Loader2 } from "lucide-react";
 
 interface FeedFilterProps {
   feeds: Feed[];

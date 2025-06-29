@@ -69,7 +69,7 @@ export interface Listing {
 
   userId?: string;
   postId?: string; // e.g. Facebook post ID
-  attachments?: Array<any>; // For Facebook attachments
+  attachments?: Array<unknown>; // For Facebook attachments
   imageUrl?: string | string[]; // Keep for potential single image from some sources, prefer 'images'
 
   createdAt: string; // Added: When Casava first recorded it

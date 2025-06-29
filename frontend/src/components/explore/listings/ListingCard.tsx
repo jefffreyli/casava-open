@@ -1,7 +1,7 @@
 // src/components/listings/ListingCard.tsx
 import React, { useState } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
-import { truncateText, calculateRelativeTime } from "@/lib/utils";
+import { calculateRelativeTime } from "@/lib/utils";
 import {
   BookmarkIcon,
   ChevronLeftIcon,
@@ -20,27 +20,20 @@ import { toast } from "sonner";
 
 interface ListingCardProps {
   listing: Listing;
-  position: "left" | "middle" | "right";
 }
 
-export function ListingCard({ listing, position }: ListingCardProps) {
+export function ListingCard({ listing }: ListingCardProps) {
   const {
-    id,
+    title,
+    description,
     price,
+    imageUrl,
     address,
     availableFrom,
     availableTo,
-    imageUrl,
-    rooms,
-    bathrooms,
-    genderPreference,
-    utilitiesIncluded,
-    parking,
-    postTime,
-    description,
-    title,
-    intent,
     source,
+    intent,
+    postTime,
   } = listing;
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -67,12 +60,8 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     : "bg-white border-gray-200";
 
   const priceStyle = isLookingForHousing
-    ? "font-bold text-blue-600"
+    ? "font-bold text-primary"
     : "font-bold text-primary";
-
-  const badgeStyle = isLookingForHousing
-    ? "bg-blue-100 border border-blue-300 text-blue-700"
-    : "bg-primary/10 border border-primary text-primary";
 
   // Source badge style based on platform
   const sourceBadgeStyle = isFromCraigslist
@@ -86,30 +75,6 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     : isFromFurnishedFinder
     ? "bg-yellow-100 border border-yellow-300 text-yellow-700"
     : "bg-gray-100 border border-gray-300 text-gray-700";
-
-  // Customize display text based on intent
-  const titleText =
-    title ||
-    `${rooms || 0} ${(rooms || 0) === 1 ? "Room" : "Rooms"} in ${
-      address?.city || "Unknown Location"
-    }`;
-
-  const badgeText = isLookingForHousing
-    ? "Looking for Housing"
-    : "Housing Available";
-
-  const badgeIcon = isLookingForHousing ? (
-    <MagnifyingGlassIcon className="w-3.5 h-3.5" />
-  ) : isFromFacebook ? (
-    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-    </svg>
-  ) : (
-    // For Airbnb and other sources, we can use a generic home icon or the Facebook icon as fallback
-    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-    </svg>
-  );
 
   const capitalizeCityName = (city: string): string => {
     // Special cases for city names
@@ -244,12 +209,6 @@ export function ListingCard({ listing, position }: ListingCardProps) {
     }
     return imageUrl ? [imageUrl] : [];
   }, [listing.images, imageUrl]);
-
-  // Calculate visible dots for carousel
-  const visibleDots = React.useMemo(() => {
-    if (imageUrls.length <= 5) return imageUrls.length;
-    return 5;
-  }, [imageUrls.length]);
 
   // Calculate which dots to show when we have more than 5 images
   const getVisibleDotIndices = React.useCallback(() => {
@@ -442,7 +401,7 @@ export function ListingCard({ listing, position }: ListingCardProps) {
             {/* Title and price */}
             <div className="mb-1">
               <h3 className="text-base font-bold text-gray-900 mb-1 line-clamp-2 min-h-[2.5rem] font-['JetBrains_Mono']">
-                {titleText}
+                {title}
               </h3>
               <p className={`text-md ${priceStyle} font-['JetBrains_Mono']`}>
                 {formatPrice(price)}

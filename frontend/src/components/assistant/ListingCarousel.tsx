@@ -51,7 +51,7 @@ export function ListingCarousel({
           compact={compact}
           onSave={onSaveListing}
           onViewDetails={onViewListing}
-          isSaved={savedListingIds.includes(listings[0].casavaId)}
+          isSaved={savedListingIds.includes(listings[0].casavaId || "")}
         />
       </div>
     );
@@ -95,7 +95,7 @@ export function ListingCarousel({
                 compact={compact}
                 onSave={onSaveListing}
                 onViewDetails={onViewListing}
-                isSaved={savedListingIds.includes(listing.casavaId)}
+                isSaved={savedListingIds.includes(listing.casavaId || "")}
               />
             </div>
           ))}

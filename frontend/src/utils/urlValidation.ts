@@ -1,7 +1,7 @@
 interface ValidationResult {
   isValid: boolean;
-  error?: string;
   sanitizedUrl?: string;
+  error?: string;
 }
 
 /**
@@ -57,7 +57,7 @@ export const validateCraigslistUrl = (url: string): ValidationResult => {
       isValid: true,
       sanitizedUrl: sanitizedUrl.toString(),
     };
-  } catch (error) {
+  } catch {
     return {
       isValid: false,
       error: "Please enter a valid URL",

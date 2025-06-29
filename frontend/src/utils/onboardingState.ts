@@ -23,7 +23,10 @@ export const saveOnboardingState = (
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stateWithTimestamp));
     logger.info("[OnboardingState] Saved onboarding state", stateWithTimestamp);
   } catch (error) {
-    logger.error("[OnboardingState] Failed to save onboarding state:", error);
+    logger.error(
+      "[OnboardingState] Failed to save onboarding state:",
+      error instanceof Error ? error : String(error)
+    );
   }
 };
 
@@ -45,7 +48,10 @@ export const getOnboardingState = (): OnboardingState | null => {
     logger.info("[OnboardingState] Retrieved onboarding state", state);
     return state;
   } catch (error) {
-    logger.error("[OnboardingState] Failed to get onboarding state:", error);
+    logger.error(
+      "[OnboardingState] Failed to get onboarding state:",
+      error instanceof Error ? error : String(error)
+    );
     return null;
   }
 };
@@ -55,7 +61,10 @@ export const clearOnboardingState = () => {
     localStorage.removeItem(STORAGE_KEY);
     logger.info("[OnboardingState] Cleared onboarding state");
   } catch (error) {
-    logger.error("[OnboardingState] Failed to clear onboarding state:", error);
+    logger.error(
+      "[OnboardingState] Failed to clear onboarding state:",
+      error instanceof Error ? error : String(error)
+    );
   }
 };
 
