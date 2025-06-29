@@ -31,7 +31,7 @@ export function Header() {
         {/* Left section with logo */}
         <div className="flex items-center">
           <Link href={user ? "/explore" : "/"} className="flex items-center">
-            <Image src="/logo.svg" alt="Logo" width={32} height={32} />
+            <Image src="/casava.svg" alt="Logo" width={110} height={110} />
           </Link>
         </div>
 

@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -373,7 +374,7 @@ export default function AssistantResultsPage() {
                         <h3 className="text-base font-semibold text-gray-900 truncate pr-2">
                           {listing.title}
                         </h3>
-                        <span className="text-lg font-bold text-gray-900 whitespace-nowrap">
+                        <span className="text-lg text-gray-900 whitespace-nowrap">
                           {listing.price}
                         </span>
                       </div>
