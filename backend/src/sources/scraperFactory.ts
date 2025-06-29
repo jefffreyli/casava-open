@@ -6,6 +6,7 @@ import { FacebookScraper } from "./facebook/index.js";
 import { FacebookApifyScraper } from "./facebook-apify/index.js";
 import { RednoteApifyScraper } from "./rednote-apify/index.js";
 import { AirbnbScraper } from "./airbnb/index.js";
+import { FurnishedFinderScraper } from "./furnishedfinder/index.js";
 
 /**
  * Factory function to get the appropriate scraper instance for a given source
@@ -30,6 +31,9 @@ export function getScraper(source: Source): IScraper {
     case "airbnb":
       return new AirbnbScraper();
 
+    case "furnishedfinder":
+      return new FurnishedFinderScraper();
+
     default:
       throw new Error(`Unsupported source type: ${source.type}`);
   }
@@ -40,7 +44,14 @@ export function getScraper(source: Source): IScraper {
  * @returns Array of supported scraper type strings
  */
 export function getSupportedScraperTypes(): string[] {
-  return ["craigslist", "facebook", "facebook-apify", "rednote-apify", "airbnb"];
+  return [
+    "craigslist",
+    "facebook",
+    "facebook-apify",
+    "rednote-apify",
+    "airbnb",
+    "furnishedfinder",
+  ];
 }
 
 /**

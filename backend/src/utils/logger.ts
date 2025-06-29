@@ -1,16 +1,32 @@
 // backend/src/utils/logger.ts
 import winston from "winston";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { getFirstAppReference, formatFileLineReference } from "./stackTrace.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const { createLogger, format, transports } = winston;
 const { combine, timestamp, printf, colorize, errors } = format;
 
+const logFilePath = path.join(__dirname, "../../log.txt");
+
+// Clear the log file on server start
+try {
+  fs.writeFileSync(logFilePath, "");
+} catch (err) {
+  // eslint-disable-next-line no-console
+  console.error("Failed to clear log.txt on startup:", err);
+}
+
 const logFormat = printf(
   ({ level, message, timestamp: ts, stack, ...metadata }) => {
     let msg = `${ts} ${level}: ${message}`;
-    
+
     // Extract file:line reference from stack if available
-    if (stack && typeof stack === 'string') {
+    if (stack && typeof stack === "string") {
       const fileLineRef = getFirstAppReference(stack);
       if (fileLineRef) {
         msg += ` at ${formatFileLineReference(fileLineRef)}`;
@@ -55,6 +71,12 @@ const logger = createLogger({
       stderrLevels: ["error"],
       handleExceptions: true, // Winston will handle uncaught exceptions
       handleRejections: true, // Winston will handle unhandled promise rejections
+    }),
+    new transports.File({
+      filename: logFilePath,
+      handleExceptions: true,
+      handleRejections: true,
+      level: "debug", // Log everything to file
     }),
   ],
   exitOnError: false, // Do not exit on handled exceptions by Winston
