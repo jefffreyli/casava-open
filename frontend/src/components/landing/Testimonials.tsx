@@ -1,6 +1,6 @@
 import React from "react";
 
-// Testimonials data
+// Data
 const testimonials = [
   {
     id: 1,
@@ -52,7 +52,7 @@ const testimonials = [
   },
 ];
 
-// Triple testimonials for seamless infinite scroll
+// Triple testimonials for infinite scroll
 const scrollingTestimonials = [
   ...testimonials,
   ...testimonials,
@@ -63,16 +63,14 @@ const Testimonials = () => {
   return (
     <section className="w-full bg-gray-50 py-32 flex justify-center">
       <div className="max-w-5xl w-full flex flex-col items-center px-4">
-        {/* Top Area */}
         <h2 className="text-3xl md:text-4xl font-medium text-center mb-3 text-gray-800">
           Don&apos;t just take our word for it.
         </h2>
         <p className="text-center text-gray-500 mb-8 max-w-2xl">
-          Join hundreds of students and interns who&apos;ve found their perfect
-          sublet with Casava.
+          Join hundreds of students and interns who&apos;ve found their sublet
+          with Casava.
         </p>
 
-        {/* Horizontal Auto-Scroll Area */}
         <div className="w-full overflow-hidden">
           <div
             className="flex gap-4 animate-scroll"

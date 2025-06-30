@@ -149,6 +149,14 @@ export function ChatInterface({
             <div className="text-sm">
               <span className="font-medium">Your preferences:</span>
               <span className="text-gray-600 ml-2">
+                {preferences.city && (
+                  <>
+                    <span className="font-medium text-orange-600">
+                      {preferences.city}
+                    </span>
+                    {" • "}
+                  </>
+                )}
                 ${preferences.budget?.min || 0} - $
                 {preferences.budget?.max || 3000}/mo,{" "}
                 {preferences.bedrooms || "Any"} bed,{" "}

@@ -51,6 +51,26 @@ export class ChatService {
   }
 
   /**
+   * Map full display city names to short city names used in embeddings
+   */
+  private mapCityForEmbedding(displayName: string): string {
+    // Common display name to embedding city name mappings
+    const cityMappings: { [key: string]: string } = {
+      "Seattle, WA, USA": "Seattle",
+      "San Francisco, CA, USA": "San Francisco",
+      "New York, NY, USA": "New York",
+      "Los Angeles, CA, USA": "Los Angeles",
+      "Portland, OR, USA": "Portland",
+      "Vancouver, BC, Canada": "Vancouver",
+      "Oakland, CA, USA": "Oakland",
+      "Berkeley, CA, USA": "Berkeley",
+    };
+
+    // Return mapped name or extract first part before comma
+    return cityMappings[displayName] || displayName.split(",")[0].trim();
+  }
+
+  /**
    * Process a chat message and return AI response with relevant listings
    */
   async processMessage(
@@ -76,10 +96,13 @@ export class ChatService {
       // Build search query from user message and preferences
       const searchQuery = this.buildSearchQuery(userMessage, preferences);
 
+      // Map display city name to embedding city name
+      const embeddingCity = this.mapCityForEmbedding(preferences.city);
+
       // Get similar listings using embeddings
       const searchResults = await this.embeddingService.searchSimilarListings(
         searchQuery,
-        [preferences.city],
+        [embeddingCity],
         6
       );
 

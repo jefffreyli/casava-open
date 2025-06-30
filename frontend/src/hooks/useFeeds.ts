@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Feed, FeedSource, InitialScrapeStatusType } from "@/types/feed";
 import { useSession, signOut } from "next-auth/react";
-import { useBackendSession } from "@/contexts/BackendSessionContext";
+
 import logger from "@/utils/logger";
 
 const IS_DEV = process.env.NODE_ENV === "development";
@@ -86,27 +86,17 @@ export default function useFeeds(): UseFeedsReturn {
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { status: sessionStatus } = useSession();
-  const { isBackendSessionReady, currentReadyBackendUserId } =
-    useBackendSession();
-
-  const activeBackendUserId = isBackendSessionReady
-    ? currentReadyBackendUserId
-    : null;
 
   const feedsCacheKey = useMemo(() => {
-    if (
-      sessionStatus !== "authenticated" ||
-      !activeBackendUserId ||
-      feeds.length === 0
-    ) {
+    if (sessionStatus !== "authenticated" || feeds.length === 0) {
       return null;
     }
     const feedIds = feeds
       .map((f) => f.id)
       .sort()
       .join(",");
-    return `feedsState-user-${activeBackendUserId}-ids-${feedIds}`;
-  }, [feeds, activeBackendUserId, sessionStatus]);
+    return `feedsState-authenticated-ids-${feedIds}`;
+  }, [feeds, sessionStatus]);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -167,24 +157,19 @@ export default function useFeeds(): UseFeedsReturn {
 
   const fetchFeeds = useCallback(
     async (isPollingCall: boolean = false) => {
-      if (sessionStatus !== "authenticated" || !activeBackendUserId) {
+      if (sessionStatus !== "authenticated") {
         if (!isPollingCall) {
           logger.debug(
-            `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}, activeBackendUserId: ${activeBackendUserId}`
+            `[useFeeds] Skipping fetchFeeds. sessionStatus: ${sessionStatus}`
           );
           setFeeds([]);
-          setIsLoading(
-            sessionStatus === "loading" ||
-              (sessionStatus === "authenticated" && !activeBackendUserId)
-          );
+          setIsLoading(sessionStatus === "loading");
         }
         return;
       }
 
       if (!isPollingCall) {
-        logger.info(
-          `[useFeeds] Fetching feeds for user ID: ${activeBackendUserId}`
-        );
+        logger.info(`[useFeeds] Fetching feeds for authenticated user`);
         setIsLoading(true);
       }
       clearError();
@@ -215,6 +200,9 @@ export default function useFeeds(): UseFeedsReturn {
               new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           )
         );
+        logger.info(
+          `[useFeeds] Successfully fetched ${mappedFeeds.length} feeds`
+        );
       } catch (err: unknown) {
         handleApiError(err as ApiError, "fetchFeeds");
         if (!isPollingCall) setFeeds([]);
@@ -222,31 +210,17 @@ export default function useFeeds(): UseFeedsReturn {
         if (!isPollingCall) setIsLoading(false);
       }
     },
-    [activeBackendUserId, clearError, sessionStatus, handleApiError]
+    [clearError, sessionStatus, handleApiError]
   );
 
   useEffect(() => {
-    if (
-      sessionStatus === "authenticated" &&
-      activeBackendUserId &&
-      isBackendSessionReady
-    ) {
+    if (sessionStatus === "authenticated") {
       fetchFeeds();
     } else {
       if (feeds.length > 0) setFeeds([]);
-      setIsLoading(
-        sessionStatus === "loading" ||
-          (sessionStatus === "authenticated" &&
-            (!activeBackendUserId || !isBackendSessionReady))
-      );
+      setIsLoading(sessionStatus === "loading");
     }
-  }, [
-    fetchFeeds,
-    sessionStatus,
-    activeBackendUserId,
-    isBackendSessionReady,
-    feeds.length,
-  ]);
+  }, [fetchFeeds, sessionStatus, feeds.length]);
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
@@ -261,11 +235,7 @@ export default function useFeeds(): UseFeedsReturn {
         ].includes(f.initialScrapeStatus)
     );
 
-    if (
-      activeProcessingFeeds &&
-      isBackendSessionReady &&
-      sessionStatus === "authenticated"
-    ) {
+    if (activeProcessingFeeds && sessionStatus === "authenticated") {
       logger.debug(
         "[useFeeds] Active initial scrapes detected, starting polling."
       );
@@ -286,22 +256,14 @@ export default function useFeeds(): UseFeedsReturn {
         clearInterval(intervalId);
       }
     };
-  }, [feeds, fetchFeeds, isBackendSessionReady, sessionStatus, feeds.length]);
+  }, [feeds, fetchFeeds, sessionStatus, feeds.length]);
 
   const createFeed = async (feedData: FeedCreateData): Promise<Feed | null> => {
-    if (
-      sessionStatus !== "authenticated" ||
-      !activeBackendUserId ||
-      !isBackendSessionReady
-    ) {
-      setError(
-        "User not authenticated or backend session not ready to create feed."
-      );
+    if (sessionStatus !== "authenticated") {
+      setError("User not authenticated to create feed.");
       return null;
     }
-    logger.info(
-      `[useFeeds] Creating new feed: "${feedData.name}" for user ID: ${activeBackendUserId}`
-    );
+    logger.info(`[useFeeds] Creating new feed: "${feedData.name}"`);
     setIsMutating(true);
     clearError();
     try {
@@ -384,14 +346,8 @@ export default function useFeeds(): UseFeedsReturn {
     feedId: string,
     feedData: FeedUpdateData
   ): Promise<Feed | null> => {
-    if (
-      sessionStatus !== "authenticated" ||
-      !activeBackendUserId ||
-      !isBackendSessionReady
-    ) {
-      setError(
-        "User not authenticated or backend session not ready to update feed."
-      );
+    if (sessionStatus !== "authenticated") {
+      setError("User not authenticated to update feed.");
       return null;
     }
     logger.info(`[useFeeds] Updating feed ID: ${feedId}`);
@@ -431,14 +387,8 @@ export default function useFeeds(): UseFeedsReturn {
   };
 
   const deleteFeed = async (feedId: string): Promise<boolean> => {
-    if (
-      sessionStatus !== "authenticated" ||
-      !activeBackendUserId ||
-      !isBackendSessionReady
-    ) {
-      setError(
-        "User not authenticated or backend session not ready to delete feed."
-      );
+    if (sessionStatus !== "authenticated") {
+      setError("User not authenticated to delete feed.");
       return false;
     }
     logger.info(`[useFeeds] Deleting feed ID: ${feedId}`);

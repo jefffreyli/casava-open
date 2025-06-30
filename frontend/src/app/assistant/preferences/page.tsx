@@ -1,10 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useEffect } from "react";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   SparklesIcon,
   ChevronUpIcon,
   ChevronDownIcon,
@@ -13,6 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingTips } from "@/components/explore/LoadingTips";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { CitiesAPI, City } from "@/lib/cities-api";
+
+const IS_DEV = process.env.NODE_ENV === "development";
+const PROD_API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 
 type FormData = {
   budget: string;
@@ -20,6 +23,15 @@ type FormData = {
   bathrooms: number;
   lifestyle: string;
   priorities: string[];
+};
+
+const validateBudget = (value: string): boolean => {
+  const num = parseFloat(value);
+  return !isNaN(num) && num > 0 && num <= 50000;
+};
+
+const validateRoomCount = (value: number): boolean => {
+  return Number.isInteger(value) && value >= 1 && value <= 10;
 };
 
 const PRIORITY_CARDS = [
@@ -31,8 +43,10 @@ const PRIORITY_CARDS = [
 
 export default function AssistantPreferences() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
+  const { data: session, status } = useSession();
   const [isLoading, setIsLoading] = useState(false);
+  const [userCities, setUserCities] = useState<City[]>([]);
+  const [isLoadingCities, setIsLoadingCities] = useState(true);
   const [formData, setFormData] = useState<FormData>({
     budget: "",
     bedrooms: 1,
@@ -41,14 +55,79 @@ export default function AssistantPreferences() {
     priorities: [...PRIORITY_CARDS.map((card) => card.id)],
   });
 
+  // Fetch user cities on component mount
+  useEffect(() => {
+    // Don't fetch cities until session is loaded
+    if (status === "loading") {
+      console.log("Session still loading, waiting...");
+      return;
+    }
+
+    const fetchUserCities = async () => {
+      try {
+        console.log("Fetching user cities...");
+        console.log("Session status:", status);
+        console.log("Session data:", session);
+        console.log(
+          "API URL being used:",
+          IS_DEV ? "/api/backend" : PROD_API_URL
+        );
+        console.log("Environment:", process.env.NODE_ENV);
+
+        if (status === "unauthenticated") {
+          console.warn("⚠️ User is not authenticated, redirecting to login");
+          router.push("/signin");
+          return;
+        }
+
+        const cities = await CitiesAPI.getUserCities();
+        console.log("✅ User cities loaded successfully:", cities);
+        setUserCities(cities);
+
+        if (cities.length === 0) {
+          console.warn(
+            "⚠️ No cities found for user - user may not be authenticated or have no cities configured"
+          );
+        }
+      } catch (error) {
+        console.error("❌ Failed to fetch user cities:", error);
+        console.error("Error details:", {
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        });
+
+        // Try to get more details about the error
+        if (error instanceof Error && error.message.includes("HTTP")) {
+          console.error(
+            "This looks like an HTTP error - check Network tab for the actual response"
+          );
+        }
+      } finally {
+        setIsLoadingCities(false);
+      }
+    };
+
+    fetchUserCities();
+  }, [status, session, router]);
+
   const handleStepperChange = (
     field: "bedrooms" | "bathrooms",
     increment: boolean
   ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: Math.max(1, increment ? prev[field] + 1 : prev[field] - 1),
-    }));
+    setFormData((prev) => {
+      const currentValue = prev[field];
+      const newValue = increment ? currentValue + 1 : currentValue - 1;
+      const clampedValue = Math.max(1, Math.min(10, newValue));
+
+      if (!validateRoomCount(clampedValue)) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        [field]: clampedValue,
+      };
+    });
   };
 
   const handlePriorityMove = (index: number, direction: "up" | "down") => {
@@ -67,30 +146,44 @@ export default function AssistantPreferences() {
     }));
   };
 
-  const handleNext = () => {
-    if (currentStep < 2) {
-      setCurrentStep((prev) => prev + 1);
-    }
-  };
-
-  const handleBack = () => {
-    if (currentStep > 1) {
-      setCurrentStep((prev) => prev - 1);
+  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Only allow positive numbers
+    if (value === "" || (parseFloat(value) >= 0 && !isNaN(parseFloat(value)))) {
+      setFormData((prev) => ({
+        ...prev,
+        budget: value,
+      }));
     }
   };
 
   const handleSubmit = async () => {
+    // Validate all fields before submitting
+    if (!validateBudget(formData.budget)) {
+      return;
+    }
+
+    if (
+      !validateRoomCount(formData.bedrooms) ||
+      !validateRoomCount(formData.bathrooms)
+    ) {
+      return;
+    }
+
+    if (formData.lifestyle.trim().length < 10) {
+      return;
+    }
+
     setIsLoading(true);
 
     // Store preferences in localStorage for the results page
     const preferences = {
       budget: {
         min: 0,
-        max: parseInt(formData.budget) || 3000,
+        max: Math.min(parseFloat(formData.budget), 50000),
       },
       bedrooms: formData.bedrooms,
       bathrooms: formData.bathrooms,
-      city: "Seattle", // Default to Seattle for now - you may want to add city selection
       lifestyle: formData.lifestyle
         .split(",")
         .map((s) => s.trim())
@@ -98,25 +191,21 @@ export default function AssistantPreferences() {
       priorities: formData.priorities,
       moveInDate: new Date().toISOString().split("T")[0], // Default to today
       duration: "flexible",
+      city:
+        userCities.length > 0 ? userCities[0].displayName : "Seattle, WA, USA", // Include city from user's selected cities
     };
 
     localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    setIsLoading(false);
-
-    // Navigate to results page
+    // Navigate to results page immediately - the results page will handle loading
     router.push("/assistant/results");
   };
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center space-y-8">
-          <h2 className="text-2xl font-semibold text-gray-900">
-            Analyzing Listings...
-          </h2>
+        <div className="text-center space-y-4">
+          <h2 className="text-xl text-gray-900">Analyzing Listings...</h2>
           <LoadingTips />
           <p className="text-gray-600">
             Comparing thousands of listings to your unique preferences...
@@ -128,70 +217,122 @@ export default function AssistantPreferences() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-2xl mx-auto px-4 py-16">
-        <AnimatePresence mode="wait">
-          {/* Step 1: The Essentials */}
-          {currentStep === 1 && (
-            <motion.div
-              key="step1"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="bg-white rounded-2xl p-8 border border-gray-200"
-            >
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  The Essentials
-                </h1>
-                <p className="text-lg text-gray-600">
-                  Let&apos;s start with the basics.
-                </p>
-              </div>
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-white rounded-lg p-6 border border-gray-200">
+          <div className="mb-6">
+            <h1 className="text-2xl text-gray-900 mb-2">
+              Set Your Preferences
+            </h1>
+            <p className="text-gray-600">
+              Tell us what you&apos;re looking for so we can find your perfect
+              match.
+            </p>
 
-              <div className="space-y-6">
+            {/* City Display */}
+            {isLoadingCities ? (
+              <div className="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center animate-pulse">
+                    <span className="text-gray-500 text-sm">📍</span>
+                  </div>
+                  <div>
+                    <div className="h-4 bg-gray-300 rounded animate-pulse mb-2 w-32"></div>
+                    <div className="h-3 bg-gray-200 rounded animate-pulse w-48"></div>
+                  </div>
+                </div>
+              </div>
+            ) : userCities.length > 0 ? (
+              <div className="mt-4 bg-orange-50 border border-orange-200 rounded-lg p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
+                    <span className="text-white font-semibold text-sm">📍</span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-800">
+                      {userCities.length === 1
+                        ? `Searching in ${userCities[0].displayName}`
+                        : `Searching in ${userCities.length} Cities`}
+                    </h3>
+                    <p className="text-sm text-orange-600">
+                      {userCities.length === 1
+                        ? `Your search is focused on ${userCities[0].displayName} area listings`
+                        : `Cities: ${userCities
+                            .map((city) => city.displayName.split(",")[0])
+                            .join(", ")}`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
+                    <span className="text-white font-semibold text-sm">⚠️</span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-yellow-800">
+                      No Cities Configured
+                    </h3>
+                    <p className="text-sm text-yellow-600">
+                      Please set up your city preferences to get personalized
+                      results
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column - Basic Details */}
+            <div>
+              <h3 className="text-lg text-gray-900 mb-3">Basic Details</h3>
+
+              <div className="space-y-3">
                 {/* Budget */}
                 <div>
-                  <label className="text-base font-medium text-gray-900 mb-2 block">
+                  <label className="text-sm text-gray-700 mb-1 block">
                     Maximum Monthly Rent
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-lg text-gray-500">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
                       $
                     </span>
                     <Input
                       type="number"
-                      placeholder="2,500"
+                      placeholder="2500"
                       value={formData.budget}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          budget: e.target.value,
-                        }))
-                      }
-                      className="h-11 pl-8 rounded-full border-gray-200 focus:ring-orange-500"
+                      onChange={handleBudgetChange}
+                      min="0"
+                      max="50000"
+                      className="pl-8 border-gray-200 focus:ring-orange-500"
                     />
                   </div>
+                  {formData.budget && !validateBudget(formData.budget) && (
+                    <p className="text-xs text-red-600 mt-1">
+                      Please enter a valid budget between $1 and $50,000
+                    </p>
+                  )}
                 </div>
 
                 {/* Bedrooms & Bathrooms */}
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-base font-medium text-gray-900 mb-2 block">
+                    <label className="text-sm text-gray-700 mb-1 block">
                       Bedrooms
                     </label>
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => handleStepperChange("bedrooms", false)}
-                        className="h-10 w-10 rounded-full p-0"
+                        className="h-8 w-8 p-0"
                         disabled={formData.bedrooms <= 1}
                       >
                         -
                       </Button>
-                      <span className="text-lg font-semibold w-8 text-center">
+                      <span className="text-sm w-6 text-center">
                         {formData.bedrooms}
                       </span>
                       <Button
@@ -199,7 +340,8 @@ export default function AssistantPreferences() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleStepperChange("bedrooms", true)}
-                        className="h-10 w-10 rounded-full p-0"
+                        className="h-8 w-8 p-0"
+                        disabled={formData.bedrooms >= 10}
                       >
                         +
                       </Button>
@@ -207,21 +349,21 @@ export default function AssistantPreferences() {
                   </div>
 
                   <div>
-                    <label className="text-base font-medium text-gray-900 mb-2 block">
+                    <label className="text-sm text-gray-700 mb-1 block">
                       Bathrooms
                     </label>
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => handleStepperChange("bathrooms", false)}
-                        className="h-10 w-10 rounded-full p-0"
+                        className="h-8 w-8 p-0"
                         disabled={formData.bathrooms <= 1}
                       >
                         -
                       </Button>
-                      <span className="text-lg font-semibold w-8 text-center">
+                      <span className="text-sm w-6 text-center">
                         {formData.bathrooms}
                       </span>
                       <Button
@@ -229,7 +371,8 @@ export default function AssistantPreferences() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleStepperChange("bathrooms", true)}
-                        className="h-10 w-10 rounded-full p-0"
+                        className="h-8 w-8 p-0"
+                        disabled={formData.bathrooms >= 10}
                       >
                         +
                       </Button>
@@ -237,157 +380,115 @@ export default function AssistantPreferences() {
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="flex justify-end mt-8">
-                <Button
-                  onClick={handleNext}
-                  disabled={!formData.budget}
-                  className="px-8 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
-                >
-                  Continue
-                  <ChevronRightIcon className="ml-2 h-4 w-4" />
-                </Button>
+            {/* Right Column - Priorities */}
+            <div className="space-y-4">
+              <h3 className="text-lg text-gray-900 mb-3">Priorities</h3>
+
+              {/* Priorities List */}
+              <div>
+                <label className="text-sm text-gray-700 mb-2 block">
+                  What matters most? (Drag to reorder)
+                </label>
+                <div className="space-y-2">
+                  {formData.priorities.map((priorityId, index) => {
+                    const card = PRIORITY_CARDS.find(
+                      (c) => c.id === priorityId
+                    );
+                    if (!card) return null;
+
+                    return (
+                      <div
+                        key={card.id}
+                        className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
+                      >
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-600 text-xs">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm text-gray-900">
+                            {card.label}
+                          </h4>
+                          <p className="text-xs text-gray-600">
+                            {card.description}
+                          </p>
+                        </div>
+                        <div className="flex flex-col space-y-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handlePriorityMove(index, "up")}
+                            disabled={index === 0}
+                            className="h-5 w-5 p-0 hover:bg-gray-200"
+                          >
+                            <ChevronUpIcon className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handlePriorityMove(index, "down")}
+                            disabled={index === formData.priorities.length - 1}
+                            className="h-5 w-5 p-0 hover:bg-gray-200"
+                          >
+                            <ChevronDownIcon className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </motion.div>
-          )}
+            </div>
+          </div>
 
-          {/* Step 2: Lifestyle & Priorities */}
-          {currentStep === 2 && (
-            <motion.div
-              key="step2"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="bg-white rounded-2xl p-8 border border-gray-200"
-            >
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  Your Lifestyle & Priorities
-                </h1>
-                <p className="text-lg text-gray-600">
-                  Help us understand what matters most to you.
+          {/* Full Width Lifestyle Section */}
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <div>
+              <label className="text-sm text-gray-700 mb-2 block">
+                Describe your ideal living situation
+              </label>
+              <textarea
+                value={formData.lifestyle}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    lifestyle: e.target.value,
+                  }))
+                }
+                placeholder="I'm a nurse working night shifts, so I need a quiet building. A short, safe walk to a grocery store is important. I love cooking, so a modern kitchen would be great..."
+                className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                maxLength={500}
+              />
+              <div className="flex justify-between mt-1">
+                <p className="text-xs text-gray-500">
+                  Tell us about your work, lifestyle, and what matters to you
+                  (minimum 10 characters)
+                </p>
+                <p className="text-xs text-gray-500">
+                  {formData.lifestyle.length}/500
                 </p>
               </div>
+            </div>
+          </div>
 
-              <div className="space-y-8">
-                {/* Lifestyle */}
-                <div>
-                  <label className="text-base font-medium text-gray-900 mb-3 block">
-                    Describe your ideal living situation
-                  </label>
-                  <textarea
-                    value={formData.lifestyle}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        lifestyle: e.target.value,
-                      }))
-                    }
-                    placeholder="I'm a nurse, so I need a very quiet building. I'll be working night shifts. A short, safe walk to a grocery store is a must. I love cooking, so a modern kitchen would be amazing..."
-                    className="w-full h-32 p-4 border border-gray-200 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  />
-                  <p className="text-sm text-gray-500 mt-2">
-                    Mention your work, lifestyle, hobbies, or anything that
-                    matters to you.
-                  </p>
-                </div>
-
-                {/* Priorities */}
-                <div>
-                  <label className="text-base font-medium text-gray-900 mb-3 block">
-                    What matters most? (Use arrows to reorder)
-                  </label>
-                  <div className="space-y-3">
-                    {formData.priorities.map((priorityId, index) => {
-                      const card = PRIORITY_CARDS.find(
-                        (c) => c.id === priorityId
-                      );
-                      if (!card) return null;
-
-                      return (
-                        <div
-                          key={card.id}
-                          className="flex items-center space-x-4 p-4 bg-gray-50 rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors"
-                        >
-                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 text-orange-600 font-semibold text-sm">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900">
-                              {card.label}
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                              {card.description}
-                            </p>
-                          </div>
-                          <div className="flex flex-col space-y-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handlePriorityMove(index, "up")}
-                              disabled={index === 0}
-                              className="h-6 w-6 p-0 hover:bg-gray-200"
-                            >
-                              <ChevronUpIcon className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handlePriorityMove(index, "down")}
-                              disabled={
-                                index === formData.priorities.length - 1
-                              }
-                              className="h-6 w-6 p-0 hover:bg-gray-200"
-                            >
-                              <ChevronDownIcon className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <p className="text-sm text-gray-500 mt-2">
-                    This helps us make the right trade-offs when finding your
-                    perfect match.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex justify-between mt-8">
-                <Button
-                  onClick={handleBack}
-                  variant="outline"
-                  className="px-8 py-3 rounded-full"
-                >
-                  <ChevronLeftIcon className="mr-2 h-4 w-4" />
-                  Back
-                </Button>
-                <Button
-                  onClick={handleSubmit}
-                  disabled={formData.lifestyle.trim().length < 10}
-                  className="px-8 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
-                >
-                  <SparklesIcon className="mr-2 h-4 w-4" />
-                  Find My Matches
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Progress indicator */}
-        <div className="flex justify-center mt-8 space-x-3">
-          {[1, 2].map((step) => (
-            <div
-              key={step}
-              className={`w-3 h-3 rounded-full transition-colors ${
-                step <= currentStep ? "bg-orange-500" : "bg-gray-300"
-              }`}
-            />
-          ))}
+          {/* Submit Button */}
+          <div className="flex justify-end mt-6 pt-4 border-t border-gray-200">
+            <Button
+              onClick={handleSubmit}
+              disabled={
+                !validateBudget(formData.budget) ||
+                formData.lifestyle.trim().length < 10 ||
+                isLoading
+              }
+              className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
+            >
+              <SparklesIcon className="mr-2 h-4 w-4" />
+              Find My Matches
+            </Button>
+          </div>
         </div>
       </div>
     </div>

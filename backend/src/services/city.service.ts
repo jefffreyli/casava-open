@@ -11,8 +11,8 @@ const prisma = new PrismaClient();
 export function normalizeCityName(displayName: string): string {
   return displayName
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, '') // Remove special characters except spaces
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/[^a-z0-9\s]/g, "") // Remove special characters except spaces
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
     .trim();
 }
 
@@ -26,54 +26,73 @@ export async function findOrCreateCity(placesData: {
   state?: string;
 }): Promise<City> {
   const normalizedName = normalizeCityName(placesData.displayName);
-  
-  logger.info(`[CityService] Finding or creating city: ${placesData.displayName} (normalized: ${normalizedName})`);
-  
+
+  logger.info(
+    `[CityService] Finding or creating city: ${placesData.displayName} (normalized: ${normalizedName})`
+  );
+
   // Try to find existing city first
   let city = await prisma.city.findUnique({
-    where: { name: normalizedName }
+    where: { name: normalizedName },
   });
-  
+
   if (!city) {
     // Create new city
     city = await prisma.city.create({
       data: {
         name: normalizedName,
         displayName: placesData.displayName,
-        country: placesData.country || 'Unknown',
+        country: placesData.country || "Unknown",
         state: placesData.state,
         placeId: placesData.placeId,
-      }
+      },
     });
-    logger.info(`[CityService] Created new city: ${city.displayName} (ID: ${city.id})`);
+    logger.info(
+      `[CityService] Created new city: ${city.displayName} (ID: ${city.id})`
+    );
   } else {
-    logger.info(`[CityService] Found existing city: ${city.displayName} (ID: ${city.id})`);
+    logger.info(
+      `[CityService] Found existing city: ${city.displayName} (ID: ${city.id})`
+    );
   }
-  
+
   return city;
 }
 
 /**
- * Create user-city association
+ * Create user-city association (replaces existing cities)
  */
-export async function createUserCityAssociation(userId: string, cityId: string): Promise<void> {
+export async function createUserCityAssociation(
+  userId: string,
+  cityId: string
+): Promise<void> {
   try {
-    await prisma.userCity.upsert({
-      where: {
-        userId_cityId: {
-          userId,
-          cityId
-        }
-      },
-      update: {}, // No updates needed if it exists
-      create: {
-        userId,
-        cityId
-      }
+    // First, delete all existing user-city associations for this user
+    const deletedCount = await prisma.userCity.deleteMany({
+      where: { userId },
     });
-    logger.info(`[CityService] Created/updated user-city association: ${userId} -> ${cityId}`);
+
+    logger.info(
+      `[CityService] Deleted ${deletedCount.count} existing city associations for user: ${userId}`
+    );
+
+    // Then create the new association
+    await prisma.userCity.create({
+      data: {
+        userId,
+        cityId,
+      },
+    });
+
+    logger.info(
+      `[CityService] Created new user-city association (replaced existing): ${userId} -> ${cityId}`
+    );
   } catch (error) {
-    logger.error(`[CityService] Error creating user-city association: ${(error as Error).message}`);
+    logger.error(
+      `[CityService] Error replacing user-city association: ${
+        (error as Error).message
+      }`
+    );
     throw error;
   }
 }
@@ -91,16 +110,16 @@ export async function getUserCities(userId: string) {
             include: {
               source: true,
               _count: {
-                select: { listings: true }
-              }
-            }
-          }
-        }
-      }
+                select: { listings: true },
+              },
+            },
+          },
+        },
+      },
     },
     orderBy: {
-      createdAt: 'desc'
-    }
+      createdAt: "desc",
+    },
   });
 }
 
@@ -113,15 +132,15 @@ export async function getCityFeeds(userId: string, cityId: string) {
     where: {
       userId_cityId: {
         userId,
-        cityId
-      }
-    }
+        cityId,
+      },
+    },
   });
-  
+
   if (!userCity) {
-    throw new Error('User does not have access to this city');
+    throw new Error("User does not have access to this city");
   }
-  
+
   // Return feeds for this city
   return await prisma.feed.findMany({
     where: { cityId },
@@ -129,11 +148,11 @@ export async function getCityFeeds(userId: string, cityId: string) {
       source: true,
       city: true,
       _count: {
-        select: { listings: true }
-      }
+        select: { listings: true },
+      },
     },
     orderBy: {
-      createdAt: 'asc'
-    }
+      createdAt: "asc",
+    },
   });
 }
