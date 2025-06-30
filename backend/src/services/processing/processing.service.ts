@@ -457,11 +457,11 @@ export async function processListingService(
       const finalCasavaId =
         parsedData.casavaId || `${feedIdFromContext}-${finalSourceId}`;
 
-      console.log(
-        "parsed timeframe",
-        parsedData.availableFrom,
-        parsedData.availableTo
-      );
+      logger.debug("[ProcessingService] Parsed timeframe data", {
+        availableFrom: parsedData.availableFrom,
+        availableTo: parsedData.availableTo,
+        listingId: finalSourceId
+      });
       const standardizedListing: StandardizedListing = {
         casavaId: finalCasavaId,
         sourceId: finalSourceId,
@@ -544,7 +544,10 @@ export async function batchProcessListings(
   // Create token-aware batches
   const getListingContent = (listing: any): string => {
     if (listing.rawFacebookDump) {
-      console.log("rawFacebookDump", listing.rawFacebookDump);
+              logger.debug("[ProcessingService] Processing Facebook dump for listing", {
+          listingId: listing.sourceId,
+          dumpSize: listing.rawFacebookDump ? Object.keys(listing.rawFacebookDump).length : 0
+        });
       return listing.rawFacebookDump;
     }
     return JSON.stringify(listing);

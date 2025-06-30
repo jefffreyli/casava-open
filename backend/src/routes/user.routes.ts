@@ -1,8 +1,9 @@
 import express from "express";
 import {
   addNewUser,
-  getNotificationPreferences,
-  updateNotificationPreferences,
+  // TODO: Comment out notification functions until database fields are added
+  // getNotificationPreferences,
+  // updateNotificationPreferences,
 } from "../controllers/user.controller.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 
@@ -11,17 +12,17 @@ const router = express.Router();
 // User routes
 router.post("/addNewUser", addNewUser);
 
-// Notification preference routes (require authentication)
-router.get(
-  "/notification-preferences",
-  authenticateTokenMiddleware,
-  getNotificationPreferences
-);
-router.put(
-  "/notification-preferences",
-  authenticateTokenMiddleware,
-  updateNotificationPreferences
-);
+// TODO: Notification preference routes commented out until database fields are added
+// router.get(
+//   "/notification-preferences",
+//   authenticateTokenMiddleware,
+//   getNotificationPreferences
+// );
+// router.put(
+//   "/notification-preferences",
+//   authenticateTokenMiddleware,
+//   updateNotificationPreferences
+// );
 
 // Add a test endpoint for debugging cookies
 router.get("/test-cookies", (req, res) => {

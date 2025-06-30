@@ -59,19 +59,14 @@ model User {
   image         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-  
-  // Email notification preferences
-  emailNotificationFrequency NotificationFrequency @default(DAILY)
-  lastEmailSentAt           DateTime?
-
   accounts      Account[]
+  chatSessions  ChatSession[]
   feeds         Feed[]
   listings      Listing[]
   refreshTokens RefreshToken[]
   sessions      Session[]
-  savedListings Listing[]      @relation("UserSavedListings")
   userCities    UserCity[]
-  chatSessions  ChatSession[]
+  savedListings Listing[]      @relation("UserSavedListings")
 
   @@map("users")
 }
@@ -121,18 +116,16 @@ model Listing {
   postUrl           String        @unique
   source            ListingSource
   intent            ListingIntent
-  isSubleaseListing  Boolean       @default(true)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   userId            String?
   feedId            String
-  
-  // Vector database tracking fields
-  vectorId          String?       // Vector database ID (usually same as casavaId)
-  lastEmbedded      DateTime?     // When embedding was last generated
-  embeddingVersion  String?       // Track embedding model version (e.g., "text-embedding-004")
-  embeddingHash     String?       // Hash of content to detect changes
-  
+  isSubleaseListing Boolean       @default(true)
+  embeddingHash     String?
+  embeddingVersion  String?
+  lastEmbedded      DateTime?
+  vectorId          String?
+  embeddings        embeddings?
   feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
   user              User?         @relation(fields: [userId], references: [id])
   savedByUsers      User[]        @relation("UserSavedListings")
@@ -156,30 +149,30 @@ model Listing {
 
 model Source {
   id         String    @id @default(cuid())
-  type       String    // Changed from ListingSource enum to flexible String
   name       String
   url        String    @unique
   groupId    String?
   maxPosts   Int       @default(20)
   city       String
   lastScrape DateTime?
-  config     Json?     // New field for source-specific configuration
+  config     Json?
+  type       String
   feeds      Feed[]
 
   @@map("sources")
 }
 
 model City {
-  id               String     @id @default(cuid())
-  name             String     @unique // Normalized city name from Places API
-  displayName      String     // Full display name like "New York, NY, USA"
-  country          String
-  state            String?
-  placeId          String?    // Google Places API place_id for reference
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  feeds            Feed[]
-  userCities       UserCity[]
+  id          String     @id @default(cuid())
+  name        String     @unique
+  displayName String
+  country     String
+  state       String?
+  placeId     String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  feeds       Feed[]
+  userCities  UserCity[]
 
   @@map("cities")
 }
@@ -189,8 +182,8 @@ model UserCity {
   userId    String
   cityId    String
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   city      City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, cityId])
   @@map("user_cities")
@@ -202,9 +195,8 @@ model Feed {
   url                          String
   createdAt                    DateTime            @default(now())
   updatedAt                    DateTime            @updatedAt
-  userId                       String?             // Made optional for shared feeds
+  userId                       String?
   sourceId                     String
-  cityId                       String              // Required city association
   cronEnabled                  Boolean             @default(true)
   cronSchedule                 String?
   lastScrapedAt                DateTime?
@@ -217,16 +209,59 @@ model Feed {
   initialScrapeMessage         String?
   initialScrapeStartedAt       DateTime?
   initialScrapeEndedAt         DateTime?
-  source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  user                         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  cityId                       String
   city                         City                @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user                         User?               @relation(fields: [userId], references: [id])
   listings                     Listing[]
 
-  @@unique([cityId, sourceId]) // Ensure one feed per city per source type
+  @@unique([cityId, sourceId])
   @@index([userId])
   @@index([cityId])
   @@index([cronEnabled, nextScrapeAt])
   @@map("feeds")
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  userId    String
+  title     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  role      String
+  content   String
+  metadata  Json?
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("chat_messages")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model embeddings {
+  id           Int                   @id @default(autoincrement())
+  listing_id   String                @unique
+  embedding    Unsupported("vector")
+  content_hash String
+  metadata     Json
+  created_at   DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at   DateTime?             @default(now()) @db.Timestamp(6)
+  listings     Listing               @relation(fields: [listing_id], references: [casavaId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([embedding], map: "embeddings_cosine_idx")
 }
 
 enum ListingSource {
@@ -267,41 +302,4 @@ enum InitialScrapeStatus {
   SAVING_LISTINGS
   COMPLETED
   FAILED
-}
-
-enum NotificationFrequency {
-  HOURLY      // 1h
-  SIX_HOURLY  // 6h
-  TWELVE_HOURLY // 12h
-  DAILY       // 24h
-  BI_DAILY    // 48h
-  OFF         // disabled
-}
-
-model ChatSession {
-  id        String   @id @default(cuid())
-  userId    String
-  title     String?  // Optional session title
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages  ChatMessage[]
-
-  @@index([userId])
-  @@index([createdAt])
-  @@map("chat_sessions")
-}
-
-model ChatMessage {
-  id            String      @id @default(cuid())
-  sessionId     String
-  role          String      // "user" | "assistant"
-  content       String
-  metadata      Json?       // Store retrieved listings, sources, confidence scores, etc.
-  createdAt     DateTime    @default(now())
-  session       ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-  @@index([sessionId])
-  @@index([createdAt])
-  @@map("chat_messages")
 }

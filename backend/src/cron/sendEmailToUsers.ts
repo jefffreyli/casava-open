@@ -34,55 +34,60 @@ export async function sendConsolidatedEmailNotifications(
     return;
   }
 
+  // TODO: Notification functionality temporarily disabled - database fields missing
   // Get user notification preferences and check timing
   const eligibleUsers: string[] = [];
+  
+  // For now, just add all users with new listings to eligible list
+  // TODO: Restore notification timing logic once database fields are added
+  eligibleUsers.push(...usersWithNewListings);
 
-  for (const userEmail of usersWithNewListings) {
-    try {
-      const user = await import("../lib/prisma.js").then(({ prisma }) =>
-        prisma.user.findUnique({
-          where: { email: userEmail },
-          select: {
-            id: true,
-            emailNotificationFrequency: true,
-            lastEmailSentAt: true,
-          },
-        })
-      );
+  // for (const userEmail of usersWithNewListings) {
+  //   try {
+  //     const user = await import("../lib/prisma.js").then(({ prisma }) =>
+  //       prisma.user.findUnique({
+  //         where: { email: userEmail },
+  //         select: {
+  //           id: true,
+  //           emailNotificationFrequency: true,
+  //           lastEmailSentAt: true,
+  //         },
+  //       })
+  //     );
 
-      if (!user) {
-        logger.warn(`[EmailNotifier] User not found for email: ${userEmail}`);
-        continue;
-      }
+  //     if (!user) {
+  //       logger.warn(`[EmailNotifier] User not found for email: ${userEmail}`);
+  //       continue;
+  //     }
 
-      // Check if notifications are disabled
-      if (user.emailNotificationFrequency === "OFF") {
-        logger.debug(
-          `[EmailNotifier] Notifications disabled for user: ${userEmail}`
-        );
-        continue;
-      }
+  //     // Check if notifications are disabled
+  //     if (user.emailNotificationFrequency === "OFF") {
+  //       logger.debug(
+  //         `[EmailNotifier] Notifications disabled for user: ${userEmail}`
+  //       );
+  //       continue;
+  //     }
 
-      // Check if enough time has passed since last email
-      const shouldSendEmail = shouldSendEmailToUser(
-        user.emailNotificationFrequency,
-        user.lastEmailSentAt
-      );
+  //     // Check if enough time has passed since last email
+  //     const shouldSendEmail = shouldSendEmailToUser(
+  //       user.emailNotificationFrequency,
+  //       user.lastEmailSentAt
+  //     );
 
-      if (shouldSendEmail) {
-        eligibleUsers.push(userEmail);
-      } else {
-        logger.debug(
-          `[EmailNotifier] Not enough time elapsed since last email for user: ${userEmail}`
-        );
-      }
-    } catch (error) {
-      logger.error(
-        `[EmailNotifier] Error checking notification preferences for ${userEmail}:`,
-        error
-      );
-    }
-  }
+  //     if (shouldSendEmail) {
+  //       eligibleUsers.push(userEmail);
+  //     } else {
+  //       logger.debug(
+  //         `[EmailNotifier] Not enough time elapsed since last email for user: ${userEmail}`
+  //       );
+  //     }
+  //   } catch (error) {
+  //     logger.error(
+  //       `[EmailNotifier] Error checking notification preferences for ${userEmail}:`,
+  //       error
+  //     );
+  //   }
+  // }
 
   if (eligibleUsers.length === 0) {
     logger.info(
@@ -111,13 +116,13 @@ export async function sendConsolidatedEmailNotifications(
         userFeedResults
       );
 
-      // Update lastEmailSentAt for this user
-      await import("../lib/prisma.js").then(({ prisma }) =>
-        prisma.user.update({
-          where: { email: userEmail },
-          data: { lastEmailSentAt: new Date() },
-        })
-      );
+      // TODO: Update lastEmailSentAt when database field is added
+      // await import("../lib/prisma.js").then(({ prisma }) =>
+      //   prisma.user.update({
+      //     where: { email: userEmail },
+      //     data: { lastEmailSentAt: new Date() },
+      //   })
+      // );
 
       logger.info(
         `[EmailNotifier] Consolidated email sent to ${userEmail}: ${totalNewListings} listings across ${userFeedResults.length} feeds`

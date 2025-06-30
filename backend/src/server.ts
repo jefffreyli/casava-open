@@ -13,7 +13,7 @@ import dotenv from "dotenv";
 import app from "./app.js";
 import logger from "./utils/logger.js";
 import { embeddingService } from "./services/embedding.service.js";
-import "./cron/index.js";
+import { hourlyFeedCheckJob } from "./cron/index.js";
 
 // TO DEBUG, IF FAILING START, RUN
 // yarn tsc --noEmit
@@ -32,6 +32,14 @@ const startServer = async () => {
     // Start the server
     const server = app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);
+      
+      // Start cron jobs after server is fully initialized
+      try {
+        hourlyFeedCheckJob.start();
+        logger.info('[Server] Cron jobs started successfully');
+      } catch (error) {
+        logger.error('[Server] Failed to start cron jobs:', error);
+      }
     });
 
     // Handle graceful shutdown

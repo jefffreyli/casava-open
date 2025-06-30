@@ -173,7 +173,7 @@ const hourlyFeedCheckJob = new CronJob(
     await cronOrchestrator.execute();
   },
   null, // onComplete
-  true, // start immediately
+  false, // don't start immediately - let server fully initialize first
   CRON_CONFIG.TIMEZONE
 );
 
