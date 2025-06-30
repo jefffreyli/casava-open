@@ -7,12 +7,14 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, MapPinIcon } from "@heroicons/react/24/outline";
+import { MapPinIcon as MapPinIconSolid } from "@heroicons/react/24/solid";
 // Facebook logo will be handled with a custom SVG
 import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 import { useSavedListings } from "@/hooks/useSavedListings";
+import { usePinnedListings } from "@/hooks/usePinnedListings";
 
 // Add JetBrains Mono font import
 import "@fontsource/jetbrains-mono";
@@ -20,9 +22,15 @@ import { toast } from "sonner";
 
 interface ListingCardProps {
   listing: Listing;
+  mode?: "save" | "pin"; // Whether to show save or pin button
+  showPinButton?: boolean; // Alternative way to control pin button display
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
+export function ListingCard({
+  listing,
+  mode = "save",
+  showPinButton = false,
+}: ListingCardProps) {
   const {
     title,
     description,
@@ -39,8 +47,14 @@ export function ListingCard({ listing }: ListingCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { toggleSave, checkSavedStatus } = useSavedListings();
+  const { pinListing, unpinListing, checkPinnedStatus } = usePinnedListings();
 
   const isSaved = checkSavedStatus(listing.id);
+  const pinStatus = checkPinnedStatus(listing.id);
+  const isPinned = pinStatus.isPinned;
+
+  // Determine which button to show
+  const shouldShowPinButton = mode === "pin" || showPinButton;
 
   // Customize appearance based on intent
   const isLookingForHousing = intent === ListingIntent.LOOKING;
@@ -173,6 +187,40 @@ export function ListingCard({ listing }: ListingCardProps) {
     await toggleSave(listing.id);
   };
 
+  const handlePinClick = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent opening modal when clicking pin
+
+    try {
+      if (isPinned) {
+        const success = await unpinListing(listing.id);
+        if (success) {
+          toast.success("", {
+            description: "Unpinned listing",
+            style: {
+              color: "orange",
+            },
+          });
+        }
+      } else {
+        const success = await pinListing(listing.id);
+        if (success) {
+          // Get the updated pin status to show rank
+          const updatedStatus = checkPinnedStatus(listing.id);
+          const rankText = updatedStatus.rank ? `#${updatedStatus.rank}` : "";
+          toast.success("", {
+            description: `Pinned as ${rankText}`,
+            style: {
+              color: "green",
+            },
+          });
+        }
+        // Error handling is done in the hook with toasts
+      }
+    } catch (error) {
+      console.error("Error handling pin click:", error);
+    }
+  };
+
   // Handle price formatting - price is now a string
   const formatPrice = (price: string | number | undefined | null) => {
     const priceStr = String(price ?? "N/A");
@@ -271,19 +319,40 @@ export function ListingCard({ listing }: ListingCardProps) {
         >
           {/* Image container with fixed height */}
           <div className="relative w-full h-64 bg-gray-100">
-            <button
-              className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
-              onClick={handleSavedClick}
-              aria-label={
-                isSaved ? "Remove from favorites" : "Add to favorites"
-              }
-            >
-              <BookmarkIcon
-                className={`h-3 w-3 ${
-                  isSaved ? "fill-red-500 text-red-500" : "text-gray-600"
-                }`}
-              />
-            </button>
+            {shouldShowPinButton ? (
+              <button
+                className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
+                onClick={handlePinClick}
+                aria-label={isPinned ? "Unpin listing" : "Pin listing"}
+              >
+                {isPinned ? (
+                  <div className="relative">
+                    <MapPinIconSolid className="h-3 w-3 text-blue-600" />
+                    {pinStatus.rank && (
+                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
+                        {pinStatus.rank}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <MapPinIcon className="h-3 w-3 text-gray-600" />
+                )}
+              </button>
+            ) : (
+              <button
+                className="absolute top-2 right-2 z-20 bg-white/80 hover:bg-white p-2 rounded-full transition-colors duration-200 shadow-sm"
+                onClick={handleSavedClick}
+                aria-label={
+                  isSaved ? "Remove from favorites" : "Add to favorites"
+                }
+              >
+                <BookmarkIcon
+                  className={`h-3 w-3 ${
+                    isSaved ? "fill-red-500 text-red-500" : "text-gray-600"
+                  }`}
+                />
+              </button>
+            )}
 
             {imageUrls.length > 0 ? (
               <>
@@ -435,6 +504,7 @@ export function ListingCard({ listing }: ListingCardProps) {
         listing={listing}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        mode={mode}
         isSaved={isSaved}
         onSavedToggle={() => toggleSave(listing.id)}
       />

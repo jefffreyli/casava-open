@@ -5,6 +5,7 @@ import userRoutes from "./user.routes.js";
 import feedRoutes from "./feed.routes.js";
 import authApiRoutes from "./auth.routes.js";
 import savedListingsRoutes from "./savedListings.routes.js";
+import pinnedListingsRoutes from "./pinnedListings.routes.js";
 import rankingRoutes from "./ranking.routes.js";
 import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 import logger from "../utils/logger.js";
@@ -28,6 +29,13 @@ logger.info("[Router] /api/auth routes configured.");
 // Or apply middleware selectively:
 router.use("/listings/saved", authenticateTokenMiddleware, savedListingsRoutes);
 logger.info("[Router] /api/listings/saved routes configured with JWT auth.");
+
+router.use(
+  "/listings/pinned",
+  authenticateTokenMiddleware,
+  pinnedListingsRoutes
+);
+logger.info("[Router] /api/listings/pinned routes configured with JWT auth.");
 
 router.use("/listings", authenticateTokenMiddleware, listingRoutes);
 logger.info("[Router] /api/listings routes configured with JWT auth.");

@@ -52,23 +52,44 @@ model VerificationToken {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  name          String?
-  email         String?        @unique
-  emailVerified DateTime?
-  image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  accounts      Account[]
-  chatSessions  ChatSession[]
-  feeds         Feed[]
-  listings      Listing[]
-  refreshTokens RefreshToken[]
-  sessions      Session[]
-  userCities    UserCity[]
-  savedListings Listing[]      @relation("UserSavedListings")
+  id                         String         @id @default(cuid())
+  name                       String?
+  email                      String?        @unique
+  emailVerified              DateTime?
+  image                      String?
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+  emailNotificationFrequency String         @default("24h")
+  lastEmailSentAt            DateTime?
+  accounts                   Account[]
+  chatSessions               ChatSession[]
+  feeds                      Feed[]
+  listings                   Listing[]
+  refreshTokens              RefreshToken[]
+  sessions                   Session[]
+  userCities                 UserCity[]
+  savedListings              Listing[]      @relation("UserSavedListings")
+  pinnedListings             PinnedListing[]
 
   @@map("users")
+}
+
+model PinnedListing {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  rank      Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@unique([userId, rank])
+  @@index([userId])
+  @@index([listingId])
+  @@map("pinned_listings")
 }
 
 model RefreshToken {
@@ -129,6 +150,7 @@ model Listing {
   feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
   user              User?         @relation(fields: [userId], references: [id])
   savedByUsers      User[]        @relation("UserSavedListings")
+  pinnedByUsers     PinnedListing[]
 
   @@index([price])
   @@index([availableFrom])
@@ -241,8 +263,8 @@ model ChatMessage {
   sessionId String
   role      String
   content   String
-  metadata  Json?
   createdAt DateTime    @default(now())
+  metadata  Json?
   session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])

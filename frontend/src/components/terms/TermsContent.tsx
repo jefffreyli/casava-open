@@ -38,8 +38,8 @@ export const TermsContent: React.FC = () => {
         <p>
           You agree not to use the service for any unlawful purpose or any
           purpose prohibited under this clause. You agree not to use the service
-          in any way that could damage the service or impair anyone else's use
-          of it.
+          in any way that could damage the service or impair anyone else&apos;s
+          use of it.
         </p>
         <p>You agree not to use the service to:</p>
         <ul className="list-disc list-inside ml-4 space-y-2">

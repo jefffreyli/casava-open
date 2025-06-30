@@ -138,7 +138,7 @@ export default function NotificationSettings() {
           </div>
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-500">
-              Choose how often you'd like to receive email summaries of new
+              Choose how often you&apos;d like to receive email summaries of new
               listings.
             </p>
 

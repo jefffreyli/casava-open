@@ -75,3 +75,15 @@ export interface Listing {
   createdAt: string; // Added: When Casava first recorded it
   updatedAt: string; // Added: When Casava last updated its record
 }
+
+// Extended interface for listings that include pinning information
+export interface PinnedListing extends Listing {
+  pinRank: number;
+}
+
+// Type for search metadata
+export interface SearchMetadata {
+  totalFound: number;
+  searchQuery: string;
+  appliedFilters: unknown;
+}

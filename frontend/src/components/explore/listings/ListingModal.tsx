@@ -8,27 +8,38 @@ import {
   XMarkIcon,
   BookmarkIcon,
 } from "@heroicons/react/24/outline";
+import { MapPinIcon as MapPinIconSolid } from "@heroicons/react/24/solid";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { usePinnedListings } from "@/hooks/usePinnedListings";
+import { toast } from "sonner";
 
 interface ListingModalProps {
   listing: Listing;
   isOpen: boolean;
   onClose: () => void;
-  isSaved: boolean;
-  onSavedToggle: () => void;
+  mode?: "save" | "pin"; // Add mode support
+  // Backward compatibility props (will be ignored if mode="pin")
+  isSaved?: boolean;
+  onSavedToggle?: () => void;
 }
 
 export function ListingModal({
   listing,
   isOpen,
   onClose,
-  isSaved,
-  onSavedToggle,
+  mode = "pin", // Default to pin mode
+  isSaved = false,
+  onSavedToggle = () => {},
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Pin functionality
+  const { pinListing, unpinListing, checkPinnedStatus } = usePinnedListings();
+  const pinStatus = checkPinnedStatus(listing.id);
+  const isPinned = pinStatus.isPinned;
 
   const imageUrls = React.useMemo(() => {
     const isImageFile = (url: string) => {
@@ -52,6 +63,40 @@ export function ListingModal({
   const handleSavedClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onSavedToggle();
+  };
+
+  const handlePinClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    try {
+      if (isPinned) {
+        const success = await unpinListing(listing.id);
+        if (success) {
+          toast.success("", {
+            description: "Unpinned listing",
+            style: {
+              color: "orange",
+            },
+          });
+        }
+      } else {
+        const success = await pinListing(listing.id);
+        if (success) {
+          // Get the updated pin status to show rank
+          const updatedStatus = checkPinnedStatus(listing.id);
+          const rankText = updatedStatus.rank ? `#${updatedStatus.rank}` : "";
+          toast.success("", {
+            description: `Pinned as ${rankText}`,
+            style: {
+              color: "green",
+            },
+          });
+        }
+        // Error handling is done in the hook with toasts
+      }
+    } catch (error) {
+      console.error("Error handling pin click:", error);
+    }
   };
 
   const capitalizeCityName = (city: string): string => {
@@ -266,19 +311,42 @@ export function ListingModal({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-red-500"
-                  onClick={handleSavedClick}
-                  aria-label={isSaved ? "Remove from saves" : "Add to saves"}
-                >
-                  <BookmarkIcon
-                    className={`h-5 w-5 transition-colors ${
-                      isSaved ? "fill-red-500 text-red-500" : ""
-                    }`}
-                  />
-                </Button>
+                {mode === "pin" ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-blue-600"
+                    onClick={handlePinClick}
+                    aria-label={isPinned ? "Unpin listing" : "Pin listing"}
+                  >
+                    {isPinned ? (
+                      <div className="relative">
+                        <MapPinIconSolid className="h-5 w-5 text-blue-600" />
+                        {pinStatus.rank && (
+                          <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
+                            {pinStatus.rank}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <MapPinIcon className="h-5 w-5 transition-colors" />
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-red-500"
+                    onClick={handleSavedClick}
+                    aria-label={isSaved ? "Remove from saves" : "Add to saves"}
+                  >
+                    <BookmarkIcon
+                      className={`h-5 w-5 transition-colors ${
+                        isSaved ? "fill-red-500 text-red-500" : ""
+                      }`}
+                    />
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="icon"

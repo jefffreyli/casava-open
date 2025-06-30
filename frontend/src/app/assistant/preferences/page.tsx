@@ -12,6 +12,8 @@ import { LoadingTips } from "@/components/explore/LoadingTips";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { CitiesAPI, City } from "@/lib/cities-api";
+import { usePinnedListings } from "@/hooks/usePinnedListings";
+import { AssistantAPI } from "@/lib/assistant-api";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
@@ -44,6 +46,7 @@ const PRIORITY_CARDS = [
 export default function AssistantPreferences() {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { replaceAllPinnedListings } = usePinnedListings();
   const [isLoading, setIsLoading] = useState(false);
   const [userCities, setUserCities] = useState<City[]>([]);
   const [isLoadingCities, setIsLoadingCities] = useState(true);
@@ -176,29 +179,58 @@ export default function AssistantPreferences() {
 
     setIsLoading(true);
 
-    // Store preferences in localStorage for the results page
-    const preferences = {
-      budget: {
-        min: 0,
-        max: Math.min(parseFloat(formData.budget), 50000),
-      },
-      bedrooms: formData.bedrooms,
-      bathrooms: formData.bathrooms,
-      lifestyle: formData.lifestyle
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      priorities: formData.priorities,
-      moveInDate: new Date().toISOString().split("T")[0], // Default to today
-      duration: "flexible",
-      city:
-        userCities.length > 0 ? userCities[0].displayName : "Seattle, WA, USA", // Include city from user's selected cities
-    };
+    try {
+      // Store preferences in localStorage for the results page
+      const preferences = {
+        budget: {
+          min: 0,
+          max: Math.min(parseFloat(formData.budget), 50000),
+        },
+        bedrooms: formData.bedrooms,
+        bathrooms: formData.bathrooms,
+        lifestyle: formData.lifestyle
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        priorities: formData.priorities,
+        moveInDate: new Date().toISOString().split("T")[0], // Default to today
+        duration: "flexible",
+        city:
+          userCities.length > 0
+            ? userCities[0].displayName
+            : "Seattle, WA, USA", // Include city from user's selected cities
+      };
 
-    localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
+      localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
 
-    // Navigate to results page immediately - the results page will handle loading
-    router.push("/assistant/results");
+      // If user is logged in, fetch personalized results and auto-pin top 3
+      if (session?.user) {
+        try {
+          const results = await AssistantAPI.getPersonalizedResults(
+            preferences
+          );
+
+          if (results.topListings && results.topListings.length > 0) {
+            // Extract the top 3 listing IDs
+            const top3Ids = results.topListings
+              .slice(0, 3)
+              .map((listing) => listing.id);
+
+            // Auto-pin the top 3 listings
+            await replaceAllPinnedListings(top3Ids);
+          }
+        } catch (error) {
+          console.error("Failed to auto-pin top 3 listings:", error);
+          // Don't block navigation if pinning fails
+        }
+      }
+
+      // Navigate to results page
+      router.push("/assistant/results");
+    } catch (error) {
+      console.error("Error in handleSubmit:", error);
+      setIsLoading(false);
+    }
   };
 
   if (isLoading) {

@@ -86,6 +86,7 @@ export function ListingsGrid({
           <ListingCard
             key={`${listing.id}-${index}`} // Compound key to ensure uniqueness
             listing={listing}
+            mode="pin"
           />
         ))}
       </div>
