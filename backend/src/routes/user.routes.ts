@@ -1,10 +1,27 @@
 import express from "express";
-import { addNewUser } from "../controllers/user.controller.js";
+import {
+  addNewUser,
+  getNotificationPreferences,
+  updateNotificationPreferences,
+} from "../controllers/user.controller.js";
+import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
 // User routes
 router.post("/addNewUser", addNewUser);
+
+// Notification preference routes (require authentication)
+router.get(
+  "/notification-preferences",
+  authenticateTokenMiddleware,
+  getNotificationPreferences
+);
+router.put(
+  "/notification-preferences",
+  authenticateTokenMiddleware,
+  updateNotificationPreferences
+);
 
 // Add a test endpoint for debugging cookies
 router.get("/test-cookies", (req, res) => {
