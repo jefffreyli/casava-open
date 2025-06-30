@@ -34,60 +34,55 @@ export async function sendConsolidatedEmailNotifications(
     return;
   }
 
-  // TODO: Notification functionality temporarily disabled - database fields missing
   // Get user notification preferences and check timing
   const eligibleUsers: string[] = [];
-  
-  // For now, just add all users with new listings to eligible list
-  // TODO: Restore notification timing logic once database fields are added
-  eligibleUsers.push(...usersWithNewListings);
 
-  // for (const userEmail of usersWithNewListings) {
-  //   try {
-  //     const user = await import("../lib/prisma.js").then(({ prisma }) =>
-  //       prisma.user.findUnique({
-  //         where: { email: userEmail },
-  //         select: {
-  //           id: true,
-  //           emailNotificationFrequency: true,
-  //           lastEmailSentAt: true,
-  //         },
-  //       })
-  //     );
+  for (const userEmail of usersWithNewListings) {
+    try {
+      const user = await import("../lib/prisma.js").then(({ prisma }) =>
+        prisma.user.findUnique({
+          where: { email: userEmail },
+          select: {
+            id: true,
+            emailNotificationFrequency: true,
+            lastEmailSentAt: true,
+          },
+        })
+      );
 
-  //     if (!user) {
-  //       logger.warn(`[EmailNotifier] User not found for email: ${userEmail}`);
-  //       continue;
-  //     }
+      if (!user) {
+        logger.warn(`[EmailNotifier] User not found for email: ${userEmail}`);
+        continue;
+      }
 
-  //     // Check if notifications are disabled
-  //     if (user.emailNotificationFrequency === "OFF") {
-  //       logger.debug(
-  //         `[EmailNotifier] Notifications disabled for user: ${userEmail}`
-  //       );
-  //       continue;
-  //     }
+      // Check if notifications are disabled
+      if (user.emailNotificationFrequency === "off") {
+        logger.debug(
+          `[EmailNotifier] Notifications disabled for user: ${userEmail}`
+        );
+        continue;
+      }
 
-  //     // Check if enough time has passed since last email
-  //     const shouldSendEmail = shouldSendEmailToUser(
-  //       user.emailNotificationFrequency,
-  //       user.lastEmailSentAt
-  //     );
+      // Check if enough time has passed since last email
+      const shouldSendEmail = shouldSendEmailToUser(
+        user.emailNotificationFrequency,
+        user.lastEmailSentAt
+      );
 
-  //     if (shouldSendEmail) {
-  //       eligibleUsers.push(userEmail);
-  //     } else {
-  //       logger.debug(
-  //         `[EmailNotifier] Not enough time elapsed since last email for user: ${userEmail}`
-  //       );
-  //     }
-  //   } catch (error) {
-  //     logger.error(
-  //       `[EmailNotifier] Error checking notification preferences for ${userEmail}:`,
-  //       error
-  //     );
-  //   }
-  // }
+      if (shouldSendEmail) {
+        eligibleUsers.push(userEmail);
+      } else {
+        logger.debug(
+          `[EmailNotifier] Not enough time elapsed since last email for user: ${userEmail}`
+        );
+      }
+    } catch (error) {
+      logger.error(
+        `[EmailNotifier] Error checking notification preferences for ${userEmail}:`,
+        error
+      );
+    }
+  }
 
   if (eligibleUsers.length === 0) {
     logger.info(
@@ -116,13 +111,13 @@ export async function sendConsolidatedEmailNotifications(
         userFeedResults
       );
 
-      // TODO: Update lastEmailSentAt when database field is added
-      // await import("../lib/prisma.js").then(({ prisma }) =>
-      //   prisma.user.update({
-      //     where: { email: userEmail },
-      //     data: { lastEmailSentAt: new Date() },
-      //   })
-      // );
+      // Update lastEmailSentAt
+      await import("../lib/prisma.js").then(({ prisma }) =>
+        prisma.user.update({
+          where: { email: userEmail },
+          data: { lastEmailSentAt: new Date() },
+        })
+      );
 
       logger.info(
         `[EmailNotifier] Consolidated email sent to ${userEmail}: ${totalNewListings} listings across ${userFeedResults.length} feeds`
@@ -163,23 +158,23 @@ export function shouldSendEmailToUser(
 }
 
 /**
- * Convert notification frequency enum to milliseconds
+ * Convert notification frequency string to milliseconds
  */
 export function getFrequencyInMilliseconds(frequency: string): number {
   const HOUR = 60 * 60 * 1000;
 
   switch (frequency) {
-    case "HOURLY":
+    case "1h":
       return 1 * HOUR;
-    case "SIX_HOURLY":
+    case "6h":
       return 6 * HOUR;
-    case "TWELVE_HOURLY":
+    case "12h":
       return 12 * HOUR;
-    case "DAILY":
+    case "24h":
       return 24 * HOUR;
-    case "BI_DAILY":
+    case "48h":
       return 48 * HOUR;
-    case "OFF":
+    case "off":
       return Infinity; // Never send
     default:
       logger.warn(

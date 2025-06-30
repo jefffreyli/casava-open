@@ -52,21 +52,23 @@ model VerificationToken {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  name          String?
-  email         String?        @unique
-  emailVerified DateTime?
-  image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  accounts      Account[]
-  chatSessions  ChatSession[]
-  feeds         Feed[]
-  listings      Listing[]
-  refreshTokens RefreshToken[]
-  sessions      Session[]
-  userCities    UserCity[]
-  savedListings Listing[]      @relation("UserSavedListings")
+  id                       String         @id @default(cuid())
+  name                     String?
+  email                    String?        @unique
+  emailVerified            DateTime?
+  image                    String?
+  emailNotificationFrequency String       @default("24h")
+  lastEmailSentAt          DateTime?
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
+  accounts                 Account[]
+  chatSessions             ChatSession[]
+  feeds                    Feed[]
+  listings                 Listing[]
+  refreshTokens            RefreshToken[]
+  sessions                 Session[]
+  userCities               UserCity[]
+  savedListings            Listing[]      @relation("UserSavedListings")
 
   @@map("users")
 }
