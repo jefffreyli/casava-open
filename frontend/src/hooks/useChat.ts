@@ -1,8 +1,10 @@
 import { useState, useCallback, useRef } from "react";
 import { Listing } from "@/types";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api";
+const IS_DEV = process.env.NODE_ENV === "development";
+const PROD_API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
+const API_BASE = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 export interface UserPreferences {
   budget: {
@@ -60,6 +62,7 @@ export function useChat({ sessionId, preferences, onError }: UseChatOptions) {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include", // Include cookies for authentication
           body: JSON.stringify({
             message: content,
             sessionId,
@@ -97,6 +100,7 @@ export function useChat({ sessionId, preferences, onError }: UseChatOptions) {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include", // Include cookies for authentication
           body: JSON.stringify({
             message: content,
             sessionId,

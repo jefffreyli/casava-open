@@ -24,7 +24,7 @@ export interface UserPreferences {
   budget: { min: number; max: number };
   bedrooms: number;
   bathrooms?: number;
-  city: string;
+  city?: string;
   location?: string;
   lifestyle?: string[];
   priorities?: string[];
@@ -73,7 +73,6 @@ export function PreferencesModal({
     budget: { min: 800, max: 3000 },
     bedrooms: 1,
     bathrooms: 1,
-    city: currentPreferences?.city || "",
     lifestyle: [],
     priorities: [],
     location: "",
@@ -119,6 +118,21 @@ export function PreferencesModal({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* City Display */}
+          {preferences.city && (
+            <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-gray-700">City:</span>
+                <span className="text-sm font-semibold text-orange-700">
+                  {preferences.city}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Your search is focused on {preferences.city}
+              </p>
+            </div>
+          )}
+
           {/* Budget Range */}
           <div className="space-y-2">
             <Label>Monthly Budget</Label>

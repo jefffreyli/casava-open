@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   UserIcon,
-  ArrowRightOnRectangleIcon,
+  ArrowRightStartOnRectangleIcon,
   MapPinIcon,
   MagnifyingGlassIcon,
-  SparklesIcon,
+  BoltIcon,
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 
@@ -60,7 +60,7 @@ export function Header() {
               aria-label="Your Personal Sublet Assistant"
               title="Your Personal Sublet Assistant"
             >
-              <SparklesIcon className="h-5 w-5" />
+              <BoltIcon className="h-5 w-5" />
             </Link>
           </div>
 
@@ -144,7 +144,7 @@ export function Header() {
                     }
                   }}
                 >
-                  <ArrowRightOnRectangleIcon className="mr-2 h-4 w-4" />
+                  <ArrowRightStartOnRectangleIcon className="mr-2 h-4 w-4" />
                   <span>Sign out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

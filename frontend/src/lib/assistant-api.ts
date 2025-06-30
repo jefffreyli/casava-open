@@ -1,7 +1,10 @@
 import { UserPreferences } from "@/components/assistant/PreferencesModal";
 import { Listing } from "@/types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
+const IS_DEV = process.env.NODE_ENV === "development";
+const PROD_API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
+const API_BASE = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 export interface AssistantResults {
   topListings: Listing[];
@@ -28,6 +31,7 @@ export class AssistantAPI {
         "Content-Type": "application/json",
         ...options.headers,
       },
+      credentials: "include", // Always include cookies for authentication
       ...options,
     });
 

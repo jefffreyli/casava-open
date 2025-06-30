@@ -12,6 +12,7 @@ import checkoutRoutes from "./checkout.routes.js";
 import chatRoutes from "./chat.routes.js";
 import testRoutes from "./test.routes.js";
 import { assistantRoutes } from "./assistant.routes.js";
+import cityRoutes from "./city.routes.js";
 
 const router = Router();
 
@@ -55,6 +56,10 @@ logger.info("[Router] /api/chat routes configured (no auth required).");
 // Assistant routes - personalized results using embeddings
 router.use("/assistant", assistantRoutes);
 logger.info("[Router] /api/assistant routes configured.");
+
+// City routes - get available cities (public)
+router.use("/cities", cityRoutes);
+logger.info("[Router] /api/cities routes configured.");
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {
