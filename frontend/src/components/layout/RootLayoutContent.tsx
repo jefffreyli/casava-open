@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import FeedbackModal from "@/components/FeedbackModal";
 
 export function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,6 +20,7 @@ export function RootLayoutContent({ children }: { children: React.ReactNode }) {
       {!hideHeader && <Header />}
       <main className="flex flex-col flex-grow">{children}</main>
       {!hideFooter && <Footer />}
+      <FeedbackModal />
     </>
   );
 }

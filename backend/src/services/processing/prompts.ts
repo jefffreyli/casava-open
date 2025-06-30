@@ -68,7 +68,7 @@ export function generateFacebookDumpPrompt(
   
   2. **title (string, max 80 chars):**
      * Create a NEW, concise, factual title based on key attributes
-     * Example: "2BR/1BA Apartment in Downtown Brooklyn, $1500"
+     * Example: "2BR/1BA Apartment in Downtown Brooklyn"
      * If seeking, make it clear: "Seeking Studio in Astoria"
      * DO NOT copy or slightly modify the original title
   
@@ -323,8 +323,8 @@ export function generatePrompt(
   
   1. **title (string, max 80 chars):**
      - Create a NEW, factual title using ONLY verified attributes
-     - Format: "[rooms]BR/[bathrooms]BA [type] in [neighborhood], $[price]/[timeframe]"
-     - Example: "1BR/2BA Sublet in Capitol Hill, $1430/month"
+     - Format: "[rooms]BR/[bathrooms]BA [type] in [neighborhood]"
+     - Example: "1BR/2BA Sublet in Capitol Hill"
   
   2. **description (string, max 750 chars):**
      - Write a NEW, neutral summary focusing on objective facts
