@@ -59,6 +59,11 @@ model User {
   image         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  
+  // Email notification preferences
+  emailNotificationFrequency NotificationFrequency @default(DAILY)
+  lastEmailSentAt           DateTime?
+
   accounts      Account[]
   feeds         Feed[]
   listings      Listing[]
@@ -262,6 +267,15 @@ enum InitialScrapeStatus {
   SAVING_LISTINGS
   COMPLETED
   FAILED
+}
+
+enum NotificationFrequency {
+  HOURLY      // 1h
+  SIX_HOURLY  // 6h
+  TWELVE_HOURLY // 12h
+  DAILY       // 24h
+  BI_DAILY    // 48h
+  OFF         // disabled
 }
 
 model ChatSession {
