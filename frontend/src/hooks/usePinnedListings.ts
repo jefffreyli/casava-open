@@ -3,6 +3,7 @@ import { useSession, SessionContextValue } from "next-auth/react";
 import { Listing, PinnedListing } from "@/types";
 import { toast } from "sonner";
 import logger from "@/utils/logger";
+import { PINNED_LISTINGS_CONFIG } from "@/constants/pinnedListings";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
@@ -238,7 +239,7 @@ export const usePinnedListings = () => {
       // If status is not in our map, queue it for fetching
       if (status === undefined) {
         if (!debounceTimer) {
-          debounceTimer = setTimeout(() => processStatusQueue(session), 50);
+          debounceTimer = setTimeout(() => processStatusQueue(session), PINNED_LISTINGS_CONFIG.DEBOUNCE_DELAY_MS);
         }
         statusUpdateQueue.add(listingId);
         return { isPinned: false }; // Assume not pinned until fetched

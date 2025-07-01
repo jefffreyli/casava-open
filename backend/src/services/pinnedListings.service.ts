@@ -1,9 +1,9 @@
 import { Listing, PinnedListing, User } from "@prisma/client";
 import logger from "../utils/logger.js";
 import { prisma } from "../lib/prisma.js";
+import { PINNED_LISTINGS_CONSTANTS } from "../constants/pinnedListings.constants.js";
 
-// Maximum number of pinned listings per user
-const MAX_PINNED_LISTINGS = 3;
+const { MAX_PINNED_LISTINGS, MIN_RANK, MAX_RANK } = PINNED_LISTINGS_CONSTANTS;
 
 export class PinnedListingsService {
   /**
@@ -324,22 +324,25 @@ export class PinnedListingsService {
         throw new Error("Invalid rank. Ranks must be between 1 and 3.");
       }
 
-      // Update in a transaction
-      await prisma.$transaction(
-        listingRanks.map((lr) =>
-          prisma.pinnedListing.update({
-            where: {
-              userId_listingId: {
-                userId,
-                listingId: lr.listingId,
+      // Update in a single transaction to avoid N+1 queries
+      await prisma.$transaction(async (tx) => {
+        // Use Promise.all to execute all updates concurrently within the transaction
+        await Promise.all(
+          listingRanks.map((lr) =>
+            tx.pinnedListing.update({
+              where: {
+                userId_listingId: {
+                  userId,
+                  listingId: lr.listingId,
+                },
               },
-            },
-            data: {
-              rank: lr.rank,
-            },
-          })
-        )
-      );
+              data: {
+                rank: lr.rank,
+              },
+            })
+          )
+        );
+      });
 
       logger.info(
         `[PinnedListings] Successfully reordered ${
@@ -397,21 +400,25 @@ export class PinnedListingsService {
           where: { userId },
         });
 
-        // Create new pinned listings
-        const newPinnedListings = await Promise.all(
-          listingIds.map((listingId, index) =>
-            tx.pinnedListing.create({
-              data: {
-                userId,
-                listingId,
-                rank: index + 1, // Rank 1, 2, 3
-              },
-              include: {
-                listing: true,
-              },
-            })
-          )
-        );
+        // Create new pinned listings using bulk create
+        await tx.pinnedListing.createMany({
+          data: listingIds.map((listingId, index) => ({
+            userId,
+            listingId,
+            rank: index + 1, // Rank 1, 2, 3
+          })),
+        });
+
+        // Fetch the newly created pinned listings with their associated listings
+        const newPinnedListings = await tx.pinnedListing.findMany({
+          where: { userId },
+          include: {
+            listing: true,
+          },
+          orderBy: {
+            rank: "asc",
+          },
+        });
 
         return newPinnedListings;
       });
