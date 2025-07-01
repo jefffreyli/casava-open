@@ -24,8 +24,8 @@ import {
 export interface UserPreferences {
   budget: { min: number; max: number };
   bedrooms: number;
-  bathrooms?: number;
-  city?: string;
+  bathrooms: number;
+  city: string;
   location?: string;
   lifestyle?: string[];
   priorities?: string[];
@@ -74,6 +74,7 @@ export function PreferencesModal({
     budget: { min: 800, max: 3000 },
     bedrooms: 1,
     bathrooms: 1,
+    city: "",
     lifestyle: [],
     priorities: [],
     location: "",

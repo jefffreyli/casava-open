@@ -16,6 +16,7 @@ import { Feed } from "@/types/feed";
 import { Listing } from "@/types";
 import { ListingsGrid } from "@/components/explore/listings/ListingGrid";
 import { FilterBar } from "@/components/explore/filters/FilterBar";
+import { ListYourSpacePromo } from "@/components/explore/ListYourSpacePromo";
 import { Button } from "@/components/ui/button";
 import logger from "@/utils/logger";
 import Link from "next/link";
@@ -527,6 +528,7 @@ export default function ExplorePage() {
                 onFilterReset={handleLocalFilterReset}
                 activeFilterCount={getActiveFilterCount()}
               />
+              <ListYourSpacePromo />
             </div>
             <div className="md:col-span-3">
               {displayError ? (

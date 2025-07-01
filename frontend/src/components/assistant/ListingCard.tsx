@@ -8,7 +8,6 @@ import {
   HomeIcon,
   CurrencyDollarIcon,
   CalendarIcon,
-  ArrowTopRightOnSquareIcon,
   HeartIcon,
 } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartIconSolid } from "@heroicons/react/24/solid";
@@ -18,20 +17,23 @@ interface ListingCardProps {
   listing: Listing;
   compact?: boolean;
   onSave?: (listing: Listing) => void;
-  onViewDetails?: (listing: Listing) => void;
+  onUnpin?: (listingId: string) => void;
+  onClick?: () => void;
   isSaved?: boolean;
+  isPinned?: boolean;
+  rank?: number;
 }
 
 export function ListingCard({
   listing,
   compact = false,
   onSave,
-  onViewDetails,
+  onClick,
   isSaved = false,
 }: ListingCardProps) {
   const formatPrice = (price: string) => {
     // If already formatted or "N/A", return as is
-    if (price === 'N/A' || price.startsWith('$')) {
+    if (price === "N/A" || price.startsWith("$")) {
       return price;
     }
     // Try to parse as number
@@ -39,7 +41,7 @@ export function ListingCard({
     if (isNaN(numericPrice)) {
       return price; // Return original string if can't parse
     }
-    
+
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -73,18 +75,43 @@ export function ListingCard({
     }
   };
 
-  const handleViewDetails = () => {
-    if (onViewDetails) {
-      onViewDetails(listing);
-    } else {
-      // Open original listing in new tab
-      window.open(listing.postUrl, "_blank", "noopener,noreferrer");
+  // Safe address helper
+  const getAddressString = () => {
+    if (!listing.address) {
+      return "Location not specified";
     }
+
+    // If address is a string, return it directly
+    if (typeof listing.address === "string") {
+      return listing.address;
+    }
+
+    // If address is an object, build the string safely
+    const parts = [];
+    if (listing.address.street) parts.push(listing.address.street);
+    if (listing.address.city) parts.push(listing.address.city);
+    if (listing.address.state) parts.push(listing.address.state);
+    if (listing.address.postalCode) parts.push(listing.address.postalCode);
+
+    return parts.length > 0 ? parts.join(", ") : "Location not specified";
+  };
+
+  const getCityString = () => {
+    if (!listing.address) return "";
+
+    if (typeof listing.address === "string") {
+      return listing.address;
+    }
+
+    return listing.address.city || "Unknown City";
   };
 
   if (compact) {
     return (
-      <Card className="hover:shadow-md transition-shadow cursor-pointer border border-gray-200">
+      <Card
+        className="cursor-pointer border border-gray-200 hover:border-gray-300 transition-colors"
+        onClick={onClick}
+      >
         <CardContent className="p-3">
           <div className="flex gap-3">
             {/* Image */}
@@ -134,19 +161,9 @@ export function ListingCard({
               <div className="flex items-center gap-1 mt-1">
                 <MapPinIcon className="w-3 h-3 text-gray-400" />
                 <span className="text-xs text-gray-500 line-clamp-1">
-                  {listing.address.street}, {listing.address.city}
+                  {getCityString()}
                 </span>
               </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-2 h-6 text-xs"
-                onClick={handleViewDetails}
-              >
-                View Details
-                <ArrowTopRightOnSquareIcon className="w-3 h-3 ml-1" />
-              </Button>
             </div>
           </div>
         </CardContent>
@@ -155,7 +172,7 @@ export function ListingCard({
   }
 
   return (
-    <Card className="hover:shadow-lg transition-shadow cursor-pointer border border-gray-200">
+    <Card className="cursor-pointer border border-gray-200 hover:border-gray-300 transition-colors">
       <CardContent className="p-4">
         <div className="flex gap-4">
           {/* Image */}
@@ -186,7 +203,8 @@ export function ListingCard({
                   </div>
                   <div className="flex items-center gap-1 text-sm text-gray-600">
                     <HomeIcon className="w-4 h-4" />
-                    {listing.rooms} bedroom{listing.rooms !== 1 ? "s" : ""}, {listing.bathrooms} bath{listing.bathrooms !== 1 ? "s" : ""}
+                    {listing.rooms} bedroom{listing.rooms !== 1 ? "s" : ""},{" "}
+                    {listing.bathrooms} bath{listing.bathrooms !== 1 ? "s" : ""}
                   </div>
                 </div>
               </div>
@@ -209,7 +227,7 @@ export function ListingCard({
             <div className="flex items-center gap-2 mt-2">
               <MapPinIcon className="w-4 h-4 text-gray-400" />
               <span className="text-sm text-gray-600">
-                {listing.address.street}, {listing.address.city}, {listing.address.state} {listing.address.postalCode}
+                {getAddressString()}
               </span>
             </div>
 
@@ -218,7 +236,8 @@ export function ListingCard({
                 <CalendarIcon className="w-4 h-4 text-gray-400" />
                 <span className="text-sm text-gray-600">
                   Available {formatDate(listing.availableFrom)}
-                  {listing.availableTo && ` - ${formatDate(listing.availableTo)}`}
+                  {listing.availableTo &&
+                    ` - ${formatDate(listing.availableTo)}`}
                 </span>
               </div>
             )}
@@ -246,17 +265,8 @@ export function ListingCard({
               </p>
             )}
 
-            {/* Action buttons */}
-            <div className="flex gap-2 mt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleViewDetails}
-                className="flex items-center gap-1"
-              >
-                View Details
-                <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-              </Button>
+            {/* Source Badge */}
+            <div className="mt-3">
               <Badge variant="outline" className="text-xs">
                 {listing.source}
               </Badge>

@@ -1,7 +1,7 @@
 // frontend/src/components/filters/FilterBar.tsx
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,17 +29,58 @@ export function FilterBar({
   onFilterReset,
   activeFilterCount,
 }: FilterBarProps) {
+  // Local state for temporary filter values
+  const [tempFilters, setTempFilters] = useState<Partial<FilterValues>>({
+    priceMin: filterValues.priceMin,
+    priceMax: filterValues.priceMax,
+    rooms: filterValues.rooms,
+    bathrooms: filterValues.bathrooms,
+  });
+
+  // Update temp filters when filterValues prop changes
+  useEffect(() => {
+    setTempFilters({
+      priceMin: filterValues.priceMin,
+      priceMax: filterValues.priceMax,
+      rooms: filterValues.rooms,
+      bathrooms: filterValues.bathrooms,
+    });
+  }, [filterValues]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    onFilterChange({ [name]: value === "" ? undefined : Number(value) });
+    setTempFilters(prev => ({
+      ...prev,
+      [name]: value === "" ? undefined : Number(value)
+    }));
   };
 
   const handleSelectChange = (name: string, value: string) => {
     if (value === "any") {
-      onFilterChange({ [name]: undefined });
+      setTempFilters(prev => ({
+        ...prev,
+        [name]: undefined
+      }));
     } else {
-      onFilterChange({ [name]: Number(value) });
+      setTempFilters(prev => ({
+        ...prev,
+        [name]: Number(value)
+      }));
     }
+  };
+
+  const handleApplyFilters = () => {
+    onFilterChange(tempFilters);
+  };
+
+  const handleReset = () => {
+    setTempFilters({
+      priceMin: undefined,
+      priceMax: undefined,
+      rooms: undefined,
+      bathrooms: undefined,
+    });
+    onFilterReset();
   };
 
   return (
@@ -58,7 +99,7 @@ export function FilterBar({
           <Button
             variant="ghost"
             size="sm"
-            onClick={onFilterReset}
+            onClick={handleReset}
             className="text-gray-500 hover:text-gray-800 flex items-center gap-1 text-xs"
           >
             <XMarkIcon className="h-3 w-3" />
@@ -80,7 +121,7 @@ export function FilterBar({
             id="priceMin"
             name="priceMin"
             type="number"
-            value={filterValues.priceMin || ""}
+            value={tempFilters.priceMin || ""}
             onChange={handleInputChange}
             placeholder="e.g., 500"
             className="mt-1 h-9 text-sm"
@@ -100,7 +141,7 @@ export function FilterBar({
             id="priceMax"
             name="priceMax"
             type="number"
-            value={filterValues.priceMax || ""}
+            value={tempFilters.priceMax || ""}
             onChange={handleInputChange}
             placeholder="e.g., 2000"
             className="mt-1 h-9 text-sm"
@@ -114,7 +155,7 @@ export function FilterBar({
             Rooms
           </Label>
           <Select
-            value={filterValues.rooms?.toString() || ""}
+            value={tempFilters.rooms?.toString() || ""}
             onValueChange={(value) => handleSelectChange("rooms", value)}
           >
             <SelectTrigger id="rooms" className="mt-1 h-9 text-sm">
@@ -141,7 +182,7 @@ export function FilterBar({
             Bathrooms
           </Label>
           <Select
-            value={filterValues.bathrooms?.toString() || ""}
+            value={tempFilters.bathrooms?.toString() || ""}
             onValueChange={(value) => handleSelectChange("bathrooms", value)}
           >
             <SelectTrigger id="bathrooms" className="mt-1 h-9 text-sm">
@@ -158,6 +199,16 @@ export function FilterBar({
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      {/* Apply Filter Button */}
+      <div className="pt-4 border-t border-gray-200">
+        <Button 
+          onClick={handleApplyFilters} 
+          className="w-full bg-primary hover:bg-primary/90"
+        >
+          Apply Filters
+        </Button>
       </div>
     </div>
   );

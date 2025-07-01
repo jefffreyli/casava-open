@@ -41,7 +41,7 @@ export const useAssistantResults = () => {
   const getPinnedListingsRef = useRef(getPinnedListings);
 
   // Request deduplication
-  const ongoingRequestRef = useRef<Promise<any> | null>(null);
+  const ongoingRequestRef = useRef<Promise<void> | null>(null);
 
   // Update refs when dependencies change
   useEffect(() => {
@@ -103,7 +103,7 @@ export const useAssistantResults = () => {
         try {
           await ongoingRequestRef.current;
           return; // The ongoing request will handle the state updates
-        } catch (error) {
+        } catch {
           console.log(
             "[fetchRankings] Ongoing request failed, proceeding with new request"
           );
@@ -253,7 +253,8 @@ export const useAssistantResults = () => {
     };
 
     initializeData();
-  }, [router, status]); // Removed fetchRankings from dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router, status]); // fetchRankings is intentionally excluded to prevent infinite loops
 
   // Cleanup ongoing request on unmount
   useEffect(() => {

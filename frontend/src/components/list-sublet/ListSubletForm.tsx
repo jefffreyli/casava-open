@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   PlusIcon,
@@ -26,7 +25,6 @@ import {
   MapPinIcon,
 } from "@heroicons/react/24/outline";
 import useFeeds from "@/hooks/useFeeds";
-import { API_BASE } from "@/lib/assistant-api-client";
 
 // Form data interface
 interface ListingFormData {
@@ -462,8 +460,8 @@ Perfect for someone looking for a comfortable and convenient living space. Conta
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <div className="bg-orange-50 text-orange-900 rounded-lg px-6 py-4 mb-8 text-base text-center">
-        Describe your listing in natural language. We'll try our best to fill in
-        the blanks.
+        Describe your listing in natural language. We&apos;ll try our best to
+        fill in the blanks.
       </div>
 
       {/* Natural Language Input Section */}
@@ -472,8 +470,8 @@ Perfect for someone looking for a comfortable and convenient living space. Conta
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Quick Fill</h2>
             <p className="text-sm text-gray-500">
-              Describe your listing naturally and we'll fill out the form for
-              you
+              Describe your listing naturally and we&apos;ll fill out the form
+              for you
             </p>
           </div>
         </div>
@@ -879,6 +877,7 @@ Perfect for someone looking for a comfortable and convenient living space. Conta
               {formData.images.map((file, index) => (
                 <div key={index} className="relative group">
                   <div className="aspect-square bg-gray-100 rounded-2xl overflow-hidden border border-gray-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={URL.createObjectURL(file)}
                       alt={`Upload ${index + 1}`}

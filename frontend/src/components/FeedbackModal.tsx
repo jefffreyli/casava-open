@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircle, Send, Bug, Lightbulb } from "lucide-react";
+import { Send, Bug, Lightbulb } from "lucide-react";
 import {
   Dialog,
   DialogContent,

@@ -120,7 +120,7 @@ export default function AssistantPreferences() {
     };
 
     fetchUserCities();
-  }, [status]); // Only depend on status to avoid infinite re-renders
+  }, [status, router, session]); // Added missing dependencies
 
   const handleStepperChange = (
     field: "bedrooms" | "bathrooms",

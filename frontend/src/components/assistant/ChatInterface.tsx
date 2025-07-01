@@ -130,7 +130,7 @@ export function ChatInterface({
   };
 
   return (
-    <Card className="h-[600px] flex flex-col">
+    <Card className="h-[600px] flex flex-col shadow-none border border-gray-200">
       {/* Chat Header */}
       <div className="p-4 border-b">
         <div className="flex items-center gap-2">
