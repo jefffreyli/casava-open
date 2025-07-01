@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { MessageCircle, Send, Bug, Lightbulb } from "lucide-react";
 import {
   Dialog,
@@ -16,11 +17,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { FeedbackType } from "@/types/feedback";
+import { submitFeedback } from "@/lib/feedback-api-client";
+import { toast } from "sonner";
 
 const FeedbackModal: React.FC = () => {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [feedbackType, setFeedbackType] = useState<"bug" | "feedback">(
-    "feedback"
+  const [feedbackType, setFeedbackType] = useState<FeedbackType>(
+    FeedbackType.SUGGESTION
   );
   const [email, setEmail] = useState("");
   const [description, setDescription] = useState("");
@@ -31,19 +36,25 @@ const FeedbackModal: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      // Here you would typically send the feedback to your backend
-      // For now, we'll just simulate a delay
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await submitFeedback({
+        type: feedbackType,
+        email: email.trim() || undefined,
+        description: description.trim(),
+        page: pathname,
+      });
 
       // Reset form and close modal
       setEmail("");
       setDescription("");
       setIsOpen(false);
 
-      // You could show a toast notification here
-      console.log("Feedback submitted:", { feedbackType, email, description });
+      // Show success notification
+      toast.success(
+        "Feedback submitted successfully! Thank you for helping us improve."
+      );
     } catch (error) {
       console.error("Error submitting feedback:", error);
+      toast.error("Failed to submit feedback. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -58,7 +69,7 @@ const FeedbackModal: React.FC = () => {
             className="h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 bg-primary hover:bg-primary-dark"
             aria-label="Send feedback"
           >
-            <MessageCircle className="h-5 w-5" />
+            <Bug className="h-5 w-5" />
           </Button>
         </DialogTrigger>
 
@@ -77,9 +88,13 @@ const FeedbackModal: React.FC = () => {
               <div className="flex gap-2">
                 <Button
                   type="button"
-                  variant={feedbackType === "feedback" ? "default" : "outline"}
+                  variant={
+                    feedbackType === FeedbackType.SUGGESTION
+                      ? "default"
+                      : "outline"
+                  }
                   size="sm"
-                  onClick={() => setFeedbackType("feedback")}
+                  onClick={() => setFeedbackType(FeedbackType.SUGGESTION)}
                   className="flex items-center gap-2"
                 >
                   <Lightbulb className="h-4 w-4" />
@@ -87,9 +102,11 @@ const FeedbackModal: React.FC = () => {
                 </Button>
                 <Button
                   type="button"
-                  variant={feedbackType === "bug" ? "default" : "outline"}
+                  variant={
+                    feedbackType === FeedbackType.BUG ? "default" : "outline"
+                  }
                   size="sm"
-                  onClick={() => setFeedbackType("bug")}
+                  onClick={() => setFeedbackType(FeedbackType.BUG)}
                   className="flex items-center gap-2"
                 >
                   <Bug className="h-4 w-4" />
@@ -113,14 +130,14 @@ const FeedbackModal: React.FC = () => {
             {/* Description */}
             <div className="space-y-2">
               <Label htmlFor="description">
-                {feedbackType === "bug"
+                {feedbackType === FeedbackType.BUG
                   ? "Describe the issue"
                   : "Your feedback"}
               </Label>
               <Textarea
                 id="description"
                 placeholder={
-                  feedbackType === "bug"
+                  feedbackType === FeedbackType.BUG
                     ? "Please describe what happened and what you expected..."
                     : "Share your thoughts on how we can improve..."
                 }

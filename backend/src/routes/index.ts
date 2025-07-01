@@ -14,6 +14,7 @@ import chatRoutes from "./chat.routes.js";
 import testRoutes from "./test.routes.js";
 import { assistantRoutes } from "./assistant.routes.js";
 import cityRoutes from "./city.routes.js";
+import feedbackRoutes from "./feedback.routes.js";
 
 const router = Router();
 
@@ -68,6 +69,10 @@ logger.info("[Router] /api/assistant routes configured.");
 // City routes - get available cities (public)
 router.use("/cities", cityRoutes);
 logger.info("[Router] /api/cities routes configured.");
+
+// Feedback routes - submit feedback (public), manage feedback (protected)
+router.use("/feedback", feedbackRoutes);
+logger.info("[Router] /api/feedback routes configured.");
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {

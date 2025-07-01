@@ -26,7 +26,7 @@ import {
   MapPinIcon,
 } from "@heroicons/react/24/outline";
 import useFeeds from "@/hooks/useFeeds";
-import { API_BASE } from "@/lib/assistant-api";
+import { API_BASE } from "@/lib/assistant-api-client";
 
 // Form data interface
 interface ListingFormData {

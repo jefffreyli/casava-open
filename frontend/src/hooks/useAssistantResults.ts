@@ -5,8 +5,8 @@ import { useSession } from "next-auth/react";
 import { Listing } from "@/types";
 import { SearchMetadata } from "@/types/listing";
 import { UserPreferences } from "@/components/assistant/PreferencesModal";
-import { CitiesAPI, City } from "@/lib/cities-api";
-import { AssistantAPI } from "@/lib/assistant-api";
+import { CitiesAPI, City } from "@/lib/cities-api-client";
+import { AssistantAPI } from "@/lib/assistant-api-client";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { toast } from "sonner";
 import { PINNED_LISTINGS_CONFIG } from "@/constants/pinnedListings";
@@ -24,16 +24,21 @@ export const useAssistantResults = () => {
 
   // State
   const [isLoading, setIsLoading] = useState(true);
-  const [allAvailableListings, setAllAvailableListings] = useState<Listing[]>([]);
+  const [allAvailableListings, setAllAvailableListings] = useState<Listing[]>(
+    []
+  );
   const [otherListings, setOtherListings] = useState<Listing[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [userCities, setUserCities] = useState<City[]>([]);
-  const [searchMetadata, setSearchMetadata] = useState<SearchMetadata | null>(null);
+  const [searchMetadata, setSearchMetadata] = useState<SearchMetadata | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
   // Cache city filter function to prevent recreations
-  const cityFilterRef = useRef<(listing: Listing, cities: City[]) => boolean>(null);
+  const cityFilterRef =
+    useRef<(listing: Listing, cities: City[]) => boolean>(null);
   if (!cityFilterRef.current) {
     cityFilterRef.current = (listing: Listing, cities: City[]): boolean => {
       if (!cities || cities.length === 0) return true; // If no cities, don't filter
@@ -110,7 +115,9 @@ export const useAssistantResults = () => {
             setAllAvailableListings(uniqueListings);
 
             // Filter other listings by user's cities and exclude pinned ones
-            const pinnedIds = new Set(pinnedListings.map((listing) => listing.id));
+            const pinnedIds = new Set(
+              pinnedListings.map((listing) => listing.id)
+            );
             const filteredOtherListings = [
               ...(results.topListings || []),
               ...(results.otherMatches || []),
@@ -164,7 +171,6 @@ export const useAssistantResults = () => {
     [userCities, getPinnedListings]
   );
 
-
   // Initialize data
   useEffect(() => {
     const initializeData = async () => {
@@ -212,7 +218,10 @@ export const useAssistantResults = () => {
   const handlePreferencesUpdate = useCallback(
     async (newPreferences: UserPreferences) => {
       setPreferences(newPreferences);
-      localStorage.setItem("assistantPreferences", JSON.stringify(newPreferences));
+      localStorage.setItem(
+        "assistantPreferences",
+        JSON.stringify(newPreferences)
+      );
       await fetchRankings(newPreferences);
     },
     [fetchRankings]
@@ -288,7 +297,11 @@ export const useAssistantResults = () => {
         const newRank = direction === "up" ? currentRank - 1 : currentRank + 1;
 
         // Check bounds (ranks are MIN_RANK to MAX_RANK)
-        if (newRank < PINNED_LISTINGS_CONFIG.MIN_RANK || newRank > PINNED_LISTINGS_CONFIG.MAX_RANK) return;
+        if (
+          newRank < PINNED_LISTINGS_CONFIG.MIN_RANK ||
+          newRank > PINNED_LISTINGS_CONFIG.MAX_RANK
+        )
+          return;
 
         // Find the listing that currently has the target rank
         const targetListing = topListings.find((listing) => {

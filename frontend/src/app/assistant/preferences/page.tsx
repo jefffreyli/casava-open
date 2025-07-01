@@ -11,9 +11,9 @@ import { Input } from "@/components/ui/input";
 import { LoadingTips } from "@/components/explore/LoadingTips";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { CitiesAPI, City } from "@/lib/cities-api";
+import { CitiesAPI, City } from "@/lib/cities-api-client";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
-import { AssistantAPI } from "@/lib/assistant-api";
+import { AssistantAPI } from "@/lib/assistant-api-client";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =

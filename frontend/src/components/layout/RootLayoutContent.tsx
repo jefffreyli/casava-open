@@ -15,12 +15,21 @@ export function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const hideFooter =
     pathname === "/" || pathname === "/signin" || pathname === "/signup";
 
+  // Hide feedback modal on landing, auth, terms, and privacy pages
+  const hideFeedbackModal =
+    pathname === "/" ||
+    pathname === "/signin" ||
+    pathname === "/signup" ||
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/comparison";
+
   return (
     <>
       {!hideHeader && <Header />}
       <main className="flex flex-col flex-grow">{children}</main>
       {!hideFooter && <Footer />}
-      <FeedbackModal />
+      {!hideFeedbackModal && <FeedbackModal />}
     </>
   );
 }

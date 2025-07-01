@@ -70,6 +70,7 @@ model User {
   userCities                 UserCity[]
   savedListings              Listing[]      @relation("UserSavedListings")
   pinnedListings             PinnedListing[]
+  feedback                   Feedback[]
 
   @@map("users")
 }
@@ -284,6 +285,36 @@ model embeddings {
   listings     Listing               @relation(fields: [listing_id], references: [casavaId], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([embedding], map: "embeddings_cosine_idx")
+}
+
+model Feedback {
+  id          String         @id @default(cuid())
+  type        FeedbackType
+  email       String?
+  description String
+  userId      String?
+  status      FeedbackStatus @default(PENDING)
+  page        String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("feedback")
+}
+
+enum FeedbackType {
+  BUG
+  SUGGESTION
+}
+
+enum FeedbackStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
 }
 
 enum ListingSource {
