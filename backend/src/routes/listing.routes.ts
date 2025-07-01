@@ -10,10 +10,11 @@
  * - PUT /listings/:id: Update existing listing
  * - DELETE /listings/:id: Delete listing
  */
-import express from "express";
+import express, { Router } from "express";
 import { listingController } from "../controllers/listing.controller.js";
+import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
 
-const router = express.Router();
+const router = Router();
 
 // Get all listings (with optional filtering)
 router.get("/", listingController.queryAllListings);
@@ -32,5 +33,12 @@ router.put("/:id", listingController.updateListing);
 
 // Delete listing
 router.delete("/:id", listingController.deleteListing);
+
+// Parse listing from natural language description
+router.post(
+  "/parse",
+  authenticateTokenMiddleware,
+  listingController.parseListingFromDescription
+);
 
 export default router;

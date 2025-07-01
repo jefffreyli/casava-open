@@ -19,6 +19,7 @@ import {
   MapPinIcon,
   MagnifyingGlassIcon,
   BoltIcon,
+  PlusIcon,
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 
@@ -68,6 +69,17 @@ export function Header() {
                   title="Your Personal Sublet Assistant"
                 >
                   <BoltIcon className="h-5 w-5" />
+                </Link>
+
+                {/* List Your Space Button */}
+                <Link href="/list-sublet">
+                  <Button
+                    size="sm"
+                    className="bg-primary text-white hover:bg-[#B53D04] font-semibold px-4"
+                  >
+                    <PlusIcon className="h-4 w-4 mr-2" />
+                    List Your Space
+                  </Button>
                 </Link>
               </div>
             )}

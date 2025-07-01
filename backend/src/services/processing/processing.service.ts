@@ -14,8 +14,11 @@ import {
   createTokenAwareBatches,
 } from "../../utils/token-limiter.js";
 import { repairJson } from "./dataCleaning.js";
-import { generateFacebookDumpPrompt } from "./prompts.js";
-import { generatePrompt } from "./prompts.js";
+import {
+  generateFacebookDumpPrompt,
+  generatePrompt,
+  generateNaturalLanguagePrompt,
+} from "./prompts.js";
 import { isSubletListing } from "./subletChecker.js";
 
 // Load environment variables
@@ -76,7 +79,7 @@ export const listingSchema = {
       type: Type.STRING,
       enum: Object.values(ListingIntent),
     },
-          isSubleaseListing: { type: Type.BOOLEAN },
+    isSubleaseListing: { type: Type.BOOLEAN },
     userId: { type: Type.STRING },
     feedId: { type: Type.STRING },
   },
@@ -126,11 +129,10 @@ export const listingSchema = {
 };
 
 export async function processListingService(
-  rawItem: any, // Can be a single listing item or a raw Facebook dump container
+  rawItem: any,
   sourceCityNameContext?: string
 ): Promise<StandardizedListing | StandardizedListing[]> {
-  // Return type updated
-
+  // Handle Facebook dump case
   if (rawItem.rawFacebookDump && typeof rawItem.rawFacebookDump === "string") {
     const feedIdForPrompt = rawItem.feedIdForProcessing;
     const userIdForPrompt = rawItem.userIdForProcessing;
@@ -209,7 +211,7 @@ export async function processListingService(
       logger.info(
         `[ProcessingService] Successfully parsed ${parsedArray.length} listings from Facebook DUMP ${sourceUrlForPrompt}`
       );
-      
+
       const facebookListings = parsedArray.map((item: any) => {
         const postUrl =
           item.postUrl ||
@@ -247,13 +249,16 @@ export async function processListingService(
           postUrl,
           source: ListingSource.FACEBOOK,
           intent: item.intent || ListingIntent.OFFERING,
-          isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
+          isSubleaseListing:
+            typeof item.isSubleaseListing === "boolean"
+              ? item.isSubleaseListing
+              : true,
           userId: userIdForPrompt || "",
           feedId: feedIdForPrompt,
         };
         return standardizedListing;
       });
-      
+
       return facebookListings;
     } catch (parseError: unknown) {
       logger.error(
@@ -312,13 +317,16 @@ export async function processListingService(
             postUrl,
             source: ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
-            isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
+            isSubleaseListing:
+              typeof item.isSubleaseListing === "boolean"
+                ? item.isSubleaseListing
+                : true,
             userId: userIdForPrompt || null,
             feedId: feedIdForPrompt,
           };
-                  return standardizedListing;
-      });
-      
+          return standardizedListing;
+        });
+
         // Generate embeddings for all Facebook listings
         const facebookListings = repairedArray.map((item: any) => {
           const postUrl =
@@ -359,13 +367,16 @@ export async function processListingService(
             postUrl,
             source: ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
-            isSubleaseListing: typeof item.isSubleaseListing === "boolean" ? item.isSubleaseListing : true,
+            isSubleaseListing:
+              typeof item.isSubleaseListing === "boolean"
+                ? item.isSubleaseListing
+                : true,
             userId: userIdForPrompt || null,
             feedId: feedIdForPrompt,
           };
           return standardizedListing;
         });
-        
+
         return facebookListings;
       } catch (repairError) {
         logger.error(
@@ -384,51 +395,21 @@ export async function processListingService(
         );
       }
     }
-  } else {
-    // Existing logic for single Craigslist listing (or other single items)
-    const listingSourceId = rawItem.id || rawItem.sourceId || rawItem.post_url;
-    const postUrl = rawItem.post_url; // Ensure postUrl is defined for single items
-    if (!postUrl) {
-      logger.error(
-        `[ProcessingService] Missing post_url for single item processing. Item ID: ${listingSourceId}`
-      );
-      throw new Error(
-        `Missing post_url for single item (ID: ${listingSourceId})`
-      );
-    }
+  }
 
-    // Validate and limit description size
-    if (rawItem.description) {
-      const descriptionLimited = validateAndLimitTokens(
-        rawItem.description,
-        `cl-${listingSourceId}`
-      );
-      if (descriptionLimited.truncated) {
-        logger.warn(
-          `[ProcessingService] Craigslist description truncated from ${descriptionLimited.originalLength} chars. Estimated tokens: ${descriptionLimited.estimatedTokens}`
-        );
-        rawItem.description = descriptionLimited.content;
-      }
-    }
-
+  // Handle natural language input case
+  if (rawItem.description && !rawItem.rawFacebookDump) {
     logger.info(
-      `[ProcessingService] Starting LLM processing for SINGLE listing source ID: ${listingSourceId}, URL: ${postUrl}, CityContext: ${sourceCityNameContext}`
+      `[ProcessingService] Starting LLM processing for natural language input`
     );
-    const todayForPrompt = new Date().toISOString();
-    const prompt = generatePrompt(rawItem, {
-      postTimeISO: rawItem.post_time_iso_scraped,
-      postTimeText: rawItem.post_time_text_scraped,
-      updatedTimeText: rawItem.updated_time_text_scraped,
-      postUrl: postUrl,
-      listingId: listingSourceId,
-      availableDateHint: rawItem.available_date_hint_scraped,
+
+    const prompt = generateNaturalLanguagePrompt(rawItem.description, {
       sourceCityName:
-        rawItem.sourceCityNameForProcessing || sourceCityNameContext,
-      currentISODateTime: todayForPrompt,
+        rawItem.sourceCityNameForProcessing ||
+        sourceCityNameContext ||
+        "Unknown",
+      currentISODateTime: new Date().toISOString(),
     });
-    logger.debug(
-      `[ProcessingService] Generated LLM prompt for single listing ${postUrl}`
-    );
 
     const response = await ai.models.generateContent({
       model: LLM_MODEL,
@@ -438,93 +419,179 @@ export async function processListingService(
         responseSchema: listingSchema,
       },
     });
+
     const responseText =
       response.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
     if (!responseText) {
-      throw new Error(`No response from LLM API for ${postUrl}`);
+      throw new Error("No response from LLM API for natural language input");
     }
-    logger.debug(
-      `[ProcessingService] Received response from LLM API for ${postUrl}`
-    );
-    try {
-      const parsedData = JSON.parse(responseText);
-      const feedIdFromContext =
-        rawItem.feedIdForProcessing || parsedData.feedId;
-      const userIdFromContext =
-        rawItem.userIdForProcessing || parsedData.userId;
-      const finalSourceId = parsedData.sourceId || listingSourceId;
-      const finalCasavaId =
-        parsedData.casavaId || `${feedIdFromContext}-${finalSourceId}`;
 
-      logger.debug("[ProcessingService] Parsed timeframe data", {
-        availableFrom: parsedData.availableFrom,
-        availableTo: parsedData.availableTo,
-        listingId: finalSourceId
-      });
-      const standardizedListing: StandardizedListing = {
-        casavaId: finalCasavaId,
-        sourceId: finalSourceId,
-        title: parsedData.title || "Untitled Listing",
-        description: parsedData.description || "No description provided",
-        address: {
-          street: parsedData.address?.street || "Not specified",
-          city:
-            parsedData.address?.city || sourceCityNameContext || "Unknown City",
-          state: parsedData.address?.state || "N/A",
-          postalCode: Number(parsedData.address?.postalCode || 0),
-          country: parsedData.address?.country || "USA",
-        },
-        price: typeof parsedData.price === "string" ? parsedData.price : "N/A",
-        availableFrom: new Date(parsedData.availableFrom || new Date()),
-        availableTo: new Date(
-          parsedData.availableTo ||
-            new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        ),
-        rooms: typeof parsedData.rooms === "number" ? parsedData.rooms : 1,
-        bathrooms:
-          typeof parsedData.bathrooms === "number" ? parsedData.bathrooms : 1,
-        amenities: Array.isArray(parsedData.amenities)
-          ? parsedData.amenities
-          : [],
-        contactMethod: parsedData.contactMethod || ContactMethod.OTHER,
-        images: Array.isArray(parsedData.images) ? parsedData.images : [],
-        parking:
-          parsedData.parking !== undefined ? Boolean(parsedData.parking) : null,
-        genderPreference: parsedData.genderPreference || null,
-        postTime: parsedData.postTime || new Date().toISOString(),
-        postUrl,
-        source:
-          parsedData.source ||
-          (postUrl.includes("craigslist.org")
-            ? ListingSource.CRAIGSLIST
-            : postUrl.includes("facebook.com")
-            ? ListingSource.FACEBOOK
-            : postUrl.includes("airbnb.com")
-            ? ListingSource.AIRBNB
-            : ListingSource.CRAIGSLIST), // Default to craigslist for unknown URLs
-        intent: parsedData.intent || ListingIntent.OFFERING,
-        isSubleaseListing: typeof parsedData.isSubleaseListing === "boolean" ? parsedData.isSubleaseListing : true,
-        userId: userIdFromContext || null,
-        feedId: feedIdFromContext,
+    try {
+      const parsedListing = JSON.parse(responseText);
+      return {
+        ...parsedListing,
+        casavaId: rawItem.casavaId,
+        sourceId: rawItem.sourceId,
+        postUrl: rawItem.postUrl,
+        postTime: rawItem.postTime,
+        source: rawItem.source,
+        intent: rawItem.intent,
+        feedId: rawItem.feedId,
+        userId: rawItem.userId,
+        isSubleaseListing: rawItem.isSubleaseListing,
       };
-      logger.info(
-        `[ProcessingService] Successfully parsed single listing data for ${postUrl}`
-      );
-      
-      return standardizedListing;
-    } catch (parseError: unknown) {
-      logger.error(
-        `[ProcessingService] Failed to parse LLM response for ${postUrl}: ${
-          parseError instanceof Error ? parseError.message : "Unknown error"
-        }. Response text: ${responseText.substring(0, 500)}`
-      );
-      throw new Error(
-        `Failed to parse or validate LLM response for ${postUrl}: ${
-          parseError instanceof Error ? parseError.message : "Unknown error"
-        }`
-      );
+    } catch (error) {
+      logger.error("[ProcessingService] Failed to parse LLM response", {
+        error,
+        responseText,
+      });
+      throw new Error("Failed to parse listing details");
     }
+  }
+
+  // Handle single listing case (existing code)
+  logger.info(
+    `[ProcessingService] Starting LLM processing for single listing. URL: ${rawItem.post_url}`
+  );
+  const listingSourceId = rawItem.id || rawItem.sourceId || rawItem.post_url;
+  const postUrl = rawItem.post_url; // Ensure postUrl is defined for single items
+  if (!postUrl) {
+    logger.error(
+      `[ProcessingService] Missing post_url for single item processing. Item ID: ${listingSourceId}`
+    );
+    throw new Error(
+      `Missing post_url for single item (ID: ${listingSourceId})`
+    );
+  }
+
+  // Validate and limit description size
+  if (rawItem.description) {
+    const descriptionLimited = validateAndLimitTokens(
+      rawItem.description,
+      `cl-${listingSourceId}`
+    );
+    if (descriptionLimited.truncated) {
+      logger.warn(
+        `[ProcessingService] Craigslist description truncated from ${descriptionLimited.originalLength} chars. Estimated tokens: ${descriptionLimited.estimatedTokens}`
+      );
+      rawItem.description = descriptionLimited.content;
+    }
+  }
+
+  logger.info(
+    `[ProcessingService] Starting LLM processing for SINGLE listing source ID: ${listingSourceId}, URL: ${postUrl}, CityContext: ${sourceCityNameContext}`
+  );
+  const todayForPrompt = new Date().toISOString();
+  const prompt = generatePrompt(rawItem, {
+    postTimeISO: rawItem.post_time_iso_scraped,
+    postTimeText: rawItem.post_time_text_scraped,
+    updatedTimeText: rawItem.updated_time_text_scraped,
+    postUrl: postUrl,
+    listingId: listingSourceId,
+    availableDateHint: rawItem.available_date_hint_scraped,
+    sourceCityName:
+      rawItem.sourceCityNameForProcessing || sourceCityNameContext,
+    currentISODateTime: todayForPrompt,
+  });
+  logger.debug(
+    `[ProcessingService] Generated LLM prompt for single listing ${postUrl}`
+  );
+
+  const response = await ai.models.generateContent({
+    model: LLM_MODEL,
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: listingSchema,
+    },
+  });
+  const responseText =
+    response.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+  if (!responseText) {
+    throw new Error(`No response from LLM API for ${postUrl}`);
+  }
+  logger.debug(
+    `[ProcessingService] Received response from LLM API for ${postUrl}`
+  );
+  try {
+    const parsedData = JSON.parse(responseText);
+    const feedIdFromContext = rawItem.feedIdForProcessing || parsedData.feedId;
+    const userIdFromContext = rawItem.userIdForProcessing || parsedData.userId;
+    const finalSourceId = parsedData.sourceId || listingSourceId;
+    const finalCasavaId =
+      parsedData.casavaId || `${feedIdFromContext}-${finalSourceId}`;
+
+    logger.debug("[ProcessingService] Parsed timeframe data", {
+      availableFrom: parsedData.availableFrom,
+      availableTo: parsedData.availableTo,
+      listingId: finalSourceId,
+    });
+    const standardizedListing: StandardizedListing = {
+      casavaId: finalCasavaId,
+      sourceId: finalSourceId,
+      title: parsedData.title || "Untitled Listing",
+      description: parsedData.description || "No description provided",
+      address: {
+        street: parsedData.address?.street || "Not specified",
+        city:
+          parsedData.address?.city || sourceCityNameContext || "Unknown City",
+        state: parsedData.address?.state || "N/A",
+        postalCode: Number(parsedData.address?.postalCode || 0),
+        country: parsedData.address?.country || "USA",
+      },
+      price: typeof parsedData.price === "string" ? parsedData.price : "N/A",
+      availableFrom: new Date(parsedData.availableFrom || new Date()),
+      availableTo: new Date(
+        parsedData.availableTo ||
+          new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      ),
+      rooms: typeof parsedData.rooms === "number" ? parsedData.rooms : 1,
+      bathrooms:
+        typeof parsedData.bathrooms === "number" ? parsedData.bathrooms : 1,
+      amenities: Array.isArray(parsedData.amenities)
+        ? parsedData.amenities
+        : [],
+      contactMethod: parsedData.contactMethod || ContactMethod.OTHER,
+      images: Array.isArray(parsedData.images) ? parsedData.images : [],
+      parking:
+        parsedData.parking !== undefined ? Boolean(parsedData.parking) : null,
+      genderPreference: parsedData.genderPreference || null,
+      postTime: parsedData.postTime || new Date().toISOString(),
+      postUrl,
+      source:
+        parsedData.source ||
+        (postUrl.includes("craigslist.org")
+          ? ListingSource.CRAIGSLIST
+          : postUrl.includes("facebook.com")
+          ? ListingSource.FACEBOOK
+          : postUrl.includes("airbnb.com")
+          ? ListingSource.AIRBNB
+          : ListingSource.CRAIGSLIST), // Default to craigslist for unknown URLs
+      intent: parsedData.intent || ListingIntent.OFFERING,
+      isSubleaseListing:
+        typeof parsedData.isSubleaseListing === "boolean"
+          ? parsedData.isSubleaseListing
+          : true,
+      userId: userIdFromContext || null,
+      feedId: feedIdFromContext,
+    };
+    logger.info(
+      `[ProcessingService] Successfully parsed single listing data for ${postUrl}`
+    );
+
+    return standardizedListing;
+  } catch (parseError: unknown) {
+    logger.error(
+      `[ProcessingService] Failed to parse LLM response for ${postUrl}: ${
+        parseError instanceof Error ? parseError.message : "Unknown error"
+      }. Response text: ${responseText.substring(0, 500)}`
+    );
+    throw new Error(
+      `Failed to parse or validate LLM response for ${postUrl}: ${
+        parseError instanceof Error ? parseError.message : "Unknown error"
+      }`
+    );
   }
 }
 
@@ -544,10 +611,12 @@ export async function batchProcessListings(
   // Create token-aware batches
   const getListingContent = (listing: any): string => {
     if (listing.rawFacebookDump) {
-              logger.debug("[ProcessingService] Processing Facebook dump for listing", {
-          listingId: listing.sourceId,
-          dumpSize: listing.rawFacebookDump ? Object.keys(listing.rawFacebookDump).length : 0
-        });
+      logger.debug("[ProcessingService] Processing Facebook dump for listing", {
+        listingId: listing.sourceId,
+        dumpSize: listing.rawFacebookDump
+          ? Object.keys(listing.rawFacebookDump).length
+          : 0,
+      });
       return listing.rawFacebookDump;
     }
     return JSON.stringify(listing);

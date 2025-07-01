@@ -8,6 +8,7 @@ import { NotFoundError, ForbiddenError } from "../types/error.types.js";
 import { StandardizedListing } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
+import { processListingService } from "../services/processing/processing.service.js";
 
 export const listingController = {
   /**
@@ -319,4 +320,53 @@ export const listingController = {
       next(error);
     }
   }) as RequestHandler,
+
+  /**
+   * Parse a listing from a natural language description.
+   */
+  parseListingFromDescription: async (
+    req: Request,
+    res: Response
+  ): Promise<void> => {
+    try {
+      const { description } = req.body;
+
+      if (!description) {
+        res.status(400).json({ error: "Description is required" });
+        return;
+      }
+
+      // Generate a unique ID for this natural language input
+      const sourceId = crypto.randomUUID();
+
+      // Process the natural language description
+      const processed = await processListingService({
+        description,
+        sourceId,
+        casavaId: sourceId,
+        postUrl: "natural-language-input",
+        postTime: new Date().toISOString(),
+        source: "MANUAL",
+        intent: "SUBLEASE",
+        feedIdForProcessing: "natural-language",
+        userIdForProcessing: req.user?.id,
+      });
+
+      // Return the processed listing
+      res.json({
+        success: true,
+        listing: Array.isArray(processed) ? processed[0] : processed,
+      });
+    } catch (error) {
+      logger.error(
+        "[ListingController] parseListingFromDescription: Error processing description:",
+        error
+      );
+      res.status(500).json({
+        success: false,
+        error: "Failed to parse listing details",
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
 };

@@ -4,7 +4,7 @@ import { Listing } from "@/types";
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
-const API_BASE = IS_DEV ? "/api/backend" : PROD_API_URL;
+export const API_BASE = IS_DEV ? "/api/backend" : PROD_API_URL;
 
 export interface AssistantResults {
   topListings: Listing[];

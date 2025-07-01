@@ -260,7 +260,8 @@ export function generatePrompt(
     rednoteExtractedContent: raw.jsonDataFromDetail?.extracted_content,
     rednoteExtractedAuthor: raw.jsonDataFromDetail?.extracted_author,
     isRednoteStructuredData: Boolean(
-      raw.jsonDataFromDetail?.rednote_post_id || raw.jsonDataFromDetail?.extracted_title
+      raw.jsonDataFromDetail?.rednote_post_id ||
+        raw.jsonDataFromDetail?.extracted_title
     ),
   };
 
@@ -298,7 +299,7 @@ export function generatePrompt(
   9. **Sublease Listing Validation (CRITICAL)**:
      - **MUST DETERMINE**: Is this post an ACTUAL SUBLEASE LISTING offering a specific property?
      - **TRUE ONLY IF**: Post is offering a specific apartment/room/house for SUBLEASE (temporary lease transfer) with concrete details (price, location, availability)
-     - **FALSE FOR ALL**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, travel posts, food reviews, lifestyle content, product reviews, general social media posts, event announcements, general rental listings (not subleases), or any non-listing content
+     - **FALSE FOR**: Tips/advice about subletting, roommate rants/discussions, seeking housing posts, general housing discussions, housing market commentary, moving advice, lease break discussions, travel posts, food reviews, lifestyle content, product reviews, general social media posts, event announcements, general rental listings (not subleases), or any non-listing content
      - **English Examples that should be FALSE**: "Tips for avoiding lease break penalties", "Anyone know good neighborhoods?", "Rant about my roommate", "Looking for housing advice", "ISO apartment", "Seeking roommate", "Best areas to live in Seattle", "How to break a lease", "Apartment for rent (long-term lease)"
      - **Chinese Examples that should be FALSE**: "租房经验分享" (sharing rental experience), "寻找室友建议" (seeking roommate advice), "搬家小贴士" (moving tips), "房租太贵了" (rent is too expensive rant), "长期出租" (long-term rental)
      - **English Examples that should be TRUE**: "Subletting my 1BR apartment June-August, $1200/month", "Subletting my room in 3BR house", "Studio sublease available downtown"
@@ -438,4 +439,157 @@ export function generatePrompt(
   - If 'isFacebookStructuredData' is true, use "facebook" 
   - Otherwise, use "craigslist"
   `;
+}
+
+export function generateNaturalLanguagePrompt(
+  description: string,
+  context: {
+    sourceCityName?: string;
+    currentISODateTime: string;
+  }
+): string {
+  const today = new Date(context.currentISODateTime)
+    .toISOString()
+    .split("T")[0];
+  const nextYearDate = new Date(context.currentISODateTime);
+  nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
+  const nextYearStr = nextYearDate.toISOString().split("T")[0];
+
+  return `
+  You are an advanced natural language processing AI. Your task is to extract structured information about a housing listing from a natural language description.
+
+  **Input Description:**
+  ${description}
+
+  **Context:**
+  * Current Date/Time: ${context.currentISODateTime}
+  * Source City Context: ${context.sourceCityName || "Not provided"}
+
+  **Extraction Instructions:**
+
+  Create a JSON object with the following fields:
+
+  1. **title (string, max 80 chars):**
+     * Create a concise, factual title based on key attributes
+     * Example: "2BR/1BA Apartment in Downtown Brooklyn"
+     * If seeking, make it clear: "Seeking Studio in Astoria"
+
+  2. **description (string, max 750 chars):**
+     * Preserve the original tone and personality of the listing
+     * Include key details like size, features, roommate preferences, lifestyle
+     * Keep engaging language and friendly tone
+     * Only remove PII (personal identifiable information like phone numbers, emails)
+
+  3. **address (object):**
+     * street (string): Extract specific street if clearly stated. Default: "Not specified"
+     * city (string): Extract from description or use sourceCityName. Default: "Unknown City"
+     * state (string): Extract state abbreviation (e.g., "NY", "CA"). Default: "N/A"
+     * postalCode (string): Extract 5-digit postal code. Default: "00000"
+     * country (string): Default: "USA"
+
+  4. **price (string):**
+     * Include the full price text (e.g., "$1000/month", "$50/day")
+     * Keep "/month" or "/day" suffix
+     * For ranges like "$1000-1200", use the lower value
+     * Default: "N/A"
+
+  5. **availableFrom (string, yyyy-MM-dd):**
+     * Parse availability hints or text
+     * Handle "now", relative dates (e.g., "next Monday"), specific dates
+     * Default: "${today}"
+
+  6. **availableTo (string, yyyy-MM-dd):**
+     * Parse hints or text (e.g., "end of August", "3-month lease")
+     * If lease duration given (e.g. "6 months"), calculate from availableFrom
+     * Default: "${nextYearStr}"
+
+  7. **rooms (integer):**
+     * Number of bedrooms
+     * Look for: "1 bedroom", "2BR", "studio", "private room", "single room", etc.
+     * "Studio" or "private room" = 1
+     * If listing says "room in X bedroom apartment", use 1 (for the room being offered)
+     * If not explicitly mentioned, Default: 1
+
+  8. **bathrooms (float):**
+     * Number of bathrooms (e.g., 1, 1.5, 2)
+     * Look for: "1 bathroom", "2 baths", "1.5BA", "shared bathroom", etc.
+     * If not explicitly mentioned, Default: 1
+
+  9. **amenities (array of strings):**
+     * Array of factual amenities (e.g., "Furnished", "In-unit laundry", "Pet-friendly")
+     * Normalize terms (e.g., "W/D in unit" -> "In-unit laundry")
+     * Default: []
+
+  10. **contactMethod (string enum):**
+      * Best guess from: PHONE, EMAIL, TEXT, WHATSAPP, MESSENGER, OTHER
+      * Default: "OTHER"
+
+  11. **images (array of strings):**
+      * Should be empty array for natural language input
+      * Default: []
+
+  12. **parking (boolean):**
+      * True if parking clearly available/included
+      * Default: false
+
+  13. **genderPreference (string):**
+      * E.g., "Female only", "Male only", "Any"
+      * Default: "Any"
+
+  14. **postTime (string, yyyy-MM-ddTHH:mm:ssZ):**
+      * Use current time
+      * Default: "${context.currentISODateTime}"
+
+  15. **postUrl (string):**
+      * Use "natural-language-input"
+
+  16. **intent (string enum):**
+      * "OFFERING" if offering housing
+      * "LOOKING" if seeking housing/roommates
+      * Default: "OFFERING"
+
+  17. **source (string):**
+      * This MUST be "MANUAL"
+
+  18. **isSubleaseListing (boolean):**
+      * This MUST be true for natural language input
+
+  19. **Placeholder Fields (MUST be empty strings):**
+      * casavaId: ""
+      * sourceId: ""
+      * userId: ""
+      * feedId: ""
+
+  **REQUIRED JSON OUTPUT FORMAT:**
+  Return a single JSON object following this structure:
+  {
+    "casavaId": "",
+    "sourceId": "",
+    "title": "Example 2BR Apartment",
+    "description": "Factual description...",
+    "address": {
+      "street": "123 Main St",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10001",
+      "country": "USA"
+    },
+    "price": "$2000/month",
+    "availableFrom": "${today}",
+    "availableTo": "${nextYearStr}",
+    "rooms": 2,
+    "bathrooms": 1,
+    "amenities": ["Furnished", "Wifi included"],
+    "contactMethod": "EMAIL",
+    "images": [],
+    "parking": false,
+    "genderPreference": "Any",
+    "postTime": "${context.currentISODateTime}",
+    "postUrl": "natural-language-input",
+    "intent": "OFFERING",
+    "source": "MANUAL",
+    "isSubleaseListing": true,
+    "userId": "",
+    "feedId": ""
+  }`;
 }
