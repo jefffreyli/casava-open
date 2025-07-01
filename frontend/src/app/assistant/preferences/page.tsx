@@ -21,7 +21,7 @@ const PROD_API_URL =
 
 type FormData = {
   budget: string;
-  bedrooms: number;
+  bedrooms: number | "studio";
   bathrooms: number;
   lifestyle: string;
   priorities: string[];
@@ -32,8 +32,17 @@ const validateBudget = (value: string): boolean => {
   return !isNaN(num) && num > 0 && num <= 50000;
 };
 
-const validateRoomCount = (value: number): boolean => {
-  return Number.isInteger(value) && value >= 1 && value <= 10;
+const validateRoomCount = (
+  value: number | "studio",
+  field: "bedrooms" | "bathrooms"
+): boolean => {
+  if (field === "bedrooms" && value === "studio") return true;
+  if (typeof value !== "number") return false;
+  return (
+    Number.isInteger(value) &&
+    value >= (field === "bedrooms" ? 0 : 1) &&
+    value <= 10
+  );
 };
 
 const PRIORITY_CARDS = [
@@ -111,25 +120,60 @@ export default function AssistantPreferences() {
     };
 
     fetchUserCities();
-  }, [status, session, router]);
+  }, [status]); // Only depend on status to avoid infinite re-renders
 
   const handleStepperChange = (
     field: "bedrooms" | "bathrooms",
     increment: boolean
   ) => {
     setFormData((prev) => {
-      const currentValue = prev[field];
-      const newValue = increment ? currentValue + 1 : currentValue - 1;
-      const clampedValue = Math.max(1, Math.min(10, newValue));
+      if (field === "bedrooms") {
+        const currentValue = prev.bedrooms;
+        if (increment) {
+          // If currently "studio", set to 1, otherwise increment
+          const newValue =
+            currentValue === "studio" ? 1 : (currentValue as number) + 1;
+          const clampedValue = Math.min(10, newValue);
 
-      if (!validateRoomCount(clampedValue)) {
-        return prev;
+          if (!validateRoomCount(clampedValue, "bedrooms")) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            bedrooms: clampedValue,
+          };
+        } else {
+          // If decrementing
+          const currentNumericValue =
+            currentValue === "studio" ? 0 : (currentValue as number);
+          const newValue =
+            currentNumericValue <= 1 ? "studio" : currentNumericValue - 1;
+
+          if (!validateRoomCount(newValue, "bedrooms")) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            bedrooms: newValue,
+          };
+        }
+      } else {
+        // Handle bathrooms normally
+        const currentValue = prev[field];
+        const newValue = increment ? currentValue + 1 : currentValue - 1;
+        const clampedValue = Math.max(1, Math.min(10, newValue));
+
+        if (!validateRoomCount(clampedValue, field)) {
+          return prev;
+        }
+
+        return {
+          ...prev,
+          [field]: clampedValue,
+        };
       }
-
-      return {
-        ...prev,
-        [field]: clampedValue,
-      };
     });
   };
 
@@ -167,8 +211,8 @@ export default function AssistantPreferences() {
     }
 
     if (
-      !validateRoomCount(formData.bedrooms) ||
-      !validateRoomCount(formData.bathrooms)
+      !validateRoomCount(formData.bedrooms, "bedrooms") ||
+      !validateRoomCount(formData.bathrooms, "bathrooms")
     ) {
       return;
     }
@@ -186,7 +230,7 @@ export default function AssistantPreferences() {
           min: 0,
           max: Math.min(parseFloat(formData.budget), 50000),
         },
-        bedrooms: formData.bedrooms,
+        bedrooms: formData.bedrooms === "studio" ? 0 : formData.bedrooms, // Convert studio to 0 for API
         bathrooms: formData.bathrooms,
         lifestyle: formData.lifestyle
           .split(",")
@@ -198,7 +242,7 @@ export default function AssistantPreferences() {
         city:
           userCities.length > 0
             ? userCities[0].displayName
-            : "Seattle, WA, USA", // Include city from user's selected cities
+            : "Seattle, WA, USA",
       };
 
       localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
@@ -360,12 +404,14 @@ export default function AssistantPreferences() {
                         size="sm"
                         onClick={() => handleStepperChange("bedrooms", false)}
                         className="h-8 w-8 p-0"
-                        disabled={formData.bedrooms <= 1}
+                        disabled={formData.bedrooms === "studio"}
                       >
                         -
                       </Button>
-                      <span className="text-sm w-6 text-center">
-                        {formData.bedrooms}
+                      <span className="text-sm w-10 text-center">
+                        {formData.bedrooms === "studio"
+                          ? "Studio"
+                          : formData.bedrooms}
                       </span>
                       <Button
                         type="button"
@@ -373,7 +419,10 @@ export default function AssistantPreferences() {
                         size="sm"
                         onClick={() => handleStepperChange("bedrooms", true)}
                         className="h-8 w-8 p-0"
-                        disabled={formData.bedrooms >= 10}
+                        disabled={
+                          typeof formData.bedrooms === "number" &&
+                          formData.bedrooms >= 10
+                        }
                       >
                         +
                       </Button>
@@ -395,7 +444,7 @@ export default function AssistantPreferences() {
                       >
                         -
                       </Button>
-                      <span className="text-sm w-6 text-center">
+                      <span className="text-sm w-10 text-center">
                         {formData.bathrooms}
                       </span>
                       <Button

@@ -36,6 +36,22 @@ export const useAssistantResults = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
+  // Use refs to maintain stable references to dependencies
+  const userCitiesRef = useRef<City[]>([]);
+  const getPinnedListingsRef = useRef(getPinnedListings);
+
+  // Request deduplication
+  const ongoingRequestRef = useRef<Promise<any> | null>(null);
+
+  // Update refs when dependencies change
+  useEffect(() => {
+    userCitiesRef.current = userCities;
+  }, [userCities]);
+
+  useEffect(() => {
+    getPinnedListingsRef.current = getPinnedListings;
+  }, [getPinnedListings]);
+
   // Cache city filter function to prevent recreations
   const cityFilterRef =
     useRef<(listing: Listing, cities: City[]) => boolean>(null);
@@ -78,97 +94,127 @@ export const useAssistantResults = () => {
     return pinnedListings.slice(0, PINNED_LISTINGS_CONFIG.MAX_PINNED_LISTINGS);
   }, [allAvailableListings, checkPinnedStatus]);
 
-  // Fetch rankings from API
+  // Fetch rankings from API - now stable and doesn't depend on changing values
   const fetchRankings = useCallback(
     async (prefs: UserPreferences, userInput?: string) => {
-      try {
-        setIsLoading(true);
-        setError(null);
+      // Check if there's already an ongoing request
+      if (ongoingRequestRef.current) {
+        console.log("[fetchRankings] Request already in progress, waiting...");
+        try {
+          await ongoingRequestRef.current;
+          return; // The ongoing request will handle the state updates
+        } catch (error) {
+          console.log(
+            "[fetchRankings] Ongoing request failed, proceeding with new request"
+          );
+        }
+      }
 
-        // First, try to get pinned listings to establish available listings
-        const pinnedListings = await getPinnedListings();
+      // Create the request promise
+      const requestPromise = (async () => {
+        try {
+          setIsLoading(true);
+          setError(null);
 
-        if (pinnedListings.length > 0) {
-          // If we have pinned listings, include them in available listings
-          setAllAvailableListings(pinnedListings);
+          // Use refs to get current values
+          const currentUserCities = userCitiesRef.current;
+          const currentGetPinnedListings = getPinnedListingsRef.current;
 
-          // Still fetch other matches from API for the bottom section
-          try {
+          // First, try to get pinned listings to establish available listings
+          const pinnedListings = await currentGetPinnedListings();
+
+          if (pinnedListings.length > 0) {
+            // If we have pinned listings, include them in available listings
+            setAllAvailableListings(pinnedListings);
+
+            // Still fetch other matches from API for the bottom section
+            try {
+              const results = await AssistantAPI.getPersonalizedResults(
+                prefs,
+                userInput
+              );
+
+              // Combine all listings for available listings pool
+              const allListings = [
+                ...pinnedListings,
+                ...(results.topListings || []),
+                ...(results.otherMatches || []),
+              ];
+
+              // Remove duplicates based on listing ID
+              const uniqueListings = allListings.filter(
+                (listing, index, arr) =>
+                  arr.findIndex((l) => l.id === listing.id) === index
+              );
+
+              setAllAvailableListings(uniqueListings);
+
+              // Filter other listings by user's cities and exclude pinned ones
+              const pinnedIds = new Set(
+                pinnedListings.map((listing) => listing.id)
+              );
+              const filteredOtherListings = [
+                ...(results.topListings || []),
+                ...(results.otherMatches || []),
+              ].filter((listing) => {
+                if (pinnedIds.has(listing.id)) return false; // Exclude pinned listings
+                return cityFilterRef.current!(listing, currentUserCities);
+              });
+
+              setOtherListings(filteredOtherListings);
+              setSearchMetadata(results.searchMetadata);
+            } catch (apiError) {
+              console.error("Error fetching other matches:", apiError);
+              setOtherListings([]);
+            }
+          } else {
+            // If no pinned listings, fall back to API results
             const results = await AssistantAPI.getPersonalizedResults(
               prefs,
               userInput
             );
 
-            // Combine all listings for available listings pool
-            const allListings = [
-              ...pinnedListings,
-              ...(results.topListings || []),
-              ...(results.otherMatches || []),
-            ];
-
-            // Remove duplicates based on listing ID
-            const uniqueListings = allListings.filter(
-              (listing, index, arr) =>
-                arr.findIndex((l) => l.id === listing.id) === index
+            // Filter results by city
+            const filteredTopListings = (results.topListings || []).filter(
+              (listing) => cityFilterRef.current!(listing, currentUserCities)
+            );
+            const filteredOtherListings = (results.otherMatches || []).filter(
+              (listing) => cityFilterRef.current!(listing, currentUserCities)
             );
 
-            setAllAvailableListings(uniqueListings);
-
-            // Filter other listings by user's cities and exclude pinned ones
-            const pinnedIds = new Set(
-              pinnedListings.map((listing) => listing.id)
-            );
-            const filteredOtherListings = [
-              ...(results.topListings || []),
-              ...(results.otherMatches || []),
-            ].filter((listing) => {
-              if (pinnedIds.has(listing.id)) return false; // Exclude pinned listings
-              return cityFilterRef.current!(listing, userCities);
-            });
-
+            // Set all available listings for potential pinning
+            setAllAvailableListings([
+              ...filteredTopListings,
+              ...filteredOtherListings,
+            ]);
             setOtherListings(filteredOtherListings);
             setSearchMetadata(results.searchMetadata);
-          } catch (apiError) {
-            console.error("Error fetching other matches:", apiError);
-            setOtherListings([]);
           }
-        } else {
-          // If no pinned listings, fall back to API results
-          const results = await AssistantAPI.getPersonalizedResults(
-            prefs,
-            userInput
+        } catch (error) {
+          console.error("Error fetching rankings:", error);
+          setError(
+            "Failed to load personalized results. Please try again later."
           );
 
-          // Filter results by city
-          const filteredTopListings = (results.topListings || []).filter(
-            (listing) => cityFilterRef.current!(listing, userCities)
-          );
-          const filteredOtherListings = (results.otherMatches || []).filter(
-            (listing) => cityFilterRef.current!(listing, userCities)
-          );
-
-          // Set all available listings for potential pinning
-          setAllAvailableListings([
-            ...filteredTopListings,
-            ...filteredOtherListings,
-          ]);
-          setOtherListings(filteredOtherListings);
-          setSearchMetadata(results.searchMetadata);
+          // Show empty results on error instead of fake data
+          setAllAvailableListings([]);
+          setOtherListings([]);
+        } finally {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error("Error fetching rankings:", error);
-        setError(
-          "Failed to load personalized results. Please try again later."
-        );
+      })();
 
-        // Show empty results on error instead of fake data
-        setAllAvailableListings([]);
-        setOtherListings([]);
+      // Store the request promise
+      ongoingRequestRef.current = requestPromise;
+
+      try {
+        await requestPromise;
       } finally {
-        setIsLoading(false);
+        // Clear the ongoing request reference
+        ongoingRequestRef.current = null;
       }
     },
-    [userCities, getPinnedListings]
+    [] // Empty dependency array - function is now stable
   );
 
   // Initialize data
@@ -207,7 +253,14 @@ export const useAssistantResults = () => {
     };
 
     initializeData();
-  }, [router, status, fetchRankings]);
+  }, [router, status]); // Removed fetchRankings from dependencies
+
+  // Cleanup ongoing request on unmount
+  useEffect(() => {
+    return () => {
+      ongoingRequestRef.current = null;
+    };
+  }, []);
 
   // Action handlers
   const handleRefinePreferences = useCallback(() => {
