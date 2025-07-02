@@ -9,7 +9,7 @@ export const PrivacyHeader: React.FC<PrivacyHeaderProps> = ({
 }) => {
   return (
     <div className="text-center mb-12">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Privacy Policy</h1>
+      <h1 className="text-4xl font-semibold text-gray-900 mb-4">Privacy Policy</h1>
       <p className="text-lg text-gray-600">Last updated: {lastUpdated}</p>
     </div>
   );

@@ -61,36 +61,36 @@ const scrollingTestimonials = [
 
 const Testimonials = () => {
   return (
-    <section className="w-full bg-gray-50 py-32 flex justify-center">
-      <div className="max-w-5xl w-full flex flex-col items-center px-4">
-        <h2 className="text-3xl md:text-4xl font-medium text-center mb-3 text-gray-800">
+    <section className="w-full bg-white py-32 flex justify-center overflow-hidden">
+      <div className="max-w-7xl w-full flex flex-col items-center px-4">
+        <h2 className="text-4xl md:text-5xl font-semibold text-center mb-3 text-gray-800">
           Don&apos;t just take our word for it.
         </h2>
-        <p className="text-center text-gray-500 mb-8 max-w-2xl">
+        <p className="text-center text-gray-500 mb-16 max-w-2xl">
           Join hundreds of students and interns who&apos;ve found their sublet
           with Casava.
         </p>
 
         <div className="w-full overflow-hidden">
           <div
-            className="flex gap-4 animate-scroll"
+            className="flex gap-8 animate-scroll"
             style={{
-              width: `${scrollingTestimonials.length * 236}px`,
+              width: `${scrollingTestimonials.length * 384}px`,
             }}
           >
             {scrollingTestimonials.map((testimonial, idx) => (
               <div
                 key={idx + "-" + testimonial.id}
-                className="bg-white border border-gray-200 rounded-xl p-4 w-[220px] max-w-[220px] flex-shrink-0 flex flex-col justify-between hover:bg-gray-50 hover:border-orange-200 transition-colors cursor-pointer"
+                className="bg-white border border-gray-200 rounded-xl p-8 w-[360px] max-w-[360px] flex-shrink-0 flex flex-col justify-between hover:bg-gray-50 hover:border-orange-200 transition-colors cursor-pointer shadow-sm"
                 tabIndex={0}
                 aria-label={`Testimonial from ${testimonial.name}`}
               >
-                <p className="text-gray-700 mb-3 leading-relaxed text-xs">
+                <p className="text-gray-700 mb-6 leading-relaxed text-lg">
                   &quot;{testimonial.content}&quot;
                 </p>
-                <div className="flex items-center space-x-2 mt-auto">
-                  <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
-                    <span className="text-xs font-medium text-orange-600">
+                <div className="flex items-center space-x-3 mt-auto">
+                  <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                    <span className="text-sm font-medium text-orange-600">
                       {testimonial.name
                         .split(" ")
                         .map((n) => n[0])
@@ -98,10 +98,10 @@ const Testimonials = () => {
                     </span>
                   </div>
                   <div>
-                    <div className="font-medium text-gray-900 text-xs">
+                    <div className="font-medium text-gray-900 text-sm">
                       {testimonial.name}
                     </div>
-                    <div className="text-xs text-gray-600">
+                    <div className="text-sm text-gray-600">
                       {testimonial.title}
                     </div>
                   </div>
@@ -118,12 +118,12 @@ const Testimonials = () => {
             transform: translateX(0);
           }
           100% {
-            transform: translateX(-${testimonials.length * 236}px);
+            transform: translateX(-${testimonials.length * 384}px);
           }
         }
 
         .animate-scroll {
-          animation: scroll 30s linear infinite;
+          animation: scroll 40s linear infinite;
         }
 
         .animate-scroll:hover {
