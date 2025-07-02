@@ -450,8 +450,12 @@ export default function ExplorePage() {
       }, 0);
       progressPercentage = Math.round(totalProgress / totalFeeds);
     } else if (allFeeds > 0) {
-      // All feeds are completed
+      // All feeds are completed - force refresh
       progressPercentage = 100;
+      setTimeout(() => {
+        refreshAllListingsFromServer();
+        fetchFeeds();
+      }, 1000);
     }
 
     return (
