@@ -1,12 +1,12 @@
 import "./globals.css";
-import type { Metadata } from "next";
-import { ttHovesPro } from "@/font";
+import { Metadata } from "next";
 import { RootLayoutContent } from "@/components/layout/RootLayoutContent";
 import { Providers } from "@/components/providers/Providers";
+import { Navbar } from "@/components/landing/Navbar";
 
 export const metadata: Metadata = {
   title: "Casava",
-  description: "",
+  description: "Find your next sublet in days, not weeks.",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/apple-touch-icon.png" }],
@@ -15,16 +15,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="en" className={ttHovesPro.className} suppressHydrationWarning>
-      <body
-        className={`${ttHovesPro.variable} font-sans flex flex-col min-h-screen`}
-        suppressHydrationWarning
-      >
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen bg-background font-sans antialiased" suppressHydrationWarning>
         <Providers>
+          <Navbar />
           <RootLayoutContent>{children}</RootLayoutContent>
         </Providers>
       </body>

@@ -1,89 +1,117 @@
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 
-const features = [
+const steps = [
   {
     id: 1,
-    image: "https://placehold.co/48x48/FFF5F5/F97316?text=S",
-    title: "Smart Search",
-    description:
-      "Our AI-powered search understands your preferences and finds the perfect matches.",
+    title: "Describe your ideal home",
+    description: "Tell our AI what you're looking for in natural language, just like you would to a friend.",
+    image: "https://images.unsplash.com/photo-1516156008625-3a9d6067fab5?w=800&auto=format&fit=crop&q=80",
+    imageAlt: "Conversation with AI",
+    highlight: "Natural language search",
+    cta: {
+      text: "Try the assistant",
+      href: "/assistant"
+    }
   },
   {
     id: 2,
-    image: "https://placehold.co/48x48/FFF5F5/F97316?text=R",
-    title: "Real-time Updates",
-    description:
-      "Get instant notifications when new listings match your criteria.",
+    title: "Comprehensive search",
+    description: "Our AI scans listings across multiple platforms, filtering out scams and duplicates.",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
+    imageAlt: "Real-time search visualization",
+    highlight: "Multiple platforms",
+    cta: {
+      text: "View sources",
+      href: "/explore"
+    }
   },
   {
     id: 3,
-    image: "https://placehold.co/48x48/FFF5F5/F97316?text=A",
-    title: "AI Assistant",
-    description:
-      "Get personalized recommendations and insights from our AI assistant.",
-  },
-  {
-    id: 4,
-    image: "https://placehold.co/48x48/FFF5F5/F97316?text=V",
-    title: "Verified Listings",
-    description:
-      "Every listing is verified to ensure you're getting accurate information.",
-  },
+    title: "Smart matching",
+    description: "Get personalized matches ranked by your preferences, with key features highlighted.",
+    image: "https://images.unsplash.com/photo-1554774853-719586f82d77?w=800&auto=format&fit=crop&q=80",
+    imageAlt: "Personalized recommendations",
+    highlight: "Preference-based",
+    cta: {
+      text: "See examples",
+      href: "/explore"
+    }
+  }
 ];
 
-const HowItWorks = () => {
+export function HowItWorks() {
   return (
-    <div className="w-full">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+    <section className="bg-white">
+      <div className="max-w-[1120px] mx-auto px-6">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-24">
-          <p className="text-orange-600 text-sm uppercase tracking-wide mb-4 font-medium">
-            THE FUTURE OF RENTAL SEARCH
-          </p>
-          <h2 className="text-4xl md:text-6xl font-semibold text-gray-900 mb-6">
-            Intelligence at Every Step
-          </h2>
-          <p className="text-xl text-gray-600">
-            Casava transforms your rental search with AI-powered insights and
-            real-time updates.
-          </p>
+        <div className="flex items-end justify-between mb-12">
+          <div className="max-w-xl">
+            <h2 className="text-4xl font-semibold text-gray-900 mb-3">
+              Finding your next home, <span className="text-[#0063E0]">ASAP</span>
+            </h2>
+            <p className="text-gray-600">
+              We&apos;ve reimagined the rental search process to save you time and effort.
+            </p>
+          </div>
+          <div className="hidden md:block h-[1px] flex-1 mx-12 bg-gradient-to-r from-gray-200 to-transparent" />
         </div>
 
-        {/* Features Grid */}
-        <div className="max-w-5xl mx-auto overflow-hidden rounded-xl border border-gray-200">
-          <div className="grid md:grid-cols-2">
-            {features.map((feature, index) => (
-              <div
-                key={feature.id}
-                className={`
-                  bg-white p-8 hover:bg-orange-50/50 transition-colors relative
-                  ${index % 2 !== 0 ? "border-l border-gray-200" : ""}
-                  ${index < 2 ? "border-b border-gray-200" : ""}
-                `}
-              >
-                <div className="w-full h-1/2 rounded-xl overflow-hidden mb-6">
-                  <Image
-                    src={feature.image}
-                    alt={feature.title}
-                    width={200}
-                    height={100}
-                    className="w-full h-full object-cover"
-                  />
+        {/* Steps */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {steps.map((step) => (
+            <div key={step.id} className="group relative">
+              {/* Image with Overlay */}
+              <div className="aspect-[3/2] relative mb-6 overflow-hidden rounded-lg">
+                <Image
+                  src={step.image}
+                  alt={step.imageAlt}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <div className="flex items-center">
+                    <span className="text-white font-semibold mr-3">{String(step.id).padStart(2, '0')}</span>
+                    <div className="h-[1px] flex-1 bg-white/30" />
+                  </div>
                 </div>
-                <h3 className="text-2xl font-semibold text-gray-900 mb-4">
-                  {feature.title}
-                </h3>
-                <p className="text-lg text-gray-600 leading-relaxed">
-                  {feature.description}
-                </p>
               </div>
-            ))}
-          </div>
+
+              {/* Content */}
+              <div className="relative">
+                <div className="mb-6">
+                  <h3 className="text-2xl font-semibold text-gray-900 mb-2">
+                    {step.title}
+                  </h3>
+                  <p className="text-gray-600 text-sm">
+                    {step.description}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="inline-block bg-blue-50 px-3 py-1.5 rounded-full">
+                    <p className="text-[#0063E0] text-sm font-semibold">
+                      {step.highlight}
+                    </p>
+                  </div>
+                  <Link href={step.cta.href}>
+                    <Button 
+                      className="bg-[#0063E0] text-white rounded-full font-semibold px-4 py-2 text-sm hover:bg-[#0086FB] transition-colors flex items-center gap-1"
+                    >
+                      {step.cta.text}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default HowItWorks;
+}

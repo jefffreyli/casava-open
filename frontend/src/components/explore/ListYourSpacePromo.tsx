@@ -17,7 +17,7 @@ export function ListYourSpacePromo() {
         <span className="font-bold">0.2x your rent</span>? List your space with us!
       </p>
       <Link href="/list-sublet">
-        <Button className="w-full bg-orange-600 hover:bg-orange-700 text-white">
+        <Button className="w-full bg-[#0086FB] hover:bg-[#0063E0] text-white">
           Start Listing
         </Button>
       </Link>

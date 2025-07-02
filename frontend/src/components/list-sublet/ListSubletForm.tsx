@@ -1013,7 +1013,7 @@ Perfect for someone looking for a comfortable and convenient living space. Conta
         <Button
           type="submit"
           size="lg"
-          className="w-full bg-orange-600 hover:bg-orange-500 text-white rounded-lg py-3.5 px-8 text-lg transition-all duration-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+          className="w-full bg-[#0086FB] hover:bg-[#0063E0] text-white rounded-lg py-3.5 px-8 text-lg transition-all duration-200 focus:border-[#0086FB] focus:ring-2 focus:ring-[#0086FB] focus:outline-none"
           disabled={isSubmitting}
         >
           {isSubmitting ? (

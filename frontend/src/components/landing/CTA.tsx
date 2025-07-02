@@ -1,14 +1,13 @@
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
 
 const CTA = () => {
   return (
     <section>
-      <div className="max-w-7xl mx-auto text-center px-12 py-40 bg-gradient-to-br from-orange-50 via-gray-50 to-orange-50">
+      <div className="max-w-7xl mx-auto text-center px-12 py-40 bg-gradient-to-br from-blue-50 via-gray-50 to-blue-50">
         <div className="flex flex-col items-center justify-center">
           <div>
-            <p className="text-orange-600 text-sm uppercase tracking-wide mb-4 font-medium">
+            <p className="text-[#0086FB] text-sm uppercase tracking-wide mb-4 font-medium">
               Ready to find your next home?
             </p>
             <h2 className="text-3xl md:text-5xl font-semibold text-gray-900 mb-10">
@@ -30,11 +29,11 @@ const CTA = () => {
 
           <div className="flex flex-col items-center space-y-4">
             <button
-              className="inline-flex items-center justify-center rounded-full bg-orange-600 px-8 py-4 text-lg font-medium text-white transition-colors hover:bg-[#EB3F00] w-auto mb-12"
+              className="inline-flex items-center justify-center rounded-full bg-[#0086FB] px-8 py-4 text-lg font-medium text-white transition-colors hover:bg-[#0063E0] w-auto mb-12"
               aria-label="Get started"
             >
               <Image
-                src="/favicon.svg"
+                src="/logo.svg"
                 alt="Casava"
                 width={20}
                 height={20}

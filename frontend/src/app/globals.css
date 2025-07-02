@@ -4,9 +4,9 @@
 
 @theme {
   /* Color palette - Casava colors */
-  --color-primary: #dd4d00; /* Darker Orange */
-  --color-primary-dark: #b83d00;
-  --color-primary-light: #ff6c2c;
+  --color-primary: #0086FB; /* Blue */
+  --color-primary-dark: #0063E0;
+  --color-primary-light: #3399FF;
 
   /* Neutrals */
   --color-black: #000000;
