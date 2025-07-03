@@ -54,17 +54,19 @@ export default function ListSubletPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 text-center">
-          <h1 className="text-4xl text-gray-800 mb-4">List Your Sublet</h1>
-          <p className="text-lg text-gray-600">
-            Fill out the details below to list your space and connect with
-            potential renters.
-          </p>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-8 text-center">
+            <h1 className="text-4xl text-gray-800 mb-4">List Your Space</h1>
+            <p className="text-lg text-gray-600">
+              Fill out the details below to list your space and connect with
+              potential renters.
+            </p>
+          </div>
 
-        <ListSubletForm />
+          <ListSubletForm />
+        </div>
       </div>
     </div>
   );

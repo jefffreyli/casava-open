@@ -25,7 +25,7 @@ const AmenitiesFilter = ({
               variant={
                 filters.amenities?.includes(amenity) ? "default" : "outline"
               }
-              className="w-full justify-start"
+              className="w-full justify-start text-sm font-medium"
               onClick={() =>
                 onFiltersChange({
                   ...filters,
@@ -35,7 +35,7 @@ const AmenitiesFilter = ({
                 })
               }
             >
-              <p className="text-sm font-medium">{amenity}</p>
+              {amenity}
             </Button>
           ))}
         </div>

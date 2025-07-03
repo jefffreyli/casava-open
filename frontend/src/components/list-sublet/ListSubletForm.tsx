@@ -673,11 +673,11 @@ export function ListSubletForm() {
       </div>
 
       {/* Submit Button */}
-      <div className="mt-6">
+      <div className="mt-6 w-full flex justify-center">
         <Button
           type="submit"
           size="lg"
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-3 px-8 text-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-3 px-8 text-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 max-w-4xl mx-auto"
           disabled={isSubmitting}
         >
           {isSubmitting ? (
