@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { LoaderCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 interface LoadingStatusModalProps {
   isOpen: boolean;
@@ -31,7 +31,7 @@ export function LoadingStatusModal({
       >
         {" "}
         <div className="flex flex-col items-center justify-center p-6 text-center">
-          <ArrowPathIcon className="h-12 w-12 text-orange-500 animate-spin mb-4" />
+          <LoaderCircle className="h-12 w-12 text-orange-500 animate-spin mb-4" />
           {/* DialogTitle and DialogDescription can be used for better accessibility and structure */}
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-gray-900 mb-2">

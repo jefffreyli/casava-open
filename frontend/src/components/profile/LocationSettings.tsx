@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { MapPinIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { LoaderCircle, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "next-auth/react";
@@ -21,6 +21,8 @@ interface UserPreferences {
   additionalRequirements?: string;
 }
 
+const API_BASE_URL = process.env.NODE_ENV === "development" ? "/api/backend" : (process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api");
+
 export default function LocationSettings() {
   const router = useRouter();
   const { status } = useSession();
@@ -32,42 +34,20 @@ export default function LocationSettings() {
   const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
-    const fetchUserCities = async () => {
-      try {
-        if (status === "loading") return;
-        
-        if (status === "unauthenticated") {
+    const fetchCities = async () => {
+      if (status === "authenticated") {
+        try {
+          const cities = await CitiesAPI.getUserCities();
+          setUserCities(cities);
+        } catch (error) {
+          console.error("Failed to fetch user cities:", error);
+        } finally {
           setIsLoading(false);
-          return;
         }
-
-        const cities = await CitiesAPI.getUserCities();
-        setUserCities(cities);
-
-        // Update localStorage with the first city if it exists
-        if (cities.length > 0) {
-          const storedPreferences = localStorage.getItem("assistantPreferences");
-          const preferences = storedPreferences ? JSON.parse(storedPreferences) : {
-            budget: { min: 0, max: 3000 },
-            bedrooms: 1,
-            bathrooms: 1,
-            moveInDate: new Date().toISOString().split('T')[0],
-            duration: 'flexible',
-            lifestyle: [],
-            priorities: []
-          };
-          
-          preferences.city = cities[0].displayName;
-          localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
-        }
-      } catch (error) {
-        console.error("Error loading cities:", error);
-      } finally {
-        setIsLoading(false);
       }
     };
 
-    fetchUserCities();
+    fetchCities();
   }, [status]);
 
   const handleSaveCity = () => {
@@ -100,16 +80,23 @@ export default function LocationSettings() {
   const handleReset = async () => {
     setIsResetting(true);
     try {
-      // Delete all feeds
-      await Promise.all(feeds.map(feed => deleteFeed(feed.id)));
+      // Make API call to reset user's location
+      const response = await fetch(`${API_BASE_URL}/cities/reset`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reset location');
+      }
       
-      // Clear localStorage
+      // Clear assistant preferences from localStorage
       localStorage.removeItem("assistantPreferences");
       
-      // Redirect to onboarding
-      router.push("/assistant/preferences");
+      // Redirect to explore page
+      router.push("/explore");
     } catch (error) {
-      console.error("Error resetting location:", error);
+      console.error("Failed to reset location:", error);
     } finally {
       setIsResetting(false);
     }
@@ -120,7 +107,7 @@ export default function LocationSettings() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <div className="bg-blue-500 p-2 rounded-lg">
-            <MapPinIcon className="h-5 w-5 text-white" />
+            <Pin className="h-5 w-5 text-white rotate-45" />
           </div>
           <h2 className="text-xl font-semibold text-gray-900">Your Location</h2>
         </div>
@@ -128,7 +115,7 @@ export default function LocationSettings() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-4">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+          <LoaderCircle className="h-6 w-6 text-blue-500 animate-spin" />
         </div>
       ) : userCities.length > 0 && !isEditing ? (
         <div className="flex items-center justify-between">
@@ -136,12 +123,19 @@ export default function LocationSettings() {
             <span className="text-lg text-gray-700">{userCities[0].displayName}</span>
           </div>
           <Button
-            variant="ghost"
+            variant="destructive"
             onClick={handleReset}
             disabled={isResetting}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="flex items-center gap-2"
           >
-            {isResetting ? "Resetting..." : "Reset"}
+            {isResetting ? (
+              <>
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+                Resetting...
+              </>
+            ) : (
+              'Reset'
+            )}
           </Button>
         </div>
       ) : isEditing ? (
@@ -173,10 +167,10 @@ export default function LocationSettings() {
       ) : (
         <div className="text-center py-8">
           <Button
-            onClick={() => router.push("/assistant/preferences")}
+            onClick={() => router.push("/explore")}
             className="bg-blue-500 hover:bg-blue-600 text-white"
           >
-            <PlusIcon className="h-5 w-5 mr-2" />
+            <Pin className="h-5 w-5 mr-2 rotate-45" />
             Add Your Location
           </Button>
         </div>

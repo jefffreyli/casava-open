@@ -5,10 +5,10 @@ import React from "react";
 import { Feed, InitialScrapeStatusType } from "@/types/feed";
 import { Progress } from "@/components/ui/progress";
 import {
-  ArrowPathIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
+import { LoaderCircle } from "lucide-react";
 
 interface ActiveProcessingFeedsProps {
   feeds: Feed[];
@@ -20,7 +20,7 @@ const getStatusIconAndColor = (
   switch (status) {
     case "PENDING":
       return {
-        icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
+        icon: <LoaderCircle className="h-4 w-4 animate-spin" />,
         colorClass: "text-primary",
         showProgress: true,
       };
@@ -28,7 +28,7 @@ const getStatusIconAndColor = (
     case "PROCESSING_LISTINGS":
     case "SAVING_LISTINGS":
       return {
-        icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
+        icon: <LoaderCircle className="h-4 w-4 animate-spin" />,
         colorClass: "text-primary",
         showProgress: true,
       };

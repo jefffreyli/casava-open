@@ -89,4 +89,47 @@ router.get("/me", authenticateTokenMiddleware, async (req: Request, res: Respons
   }
 });
 
+// Reset user's location by removing userId from feeds and deleting user_cities entries
+router.post("/reset", authenticateTokenMiddleware, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: "User not authenticated"
+      });
+    }
+
+    logger.info(`[CityRoutes] Resetting location for user: ${userId}`);
+    
+    // Start a transaction to ensure both operations complete or neither does
+    await prisma.$transaction(async (tx) => {
+      // Remove userId from feeds
+      await tx.feed.updateMany({
+        where: { userId },
+        data: { userId: null }
+      });
+
+      // Delete user_cities entries
+      await tx.userCity.deleteMany({
+        where: { userId }
+      });
+    });
+
+    logger.info(`[CityRoutes] Successfully reset location for user: ${userId}`);
+    
+    res.json({
+      success: true,
+      message: "Location reset successful"
+    });
+  } catch (error) {
+    logger.error("[CityRoutes] Error resetting user location:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to reset location"
+    });
+  }
+});
+
 export default router;

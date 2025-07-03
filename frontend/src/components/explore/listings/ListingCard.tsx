@@ -1,4 +1,6 @@
 // src/components/listings/ListingCard.tsx
+"use client";
+
 import React, { useState } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 import { calculateRelativeTime } from "@/lib/utils";
@@ -6,10 +8,9 @@ import {
   BookmarkIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { MagnifyingGlassIcon, MapPinIcon } from "@heroicons/react/24/outline";
-import { MapPinIcon as MapPinIconSolid } from "@heroicons/react/24/solid";
-// Facebook logo will be handled with a custom SVG
+import { Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
@@ -338,7 +339,7 @@ export function ListingCard({
               >
                 {isPinned ? (
                   <div className="relative">
-                    <MapPinIconSolid className="h-3 w-3 text-primary" />
+                    <Pin className="h-3 w-3 text-primary rotate-45" />
                     {pinStatus.rank && (
                       <span className="absolute -top-1 -right-1 bg-primary text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
                         {pinStatus.rank}
@@ -346,7 +347,7 @@ export function ListingCard({
                     )}
                   </div>
                 ) : (
-                  <MapPinIcon className="h-3 w-3 text-gray-600" />
+                  <Pin className="h-3 w-3 text-gray-600 rotate-45" />
                 )}
               </button>
             ) : (

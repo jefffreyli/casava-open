@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { LoaderCircle } from "lucide-react";
 
 interface RefreshButtonProps {
   onClick: () => void;
@@ -16,7 +16,7 @@ export function RefreshButton({ onClick, isLoading }: RefreshButtonProps) {
       onClick={onClick}
       disabled={isLoading}
     >
-      <ArrowPathIcon className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+      <LoaderCircle className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
       {isLoading ? "Refreshing..." : "Refresh Listings"}
     </Button>
   );

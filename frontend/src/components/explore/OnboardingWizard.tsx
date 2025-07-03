@@ -15,6 +15,7 @@ import {
 } from "@/utils/onboardingState";
 import logger from "@/utils/logger";
 import { useSession } from "next-auth/react";
+import { LoaderCircle } from "lucide-react";
 
 // Define the structure for the search data
 interface SearchData {
@@ -299,7 +300,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className="w-full h-11 rounded-full transition-colors duration-200"
                   >
                     {isSubmitting || sessionStatus === "loading" ? (
-                      <ArrowPathIcon className="h-4 w-4 animate-spin transition-colors duration-200" />
+                      <LoaderCircle className="h-4 w-4 animate-spin transition-colors duration-200" />
                     ) : (
                       <ArrowRightIcon className="h-4 w-4 transition-colors duration-200" />
                     )}

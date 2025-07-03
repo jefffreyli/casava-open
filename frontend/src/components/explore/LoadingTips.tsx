@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { LoaderCircle } from "lucide-react";
 
 const LOADING_TIPS = [
   "Almost there...",
@@ -27,7 +27,7 @@ export function LoadingTips() {
 
   return (
     <div className="flex flex-col items-center justify-center space-y-4">
-      <ArrowPathIcon className="h-8 w-8 animate-spin text-primary" />
+      <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
       <AnimatePresence mode="wait">
         <motion.p
           key={currentTipIndex}

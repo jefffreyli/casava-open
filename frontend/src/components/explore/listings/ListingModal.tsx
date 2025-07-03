@@ -15,6 +15,7 @@ import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { toast } from "sonner";
+import { Pin } from "lucide-react";
 
 interface ListingModalProps {
   listing: Listing;
@@ -306,7 +307,7 @@ export function ListingModal({
                   {listing.title}
                 </h2>
                 <div className="flex items-center text-sm text-gray-500">
-                  <MapPinIcon className="h-4 w-4 mr-1.5 flex-shrink-0" />
+                  <Pin className="h-4 w-4 mr-1.5 flex-shrink-0 rotate-45" />
                   <span>{formatDisplayAddress(listing.address)}</span>
                 </div>
               </div>
@@ -321,7 +322,7 @@ export function ListingModal({
                   >
                     {isPinned ? (
                       <div className="relative">
-                        <MapPinIconSolid className="h-5 w-5 text-primary" />
+                        <Pin className="h-5 w-5 text-primary rotate-45" />
                         {pinStatus.rank && (
                           <span className="absolute -top-1 -right-1 bg-primary text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
                             {pinStatus.rank}
@@ -329,7 +330,7 @@ export function ListingModal({
                         )}
                       </div>
                     ) : (
-                      <MapPinIcon className="h-5 w-5 transition-colors" />
+                      <Pin className="h-5 w-5 transition-colors rotate-45" />
                     )}
                   </Button>
                 ) : (
