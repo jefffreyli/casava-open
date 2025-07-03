@@ -432,13 +432,12 @@ export async function processListingService(
         ...parsedListing,
         casavaId: rawItem.casavaId,
         sourceId: rawItem.sourceId,
-        postUrl: rawItem.postUrl,
+        postUrl: rawItem.post_url, // Use post_url (snake_case) from raw item
         postTime: rawItem.postTime,
         source: rawItem.source,
         intent: rawItem.intent,
         feedId: rawItem.feedId,
-        userId: rawItem.userId,
-        isSubleaseListing: rawItem.isSubleaseListing,
+        userId: rawItem.userIdForProcessing,
       };
     } catch (error) {
       logger.error("[ProcessingService] Failed to parse LLM response", {

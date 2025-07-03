@@ -13,7 +13,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const APIFY_API_TOKEN = process.env.APIFY_API_TOKEN;
-const APIFY_ACTOR_ID = "caprolok/airbnb-scraper";
+const APIFY_ACTOR_ID = "tri_angle/airbnb-scraper";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -85,7 +85,7 @@ export class AirbnbScraper implements IScraper {
 
   async getLatestItems(source: Source, maxItems?: number): Promise<RawItem[]> {
     logger.info(
-      `[AirbnbScraper] Starting Apify actor for source: ${source.id}. Max items: ${maxItems || "all"}`
+      `[AirbnbScraper] Starting Apify actor for source: ${source.id}. Max items: ${maxItems || "10"}`
     );
 
     try {
@@ -95,22 +95,20 @@ export class AirbnbScraper implements IScraper {
       
       // Prepare Actor input
       const input = {
-        "keywords": searchKeywords,
-        "proxyConfiguration": {
-          "useApifyProxy": true
-        },
-        "fetchDetails": true,
-        "max_results": maxItems || 10, // Another alternative parameter name
-        "maxReviews": 0, // We don't need reviews for basic listing data
-        "includeCalendar": false, // We don't need calendar data
-        "includeAmenities": true, // Include amenities for better data
-        "includeHostInfo": false, // We don't need host info for basic listings
+        "currency": "USD",
+        "locale": "en-US",
+        "startUrls": [
+          {
+            "url": `https://www.airbnb.com/s/${source.url.trim()}/homes?refinement_paths%5B%5D=%2Fhomes&query=${source.url.trim()}&flexible_trip_lengths%5B%5D=one_week&date_picker_type=monthly_stay&monthly_length=1&search_mode=regular_search&price_filter_input_type=1&channel=EXPLORE&source=structured_search_input_header&search_type=unknown`,
+            "method": "GET"
+          }
+        ]
       };
 
       logger.info(`[AirbnbScraper] Running Apify actor with input: ${JSON.stringify(input)}`);
 
       // Run the Actor and wait for it to finish
-      const run = await this.client.actor(APIFY_ACTOR_ID).call(input);
+      const run = await this.client.actor(APIFY_ACTOR_ID).call(input, { maxItems: maxItems || 10 });
 
       logger.info(`[AirbnbScraper] Actor run completed. Run ID: ${run.id}`);
       logger.info(`[AirbnbScraper] Dataset URL: https://console.apify.com/storage/datasets/${run.defaultDatasetId}`);
@@ -135,17 +133,14 @@ export class AirbnbScraper implements IScraper {
         // Store the full Apify data in cache for later use
         this.apifyDataCache.set(normalizedId, item);
         
-        // Convert price from rupees to USD
-        const priceInUSD = convertPriceFromRupees(item.price || "");
-        
         return {
           id: normalizedId,
-          url: item.sharingConfigpdpLink || item.url || "",
-          title: item.detailTitle || item.title || "Airbnb Listing",
-          price: priceInUSD > 0 ? priceInUSD.toString() : "",
-          location: item.location || extractLocationFromKeywords(searchKeywords),
-          postTime: item.availableFrom || item.createdAt || new Date().toISOString(),
-          images: item.images ? item.images.map((img: any) => img.url || img) : [],
+          url: item.url || "",
+          title: item.title || "Airbnb Listing",
+          price: item.price.price || "",
+          location: extractLocationFromKeywords(searchKeywords),
+          postTime: new Date().toISOString(),
+          images: [ item.thumbnail ],
         };
       });
 

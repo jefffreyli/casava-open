@@ -146,6 +146,16 @@ async function saveListingsToDatabase(
     });
 
     // Save ONLY sublease listings to database
+    subleaseListings.forEach((listing, index) => {
+      if (!listing.postUrl) {
+        logger.error(`[QueueProcessor] Listing ${index} has undefined postUrl!`, {
+          casavaId: listing.casavaId,
+          sourceId: listing.sourceId,
+          title: listing.title?.substring(0, 50),
+        });
+      }
+    });
+    
     const listingsToSave = subleaseListings.map((listing) => ({
       casavaId:
         sanitizeString(listing.casavaId) ||
@@ -194,7 +204,18 @@ async function saveListingsToDatabase(
       images: sanitizeStringArray(listing.images),
       parking: listing.parking !== undefined ? Boolean(listing.parking) : null,
       genderPreference: sanitizeString(listing.genderPreference) || null,
-      postTime: new Date(listing.postTime).toISOString(),
+      postTime: (() => {
+        const postDate = new Date(listing.postTime);
+        if (isNaN(postDate.getTime())) {
+          logger.warn(`[QueueProcessor] Invalid postTime value for listing ${listing.sourceId}:`, {
+            postTime: listing.postTime,
+            postTime_type: typeof listing.postTime,
+            title: listing.title?.substring(0, 50),
+          });
+          return new Date().toISOString();
+        }
+        return postDate.toISOString();
+      })(),
       postUrl: sanitizeString(listing.postUrl),
       source:
         (listing.source as PrismaListingSource) ||
@@ -205,6 +226,7 @@ async function saveListingsToDatabase(
           ? listing.isSubleaseListing
           : true,
       feedId: feedId,
+      userId: listing.userId, // Associate listing with the user who created the feed
     }));
 
     // Create the listings in a transaction
@@ -212,7 +234,7 @@ async function saveListingsToDatabase(
       listingsToSave.map((listing) =>
         prisma.listing.upsert({
           where: {
-            casavaId: listing.casavaId,
+            postUrl: listing.postUrl,
           },
           update: {
             title: sanitizeString(listing.title) || "Untitled Listing",
@@ -238,6 +260,7 @@ async function saveListingsToDatabase(
             postUrl: sanitizeString(listing.postUrl),
             source: listing.source,
             intent: listing.intent,
+            userId: listing.userId, // Associate listing with the user who created the feed
           },
           create: {
             ...listing,
@@ -284,6 +307,7 @@ async function saveListingsToDatabase(
             intent: saved.intent as ListingIntent,
             isSubleaseListing: saved.isSubleaseListing,
             feedId: saved.feedId,
+            userId: saved.userId,
           })
         );
 
