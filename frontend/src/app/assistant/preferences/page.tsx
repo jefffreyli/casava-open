@@ -5,6 +5,9 @@ import {
   SparklesIcon,
   ChevronUpIcon,
   ChevronDownIcon,
+  MinusIcon,
+  PlusIcon,
+  MapPinIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -293,81 +296,62 @@ export default function AssistantPreferences() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-lg p-6 border border-gray-200">
-          <div className="mb-6">
-            <h1 className="text-2xl text-gray-900 mb-2">
-              Set Your Preferences
-            </h1>
-            <p className="text-gray-600">
-              Tell us what you&apos;re looking for so we can find your perfect
-              match.
-            </p>
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl text-gray-800 mb-4">Set Your Preferences</h1>
+          <p className="text-lg text-gray-600">
+            Tell us what you&apos;re looking for so we can find your perfect match.
+          </p>
+        </div>
 
-            {/* City Display */}
-            {isLoadingCities ? (
-              <div className="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center animate-pulse">
-                    <span className="text-gray-500 text-sm">📍</span>
-                  </div>
-                  <div>
-                    <div className="h-4 bg-gray-300 rounded animate-pulse mb-2 w-32"></div>
-                    <div className="h-3 bg-gray-200 rounded animate-pulse w-48"></div>
-                  </div>
-                </div>
+        {/* City Display for when cities are configured */}
+        {isLoadingCities ? (
+          <div className="bg-white rounded-xl p-6 border border-blue-100 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center animate-pulse">
+                <span className="text-gray-500 text-sm">📍</span>
               </div>
-            ) : userCities.length > 0 ? (
-              <div className="mt-4 bg-primary-light border border-primary/20 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                    <span className="text-white font-semibold text-sm">📍</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-primary-dark">
-                      {userCities.length === 1
-                        ? `Searching in ${userCities[0].displayName}`
-                        : `Searching in ${userCities.length} Cities`}
-                    </h3>
-                    <p className="text-sm text-primary">
-                      {userCities.length === 1
-                        ? `Your search is focused on ${userCities[0].displayName} area listings`
-                        : `Cities: ${userCities
-                            .map((city) => city.displayName.split(",")[0])
-                            .join(", ")}`}
-                    </p>
-                  </div>
-                </div>
+              <div>
+                <div className="h-4 bg-gray-300 rounded animate-pulse mb-2 w-32"></div>
+                <div className="h-3 bg-gray-200 rounded animate-pulse w-48"></div>
               </div>
-            ) : (
-              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
-                    <span className="text-white font-semibold text-sm">⚠️</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-yellow-800">
-                      No Cities Configured
-                    </h3>
-                    <p className="text-sm text-yellow-600">
-                      Please set up your city preferences to get personalized
-                      results
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
+        ) : userCities.length > 0 ? (
+          <div className="bg-white rounded-xl p-6 border border-blue-100 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+                <span className="text-white font-semibold text-sm">📍</span>
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-primary-dark">
+                  {userCities.length === 1
+                    ? `Searching in ${userCities[0].displayName}`
+                    : `Searching in ${userCities.length} Cities`}
+                </h3>
+                <p className="text-sm text-primary">
+                  {userCities.length === 1
+                    ? `Your search is focused on ${userCities[0].displayName} area listings`
+                    : `Cities: ${userCities
+                        .map((city) => city.displayName.split(",")[0])
+                        .join(", ")}`}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column - Basic Details */}
-            <div>
-              <h3 className="text-lg text-gray-900 mb-3">Basic Details</h3>
+        {/* Main Form Sections in a Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Left Column - Basic Details */}
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl p-6 border border-blue-100">
+              <h2 className="text-lg text-blue-900 mb-4">Basic Details</h2>
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {/* Budget */}
                 <div>
-                  <label className="text-sm text-gray-700 mb-1 block">
+                  <label className="text-blue-800 text-sm mb-1 block">
                     Maximum Monthly Rent
                   </label>
                   <div className="relative">
@@ -381,7 +365,7 @@ export default function AssistantPreferences() {
                       onChange={handleBudgetChange}
                       min="0"
                       max="50000"
-                      className="pl-8 border-gray-200 focus:ring-orange-500"
+                      className="pl-8 border-blue-200 focus:ring-blue-500 rounded-lg"
                     />
                   </div>
                   {formData.budget && !validateBudget(formData.budget) && (
@@ -392,21 +376,20 @@ export default function AssistantPreferences() {
                 </div>
 
                 {/* Bedrooms & Bathrooms */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm text-gray-700 mb-1 block">
+                    <label className="text-blue-800 text-sm mb-1 block">
                       Bedrooms
                     </label>
                     <div className="flex items-center space-x-2">
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => handleStepperChange("bedrooms", false)}
-                        className="h-8 w-8 p-0"
+                        className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
                         disabled={formData.bedrooms === "studio"}
                       >
-                        -
+                        <MinusIcon className="h-4 w-4" />
                       </Button>
                       <span className="text-sm w-10 text-center">
                         {formData.bedrooms === "studio"
@@ -416,33 +399,31 @@ export default function AssistantPreferences() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => handleStepperChange("bedrooms", true)}
-                        className="h-8 w-8 p-0"
+                        className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
                         disabled={
                           typeof formData.bedrooms === "number" &&
                           formData.bedrooms >= 10
                         }
                       >
-                        +
+                        <PlusIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-sm text-gray-700 mb-1 block">
+                    <label className="text-blue-800 text-sm mb-1 block">
                       Bathrooms
                     </label>
                     <div className="flex items-center space-x-2">
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => handleStepperChange("bathrooms", false)}
-                        className="h-8 w-8 p-0"
+                        className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
                         disabled={formData.bathrooms <= 1}
                       >
-                        -
+                        <MinusIcon className="h-4 w-4" />
                       </Button>
                       <span className="text-sm w-10 text-center">
                         {formData.bathrooms}
@@ -450,12 +431,11 @@ export default function AssistantPreferences() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => handleStepperChange("bathrooms", true)}
-                        className="h-8 w-8 p-0"
+                        className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
                         disabled={formData.bathrooms >= 10}
                       >
-                        +
+                        <PlusIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -463,34 +443,88 @@ export default function AssistantPreferences() {
               </div>
             </div>
 
-            {/* Right Column - Priorities */}
-            <div className="space-y-4">
-              <h3 className="text-lg text-gray-900 mb-3">Priorities</h3>
-
-              {/* Priorities List */}
+            {/* Lifestyle Section */}
+            <div className="bg-white rounded-xl p-6 border border-blue-100">
+              <h2 className="text-lg text-blue-900 mb-4">Lifestyle Preferences</h2>
               <div>
-                <label className="text-sm text-gray-700 mb-2 block">
+                <label className="text-blue-800 text-sm mb-2 block">
+                  Describe your ideal living situation
+                </label>
+                <textarea
+                  value={formData.lifestyle}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      lifestyle: e.target.value,
+                    }))
+                  }
+                  placeholder="I'm a nurse working night shifts, so I need a quiet building. A short, safe walk to a grocery store is important. I love cooking, so a modern kitchen would be great..."
+                  className="w-full h-24 p-3 border border-blue-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  maxLength={500}
+                />
+                <div className="flex justify-between mt-1">
+                  <p className="text-xs text-gray-500">
+                    Tell us about your work, lifestyle, and what matters to you
+                    (minimum 10 characters)
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {formData.lifestyle.length}/500
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column */}
+          <div className="space-y-6">
+            {/* No Cities Notice */}
+            {!isLoadingCities && userCities.length === 0 && (
+              <div className="bg-white rounded-xl p-4 border border-blue-100">
+                <div className="flex items-center gap-4">
+                  <div className="flex-shrink-0 w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center">
+                    <MapPinIcon className="w-5 h-5 text-blue-500 transform rotate-45" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-sm font-semibold text-gray-900">
+                      Choose Your Location
+                    </h3>
+                    <p className="text-xs text-gray-600 mt-0.5">
+                      Set your location to get personalized recommendations.
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => router.push('/profile/settings')}
+                    className="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200"
+                  >
+                    Set Location
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Priorities Section */}
+            <div className="bg-white rounded-xl p-6 border border-blue-100">
+              <h2 className="text-lg text-blue-900 mb-4">Priorities</h2>
+
+              <div>
+                <label className="text-blue-800 text-sm mb-2 block">
                   What matters most? (Drag to reorder)
                 </label>
                 <div className="space-y-2">
                   {formData.priorities.map((priorityId, index) => {
-                    const card = PRIORITY_CARDS.find(
-                      (c) => c.id === priorityId
-                    );
+                    const card = PRIORITY_CARDS.find((c) => c.id === priorityId);
                     if (!card) return null;
 
                     return (
                       <div
                         key={card.id}
-                        className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
+                        className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-blue-200"
                       >
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-600 text-xs">
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs">
                           {index + 1}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-sm text-gray-900">
-                            {card.label}
-                          </h4>
+                          <h4 className="text-sm text-gray-900">{card.label}</h4>
                           <p className="text-xs text-gray-600">
                             {card.description}
                           </p>
@@ -499,20 +533,18 @@ export default function AssistantPreferences() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
                             onClick={() => handlePriorityMove(index, "up")}
                             disabled={index === 0}
-                            className="h-5 w-5 p-0 hover:bg-gray-200"
+                            className="h-5 w-5 p-0 hover:bg-blue-100"
                           >
                             <ChevronUpIcon className="h-3 w-3" />
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
                             onClick={() => handlePriorityMove(index, "down")}
                             disabled={index === formData.priorities.length - 1}
-                            className="h-5 w-5 p-0 hover:bg-gray-200"
+                            className="h-5 w-5 p-0 hover:bg-blue-100"
                           >
                             <ChevronDownIcon className="h-3 w-3" />
                           </Button>
@@ -524,52 +556,31 @@ export default function AssistantPreferences() {
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Full Width Lifestyle Section */}
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <div>
-              <label className="text-sm text-gray-700 mb-2 block">
-                Describe your ideal living situation
-              </label>
-              <textarea
-                value={formData.lifestyle}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    lifestyle: e.target.value,
-                  }))
-                }
-                placeholder="I'm a nurse working night shifts, so I need a quiet building. A short, safe walk to a grocery store is important. I love cooking, so a modern kitchen would be great..."
-                className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
-                maxLength={500}
-              />
-              <div className="flex justify-between mt-1">
-                <p className="text-xs text-gray-500">
-                  Tell us about your work, lifestyle, and what matters to you
-                  (minimum 10 characters)
-                </p>
-                <p className="text-xs text-gray-500">
-                  {formData.lifestyle.length}/500
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div className="flex justify-end mt-6 pt-4 border-t border-gray-200">
-            <Button
-              onClick={handleSubmit}
-              disabled={
-                !validateBudget(formData.budget) ||
-                formData.lifestyle.trim().length < 10 ||
-                isLoading
-              }
-              className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50"
-            >
-              <SparklesIcon className="mr-2 h-4 w-4" />
-              Find My Matches
-            </Button>
-          </div>
+        {/* Submit Button */}
+        <div className="mt-6">
+          <Button
+            onClick={handleSubmit}
+            disabled={
+              !validateBudget(formData.budget) ||
+              formData.lifestyle.trim().length < 10 ||
+              isLoading
+            }
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-3 px-8 text-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          >
+            {isLoading ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
+                Analyzing Listings...
+              </>
+            ) : (
+              <>
+                <SparklesIcon className="mr-2 h-4 w-4" />
+                Find My Matches
+              </>
+            )}
+          </Button>
         </div>
       </div>
     </div>
