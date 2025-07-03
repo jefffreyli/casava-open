@@ -1205,7 +1205,13 @@ async function processInitialFeedScraping(
       },
     });
 
-    listingProcessingQueue.add(detailedItems as any[]);
+    // Add source type information to each item before queuing
+    const itemsWithSourceType = detailedItems.map((item) => ({
+      ...item,
+      sourceType: feedSourceType, // Add source type from the feed
+    }));
+
+    listingProcessingQueue.add(itemsWithSourceType as any[]);
 
     // The function can now conclude. The processing is asynchronous.
     return [];

@@ -128,6 +128,25 @@ export const listingSchema = {
   ],
 };
 
+// Function to map source type to ListingSource enum
+function getSourceFromSourceType(sourceType: string): ListingSource | null {
+  switch (sourceType) {
+    case "craigslist":
+      return ListingSource.CRAIGSLIST;
+    case "facebook":
+    case "facebook-apify":
+      return ListingSource.FACEBOOK;
+    case "airbnb":
+      return ListingSource.AIRBNB;
+    case "rednote-apify":
+      return ListingSource.REDNOTE;
+    case "furnishedfinder":
+      return ListingSource.FURNISHEDFINDER;
+    default:
+      return null;
+  }
+}
+
 export async function processListingService(
   rawItem: any,
   sourceCityNameContext?: string
@@ -247,7 +266,7 @@ export async function processListingService(
           genderPreference: item.genderPreference || "N/A",
           postTime: item.postTime || new Date().toISOString(),
           postUrl,
-          source: ListingSource.FACEBOOK,
+          source: getSourceFromSourceType(rawItem.sourceType) || ListingSource.FACEBOOK,
           intent: item.intent || ListingIntent.OFFERING,
           isSubleaseListing:
             typeof item.isSubleaseListing === "boolean"
@@ -315,7 +334,7 @@ export async function processListingService(
             genderPreference: item.genderPreference || null,
             postTime: item.postTime || new Date().toISOString(),
             postUrl,
-            source: ListingSource.FACEBOOK,
+            source: getSourceFromSourceType(rawItem.sourceType) || ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
             isSubleaseListing:
               typeof item.isSubleaseListing === "boolean"
@@ -365,7 +384,7 @@ export async function processListingService(
             genderPreference: item.genderPreference || null,
             postTime: item.postTime || new Date().toISOString(),
             postUrl,
-            source: ListingSource.FACEBOOK,
+            source: getSourceFromSourceType(rawItem.sourceType) || ListingSource.FACEBOOK,
             intent: item.intent || ListingIntent.OFFERING,
             isSubleaseListing:
               typeof item.isSubleaseListing === "boolean"
@@ -434,10 +453,11 @@ export async function processListingService(
         sourceId: rawItem.sourceId,
         postUrl: rawItem.post_url, // Use post_url (snake_case) from raw item
         postTime: rawItem.postTime,
-        source: rawItem.source,
+        source: getSourceFromSourceType(rawItem.sourceType) || rawItem.source,
         intent: rawItem.intent,
         feedId: rawItem.feedId,
         userId: rawItem.userIdForProcessing,
+        images: rawItem.images
       };
     } catch (error) {
       logger.error("[ProcessingService] Failed to parse LLM response", {
@@ -453,7 +473,7 @@ export async function processListingService(
     `[ProcessingService] Starting LLM processing for single listing. URL: ${rawItem.post_url}`
   );
   const listingSourceId = rawItem.id || rawItem.sourceId || rawItem.post_url;
-  const postUrl = rawItem.post_url; // Ensure postUrl is defined for single items
+  const postUrl = rawItem.post_url;
   if (!postUrl) {
     logger.error(
       `[ProcessingService] Missing post_url for single item processing. Item ID: ${listingSourceId}`
@@ -478,8 +498,9 @@ export async function processListingService(
   }
 
   logger.info(
-    `[ProcessingService] Starting LLM processing for SINGLE listing source ID: ${listingSourceId}, URL: ${postUrl}, CityContext: ${sourceCityNameContext}`
+    `[ProcessingService] Starting LLM processing for SINGLE listing source ID: ${listingSourceId}, URL: ${postUrl}, CityContext: ${sourceCityNameContext}, SourceType: ${rawItem.sourceType}`
   );
+  
   const todayForPrompt = new Date().toISOString();
   const prompt = generatePrompt(rawItem, {
     postTimeISO: rawItem.post_time_iso_scraped,
@@ -491,6 +512,7 @@ export async function processListingService(
     sourceCityName:
       rawItem.sourceCityNameForProcessing || sourceCityNameContext,
     currentISODateTime: todayForPrompt,
+    sourceType: rawItem.sourceType, // Pass source type to prompt generation
   });
   logger.debug(
     `[ProcessingService] Generated LLM prompt for single listing ${postUrl}`
@@ -552,14 +574,13 @@ export async function processListingService(
         ? parsedData.amenities
         : [],
       contactMethod: parsedData.contactMethod || ContactMethod.OTHER,
-      images: Array.isArray(parsedData.images) ? parsedData.images : [],
+      images: Array.isArray(rawItem.images) ? rawItem.images : [],
       parking:
         parsedData.parking !== undefined ? Boolean(parsedData.parking) : null,
       genderPreference: parsedData.genderPreference || null,
       postTime: parsedData.postTime || new Date().toISOString(),
       postUrl,
-      source:
-        parsedData.source ||
+      source: getSourceFromSourceType(rawItem.sourceType) || parsedData.source ||
         (postUrl.includes("craigslist.org")
           ? ListingSource.CRAIGSLIST
           : postUrl.includes("facebook.com")

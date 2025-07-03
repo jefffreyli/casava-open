@@ -221,6 +221,7 @@ export function generatePrompt(
     availableDateHint?: string;
     sourceCityName?: string;
     currentISODateTime: string;
+    sourceType?: string;
   }
 ): string {
   const today = new Date(requiredFields.currentISODateTime)
@@ -428,7 +429,7 @@ export function generatePrompt(
     "postTime": "2025-05-13T18:17:13-0700",
     "postUrl": "${requiredFields.postUrl}",
     "intent": "OFFERING", 
-    "source": "craigslist",
+    "source": "${requiredFields.sourceType || 'craigslist'}",
     "isSubleaseListing": true,
     "userId": "",
     "feedId": ""
@@ -437,7 +438,7 @@ export function generatePrompt(
   **IMPORTANT**: For the 'source' field:
   - If 'isRednoteStructuredData' is true, use "rednote"
   - If 'isFacebookStructuredData' is true, use "facebook" 
-  - Otherwise, use "craigslist"
+  - Otherwise, use "${requiredFields.sourceType || 'craigslist'}"
   `;
 }
 

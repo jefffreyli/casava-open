@@ -133,14 +133,22 @@ export class AirbnbScraper implements IScraper {
         // Store the full Apify data in cache for later use
         this.apifyDataCache.set(normalizedId, item);
         
+        // Extract price from Airbnb data structure
+        let extractedPrice = "";
+        if (item.price?.price) {
+          extractedPrice = `${item.price.price}/night`;
+        } else if (item.price?.label) {
+          extractedPrice = item.price.label;
+        }
+        
         return {
           id: normalizedId,
           url: item.url || "",
           title: item.title || "Airbnb Listing",
-          price: item.price.price || "",
+          price: extractedPrice,
           location: extractLocationFromKeywords(searchKeywords),
           postTime: new Date().toISOString(),
-          images: [ item.thumbnail ],
+          images: item.thumbnail ? [item.thumbnail] : [], // Use thumbnail field from actual data
         };
       });
 
@@ -188,55 +196,61 @@ export class AirbnbScraper implements IScraper {
         };
       }
       
-      // Extract amenities and features from the full Apify data
+      // Extract attributes from the actual Apify data structure
       const attributes: string[] = [];
       
-      if (fullApifyData.amenities) {
-        // Split amenities string into array
-        const amenitiesList = fullApifyData.amenities.split(', ');
-        attributes.push(...amenitiesList);
+      // Extract rating information
+      if (fullApifyData.rating) {
+        if (fullApifyData.rating.guestSatisfaction) {
+          attributes.push(`Guest Satisfaction: ${fullApifyData.rating.guestSatisfaction}/5`);
+        }
+        if (fullApifyData.rating.reviewsCount) {
+          attributes.push(`Reviews: ${fullApifyData.rating.reviewsCount}`);
+        }
+        if (fullApifyData.rating.cleanliness) {
+          attributes.push(`Cleanliness: ${fullApifyData.rating.cleanliness}/5`);
+        }
+        if (fullApifyData.rating.location) {
+          attributes.push(`Location Rating: ${fullApifyData.rating.location}/5`);
+        }
+        if (fullApifyData.rating.value) {
+          attributes.push(`Value Rating: ${fullApifyData.rating.value}/5`);
+        }
       }
       
-      if (fullApifyData.roomType) {
-        attributes.push(`Room Type: ${fullApifyData.roomType}`);
+      // Extract coordinates
+      if (fullApifyData.coordinates) {
+        attributes.push(`Coordinates: ${fullApifyData.coordinates.latitude}, ${fullApifyData.coordinates.longitude}`);
       }
       
-      if (fullApifyData.sharingConfigCapacity) {
-        attributes.push(`Capacity: ${fullApifyData.sharingConfigCapacity} guests`);
-      }
-      
-      if (fullApifyData.sharingConfigRating) {
-        attributes.push(`Rating: ${fullApifyData.sharingConfigRating}/5`);
-      }
-      
-      if (fullApifyData.sharingConfigreviewCount) {
-        attributes.push(`Reviews: ${fullApifyData.sharingConfigreviewCount}`);
-      }
-      
-      if (fullApifyData.isSuperhost) {
-        attributes.push("Superhost");
+      // Extract price breakdown information  
+      if (fullApifyData.price && fullApifyData.price.breakDown) {
+        if (fullApifyData.price.breakDown.basePrice) {
+          attributes.push(`Base Price: ${fullApifyData.price.breakDown.basePrice.price}`);
+        }
+        if (fullApifyData.price.breakDown.cleaningFee) {
+          attributes.push(`Cleaning Fee: ${fullApifyData.price.breakDown.cleaningFee.price}`);
+        }
+        if (fullApifyData.price.breakDown.serviceFee) {
+          attributes.push(`Service Fee: ${fullApifyData.price.breakDown.serviceFee.price}`);
+        }
       }
       
       return {
         post_url: rawItem.url,
-        rawHtml: `<div>Airbnb listing: ${fullApifyData.detailTitle || rawItem.title}</div>`,
-        rawText: fullApifyData.detailDescription || fullApifyData.detailTitle || rawItem.title || "Airbnb listing",
+        rawHtml: `<div>Airbnb listing: ${fullApifyData.title || rawItem.title}</div>`,
+        rawText: fullApifyData.description || fullApifyData.title || rawItem.title || "Airbnb listing",
         images: rawItem.images || [],
         jsonData: {
-          title: fullApifyData.detailTitle || rawItem.title,
-          description: fullApifyData.detailDescription,
+          title: fullApifyData.title || rawItem.title,
+          description: fullApifyData.description,
           price: rawItem.price,
           location: rawItem.location,
           postTime: rawItem.postTime,
-          amenities: fullApifyData.amenities,
-          roomType: fullApifyData.roomType,
-          capacity: fullApifyData.sharingConfigCapacity,
-          rating: fullApifyData.sharingConfigRating,
-          reviewCount: fullApifyData.sharingConfigreviewCount,
-          isSuperhost: fullApifyData.isSuperhost,
-          hostName: fullApifyData.hostName,
-          latitude: fullApifyData.latitude,
-          longitude: fullApifyData.longitude,
+          rating: fullApifyData.rating,
+          coordinates: fullApifyData.coordinates,
+          priceBreakdown: fullApifyData.price?.breakDown,
+          thumbnail: fullApifyData.thumbnail,
         },
         attributes,
         scrapedSuccessfully: true,
@@ -276,31 +290,44 @@ export class AirbnbScraper implements IScraper {
     try {
       const jsonData = detailedItem.jsonData || {};
       
-      // Extract amenities and features from the Apify data
+      // Extract attributes from the actual Apify data structure
       const attributes: string[] = [];
       
-      if (jsonData.amenities) {
-        attributes.push(...jsonData.amenities);
+      // Add rating information as attributes
+      if (jsonData.rating) {
+        if (jsonData.rating.guestSatisfaction) {
+          attributes.push(`Guest Satisfaction: ${jsonData.rating.guestSatisfaction}/5`);
+        }
+        if (jsonData.rating.reviewsCount) {
+          attributes.push(`Reviews: ${jsonData.rating.reviewsCount}`);
+        }
+        if (jsonData.rating.cleanliness) {
+          attributes.push(`Cleanliness: ${jsonData.rating.cleanliness}/5`);
+        }
+        if (jsonData.rating.location) {
+          attributes.push(`Location Rating: ${jsonData.rating.location}/5`);
+        }
+        if (jsonData.rating.value) {
+          attributes.push(`Value Rating: ${jsonData.rating.value}/5`);
+        }
       }
       
-      if (jsonData.bedrooms) {
-        attributes.push(`Bedrooms: ${jsonData.bedrooms}`);
+      // Add coordinate information
+      if (jsonData.coordinates) {
+        attributes.push(`Coordinates: ${jsonData.coordinates.latitude}, ${jsonData.coordinates.longitude}`);
       }
       
-      if (jsonData.bathrooms) {
-        attributes.push(`Bathrooms: ${jsonData.bathrooms}`);
-      }
-      
-      if (jsonData.guests) {
-        attributes.push(`Guests: ${jsonData.guests}`);
-      }
-      
-      if (jsonData.propertyType) {
-        attributes.push(`Property Type: ${jsonData.propertyType}`);
-      }
-      
-      if (jsonData.roomType) {
-        attributes.push(`Room Type: ${jsonData.roomType}`);
+      // Add price breakdown information
+      if (jsonData.priceBreakdown) {
+        if (jsonData.priceBreakdown.basePrice) {
+          attributes.push(`Base Price: ${jsonData.priceBreakdown.basePrice.price}`);
+        }
+        if (jsonData.priceBreakdown.cleaningFee) {
+          attributes.push(`Cleaning Fee: ${jsonData.priceBreakdown.cleaningFee.price}`);
+        }
+        if (jsonData.priceBreakdown.serviceFee) {
+          attributes.push(`Service Fee: ${jsonData.priceBreakdown.serviceFee.price}`);
+        }
       }
 
       // Deduplicate and clean images
@@ -311,8 +338,8 @@ export class AirbnbScraper implements IScraper {
         id: detailedItem.post_url,
         url: detailedItem.post_url,
         post_url: detailedItem.post_url,
-        title: detailedItem.rawText || jsonData.title || jsonData.name || "Airbnb Listing",
-        description: jsonData.description || jsonData.summary || detailedItem.rawText || "",
+        title: jsonData.title || detailedItem.rawText || "Airbnb Listing",
+        description: jsonData.description || detailedItem.rawText || "",
         price: detailedItem.extractedPrice || jsonData.price?.toString() || "",
         location: jsonData.location || sourceCityName,
         images: cleanedImages,
@@ -340,20 +367,21 @@ export class AirbnbScraper implements IScraper {
         `[AirbnbScraper] Error normalizing item for feed ${feedId}: ${error}`
       );
       
-      // Return a minimal standardized input for failed items
+      // Return a basic standardized input on error
       return {
         id: detailedItem.post_url,
         url: detailedItem.post_url,
         post_url: detailedItem.post_url,
-        title: "Airbnb Listing",
-        description: "",
+        title: "Airbnb Listing (Error)",
+        description: "Error processing Airbnb listing",
         price: "",
         location: sourceCityName,
         images: [],
+        post_time_iso_scraped: new Date().toISOString(),
+        post_time_text_scraped: "posted: now",
         attributes: [],
         jsonDataFromDetail: {},
         scrapedSuccessfully: false,
-        initialDescription: "",
         feedIdForProcessing: feedId,
         userIdForProcessing: userId,
         sourceCityNameForProcessing: sourceCityName,
