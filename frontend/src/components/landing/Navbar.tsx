@@ -185,9 +185,9 @@ export function Navbar() {
               ) : (
                 <>
                   <Link href="/signin">
-                    <Button variant="ghost" size="sm" className="font-medium text-gray-800">
+                    <p className="font-medium text-gray-800 text-sm">
                       Sign In
-                    </Button>
+                    </p>
                   </Link>
                   <Link href="/signup">
                     <Button size="sm" className="font-medium bg-[#0063E0] hover:bg-[#0086FB]">

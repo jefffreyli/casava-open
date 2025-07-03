@@ -105,7 +105,7 @@ function SignInForm() {
           </div>
         </div>
 
-        <div className="flex justify-center items-center text-orange-600">
+        <div className="flex justify-center items-center text-blue-600">
           <Link href="/signup">Create an account</Link>
         </div>
       </CardContent>
@@ -129,7 +129,7 @@ function SignInFormFallback() {
             </span>
           </div>
         </div>
-        <div className="flex justify-center items-center text-orange-600">
+        <div className="flex justify-center items-center text-blue-600">
           <Link href="/signup">Create an account</Link>
         </div>
       </CardContent>
@@ -139,17 +139,9 @@ function SignInFormFallback() {
 
 export default function SignInPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-50 p-4">
-      <div className="w-full max-w-md space-y-8">
+    <div className="h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-blue-50 overflow-hidden">
+      <div className="w-full max-w-md space-y-8 px-4">
         <div className="text-center">
-          <Link href="/" className="inline-block mb-8">
-            <Image
-              src="/casava.svg"
-              alt="Casava Logo"
-              width={100}
-              height={30}
-            />
-          </Link>
           <h1 className="text-3xl tracking-tight text-gray-900">
             Welcome back
           </h1>
