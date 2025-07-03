@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AssistantService } from '../services/assistant.service.js';
 import logger from '../utils/logger.js';
+import { BaseController } from "./base.controller.js";
+import { prisma } from "../lib/prisma.js";
 
 const assistantResultsSchema = z.object({
   userInput: z.string().optional(),
@@ -28,10 +30,25 @@ const searchSchema = z.object({
   limit: z.number().min(1).max(50).default(10)
 });
 
-export class AssistantController {
+const preferencesSchema = z.object({
+  budget: z.object({
+    min: z.number(),
+    max: z.number(),
+  }),
+  bedrooms: z.number(),
+  bathrooms: z.number(),
+  lifestyle: z.array(z.string()),
+  priorities: z.array(z.string()),
+  moveInDate: z.string(),
+  duration: z.string(),
+  city: z.string(),
+});
+
+export class AssistantController extends BaseController {
   private assistantService: AssistantService;
 
   constructor() {
+    super();
     this.assistantService = new AssistantService();
   }
 
@@ -40,7 +57,7 @@ export class AssistantController {
       logger.info('Raw assistant results request body:', req.body);
       
       const validatedData = assistantResultsSchema.parse(req.body);
-      const userId = (req as any).user?.id;
+      const userId = req.user?.id;
 
       logger.info('Assistant results request', {
         city: validatedData.preferences.city,
@@ -78,7 +95,7 @@ export class AssistantController {
   searchListings = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const validatedData = searchSchema.parse(req.body);
-      const userId = (req as any).user?.id;
+      const userId = req.user?.id;
 
       logger.info('Assistant search request', {
         query: validatedData.query.substring(0, 100),
@@ -106,6 +123,73 @@ export class AssistantController {
         });
       }
       next(error);
+    }
+  };
+
+  public getUserPreferences = async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const preferences = await prisma.userPreferences.findUnique({
+        where: { userId },
+      });
+
+      return res.json({ preferences });
+    } catch (error) {
+      logger.error("Error getting user preferences:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  };
+
+  public saveUserPreferences = async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validationResult = preferencesSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ error: "Invalid preferences format" });
+      }
+
+      const preferences = validationResult.data;
+      
+      const savedPreferences = await prisma.userPreferences.upsert({
+        where: { userId },
+        update: {
+          budgetMin: preferences.budget.min,
+          budgetMax: preferences.budget.max,
+          bedrooms: preferences.bedrooms,
+          bathrooms: preferences.bathrooms,
+          lifestyle: preferences.lifestyle,
+          priorities: preferences.priorities,
+          moveInDate: new Date(preferences.moveInDate),
+          duration: preferences.duration,
+          city: preferences.city,
+          updatedAt: new Date(),
+        },
+        create: {
+          userId,
+          budgetMin: preferences.budget.min,
+          budgetMax: preferences.budget.max,
+          bedrooms: preferences.bedrooms,
+          bathrooms: preferences.bathrooms,
+          lifestyle: preferences.lifestyle,
+          priorities: preferences.priorities,
+          moveInDate: new Date(preferences.moveInDate),
+          duration: preferences.duration,
+          city: preferences.city,
+        },
+      });
+
+      return res.json({ preferences: savedPreferences });
+    } catch (error) {
+      logger.error("Error saving user preferences:", error);
+      return res.status(500).json({ error: "Internal server error" });
     }
   };
 }

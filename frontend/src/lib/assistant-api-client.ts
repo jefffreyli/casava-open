@@ -1,10 +1,23 @@
 import { UserPreferences } from "@/components/assistant/PreferencesModal";
 import { Listing } from "@/types";
+import { backendFetch } from "./backend-fetch";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 export const API_BASE = IS_DEV ? "/api/backend" : PROD_API_URL;
+
+interface DatabasePreferences {
+  budgetMin: number;
+  budgetMax: number;
+  bedrooms: number;
+  bathrooms: number;
+  lifestyle: string[];
+  priorities: string[];
+  moveInDate: string;
+  duration: string;
+  city: string;
+}
 
 export interface AssistantResults {
   topListings: Listing[];
@@ -83,5 +96,26 @@ export class AssistantAPI {
       listings: response.data as Listing[],
       total: response.data.length,
     };
+  }
+
+  static async getUserPreferences(): Promise<DatabasePreferences | null> {
+    try {
+      const response = await backendFetch("/assistant/preferences", {
+        method: "GET",
+      });
+      const data = await response.json();
+      return data.preferences;
+    } catch (error) {
+      console.error("Error fetching user preferences:", error);
+      return null;
+    }
+  }
+
+  static async saveUserPreferences(preferences: UserPreferences) {
+    const response = await backendFetch("/assistant/preferences", {
+      method: "POST",
+      body: JSON.stringify(preferences),
+    });
+    return response.json();
   }
 }

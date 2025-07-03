@@ -71,6 +71,7 @@ model User {
   savedListings              Listing[]      @relation("UserSavedListings")
   pinnedListings             PinnedListing[]
   feedback                   Feedback[]
+  preferences                UserPreferences?
 
   @@map("users")
 }
@@ -355,4 +356,23 @@ enum InitialScrapeStatus {
   SAVING_LISTINGS
   COMPLETED
   FAILED
+}
+
+model UserPreferences {
+  id          Int      @id @default(autoincrement())
+  userId      String   @unique @map("user_id")
+  budgetMin   Float?   @map("budget_min")
+  budgetMax   Float?   @map("budget_max")
+  bedrooms    Int?
+  bathrooms   Int?
+  lifestyle   String[]
+  priorities  String[]
+  moveInDate  DateTime? @map("move_in_date")
+  duration    String?
+  city        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@map("user_preferences")
 }

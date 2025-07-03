@@ -1,31 +1,45 @@
-"use client";
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { getUserPreferencesServer } from '@/lib/server-assistant-api';
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+export default async function AssistantPage() {
+  console.log('[AssistantPage] ===== ASSISTANT PAGE LOAD =====');
+  
+  const session = await auth();
+  console.log('[AssistantPage] Session check complete. Has user:', !!session?.user);
+  
+  if (!session?.user) {
+    console.log('[AssistantPage] No session, redirecting to signin');
+    redirect('/signin');
+  }
 
-export default function AssistantPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    // Check if user has existing preferences/response
-    const storedPreferences = localStorage.getItem("assistantPreferences");
+  console.log('[AssistantPage] User is authenticated, checking preferences...');
+  
+  try {
+    // Check if user has preferences using server-side function
+    console.log('[AssistantPage] Calling getUserPreferencesServer...');
+    const preferences = await getUserPreferencesServer();
     
-    if (storedPreferences) {
-      // User has preferences, redirect to results
-      router.push("/assistant/results");
+    console.log('[AssistantPage] getUserPreferencesServer returned:', typeof preferences);
+    console.log('[AssistantPage] Preferences result:', preferences ? 'Found' : 'Not found');
+    console.log('[AssistantPage] Preferences data:', JSON.stringify(preferences, null, 2));
+    
+    if (preferences) {
+      console.log('[AssistantPage] Preferences found, redirecting to results');
+      redirect('/assistant/results');
     } else {
-      // No preferences, redirect to preferences page
-      router.push("/assistant/preferences");
+      console.log('[AssistantPage] No preferences found, redirecting to preferences form');
+      redirect('/assistant/preferences');
     }
-  }, [router]);
-
-  // Show loading while redirecting
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
-        <p className="text-gray-600 mt-4">Loading...</p>
-      </div>
-    </div>
-  );
+  } catch (error) {
+    // Re-throw NEXT_REDIRECT errors (these are expected and should not be caught)
+    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+      throw error;
+    }
+    
+    console.error('[AssistantPage] Error checking user preferences:', error);
+    console.error('[AssistantPage] Error stack:', error instanceof Error ? error.stack : 'No stack');
+    console.log('[AssistantPage] Due to error, redirecting to preferences form');
+    redirect('/assistant/preferences');
+  }
 }

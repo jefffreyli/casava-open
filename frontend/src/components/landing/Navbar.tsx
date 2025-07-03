@@ -58,7 +58,7 @@ export function Navbar() {
                       Explore
                     </Link>
                     <Link 
-                      href="/assistant/preferences" 
+                      href="/assistant" 
                       className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors flex items-center gap-2"
                     >
                       <SparklesIcon className="h-4 w-4" />

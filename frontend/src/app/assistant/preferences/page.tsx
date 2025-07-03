@@ -227,20 +227,20 @@ export default function AssistantPreferences() {
     setIsLoading(true);
 
     try {
-      // Store preferences in localStorage for the results page
+      // Prepare preferences object
       const preferences = {
         budget: {
           min: 0,
           max: Math.min(parseFloat(formData.budget), 50000),
         },
-        bedrooms: formData.bedrooms === "studio" ? 0 : formData.bedrooms, // Convert studio to 0 for API
+        bedrooms: formData.bedrooms === "studio" ? 0 : formData.bedrooms,
         bathrooms: formData.bathrooms,
         lifestyle: formData.lifestyle
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
         priorities: formData.priorities,
-        moveInDate: new Date().toISOString().split("T")[0], // Default to today
+        moveInDate: new Date().toISOString().split("T")[0],
         duration: "flexible",
         city:
           userCities.length > 0
@@ -248,14 +248,28 @@ export default function AssistantPreferences() {
             : "Seattle, WA, USA",
       };
 
+      console.log('[handleSubmit] Prepared preferences:', preferences);
+
+      // Save preferences to database if user is logged in
+      if (session?.user) {
+        try {
+          console.log('[handleSubmit] Saving preferences to database...');
+          const result = await AssistantAPI.saveUserPreferences(preferences);
+          console.log('[handleSubmit] Database save result:', result);
+        } catch (error) {
+          console.error("Failed to save preferences to database:", error);
+          // Continue with local storage as fallback
+        }
+      }
+
+      // Store in localStorage as backup
       localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
+      console.log('[handleSubmit] Saved to localStorage');
 
       // If user is logged in, fetch personalized results and auto-pin top 3
       if (session?.user) {
         try {
-          const results = await AssistantAPI.getPersonalizedResults(
-            preferences
-          );
+          const results = await AssistantAPI.getPersonalizedResults(preferences);
 
           if (results.topListings && results.topListings.length > 0) {
             // Extract the top 3 listing IDs
@@ -272,6 +286,7 @@ export default function AssistantPreferences() {
         }
       }
 
+      console.log('[handleSubmit] Navigating to results...');
       // Navigate to results page
       router.push("/assistant/results");
     } catch (error) {
@@ -493,7 +508,7 @@ export default function AssistantPreferences() {
                       </p>
                     </div>
                     <Button
-                      onClick={() => router.push('/profile/settings')}
+                      onClick={() => router.push('/explore')}
                       className="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200"
                     >
                       Set Location

@@ -230,14 +230,44 @@ export const useAssistantResults = () => {
         return;
       }
 
-      // Get preferences from localStorage or redirect to preferences page
-      const storedPreferences = localStorage.getItem("assistantPreferences");
-      if (!storedPreferences) {
-        router.push("/assistant/preferences");
-        return;
+      // Try to get preferences from database first, then localStorage
+      let parsedPreferences = null;
+      
+      try {
+        // First try to get from database
+        const dbPreferences = await AssistantAPI.getUserPreferences();
+        if (dbPreferences) {
+          // Convert database format to the expected format
+          parsedPreferences = {
+            budget: {
+              min: dbPreferences.budgetMin || 0,
+              max: dbPreferences.budgetMax || 5000,
+            },
+            bedrooms: dbPreferences.bedrooms || 1,
+            bathrooms: dbPreferences.bathrooms || 1,
+            lifestyle: dbPreferences.lifestyle || [],
+            priorities: dbPreferences.priorities || ['price', 'location', 'amenities', 'vibe'],
+            moveInDate: dbPreferences.moveInDate || new Date().toISOString().split('T')[0],
+            duration: dbPreferences.duration || 'flexible',
+            city: dbPreferences.city || 'Seattle, WA, USA',
+          };
+          // Also save to localStorage for offline access
+          localStorage.setItem("assistantPreferences", JSON.stringify(parsedPreferences));
+        }
+      } catch (error) {
+        console.error("Failed to fetch preferences from database:", error);
+      }
+      
+      // If no database preferences, check localStorage
+      if (!parsedPreferences) {
+        const storedPreferences = localStorage.getItem("assistantPreferences");
+        if (!storedPreferences) {
+          router.push("/assistant/preferences");
+          return;
+        }
+        parsedPreferences = JSON.parse(storedPreferences);
       }
 
-      const parsedPreferences = JSON.parse(storedPreferences);
       setPreferences(parsedPreferences);
 
       // Fetch user cities
@@ -272,10 +302,20 @@ export const useAssistantResults = () => {
   const handlePreferencesUpdate = useCallback(
     async (newPreferences: UserPreferences) => {
       setPreferences(newPreferences);
+      
+      // Save to both database and localStorage
+      try {
+        await AssistantAPI.saveUserPreferences(newPreferences);
+      } catch (error) {
+        console.error("Failed to save preferences to database:", error);
+        toast.error("Failed to save preferences, using local storage as backup");
+      }
+      
       localStorage.setItem(
         "assistantPreferences",
         JSON.stringify(newPreferences)
       );
+      
       await fetchRankings(newPreferences);
     },
     [fetchRankings]

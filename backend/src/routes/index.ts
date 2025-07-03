@@ -12,7 +12,7 @@ import logger from "../utils/logger.js";
 import checkoutRoutes from "./checkout.routes.js";
 import chatRoutes from "./chat.routes.js";
 import testRoutes from "./test.routes.js";
-import { assistantRoutes } from "./assistant.routes.js";
+import assistantRoutes from "./assistant.routes.js";
 import cityRoutes from "./city.routes.js";
 import feedbackRoutes from "./feedback.routes.js";
 

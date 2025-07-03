@@ -157,6 +157,21 @@ export default async function ProfilePage() {
 
               <LocationSettings />
               <NotificationSettings />
+
+              {/* Assistant Preferences Section */}
+              <div className="bg-white p-8 rounded-xl border border-gray-200">
+                <h2 className="text-xl font-semibold mb-4 text-gray-900">
+                  Assistant Preferences
+                </h2>
+                <p className="text-gray-600 mb-6">
+                  View and manage your saved housing preferences for personalized recommendations.
+                </p>
+                <Button asChild>
+                  <Link href="/profile/preferences">
+                    View Assistant Preferences
+                  </Link>
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
