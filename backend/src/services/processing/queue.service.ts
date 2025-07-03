@@ -201,7 +201,7 @@ async function saveListingsToDatabase(
           ? listing.address.postalCode
           : 0,
       addressCountry: sanitizeString(listing.address?.country) || "USA",
-      images: sanitizeStringArray(listing.images),
+      images: deduplicateImages(listing.images),
       parking: listing.parking !== undefined ? Boolean(listing.parking) : null,
       genderPreference: sanitizeString(listing.genderPreference) || null,
       postTime: (() => {
@@ -253,7 +253,7 @@ async function saveListingsToDatabase(
             addressState: sanitizeString(listing.addressState) || "N/A",
             addressPostalCode: listing.addressPostalCode,
             addressCountry: sanitizeString(listing.addressCountry) || "USA",
-            images: sanitizeStringArray(listing.images),
+            images: deduplicateImages(listing.images),
             parking: listing.parking,
             genderPreference: sanitizeString(listing.genderPreference) || null,
             postTime: listing.postTime,
@@ -352,6 +352,63 @@ async function saveListingsToDatabase(
       },
     });
   }
+}
+
+// Function to deduplicate images and keep only highest resolution versions
+function deduplicateImages(images: string[]): string[] {
+  if (!images || images.length === 0) return [];
+
+  const imageQualityMap = new Map<string, { url: string; qualityScore: number }>();
+
+  // Function to get quality score based on resolution
+  const getResolutionScore = (url: string): number => {
+    if (url.includes("1200x900")) return 10;
+    if (url.includes("600x450")) return 8;
+    if (url.includes("300x300")) return 6;
+    if (url.includes("50x50c")) return 1; // Thumbnails get lowest score
+    return 5; // Default for unknown resolutions
+  };
+
+  // Function to extract base image ID from Craigslist URLs
+  const getBaseImageId = (url: string): string => {
+    // Extract the base image ID from URLs like:
+    // https://images.craigslist.org/00a0a_6OPdDRKu0qf_0hd0cU_600x450.jpg
+    // https://images.craigslist.org/00a0a_6OPdDRKu0qf_0hd0cU_50x50c.jpg
+    const match = url.match(/([a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)+)(?:_\d+x\d+c?)?\.(?:jpg|jpeg|png|gif)/i);
+    return match ? match[1] : url;
+  };
+
+  // Process each image
+  images.forEach((imageUrl) => {
+    if (!imageUrl || typeof imageUrl !== 'string') return;
+
+    const baseImageId = getBaseImageId(imageUrl);
+    const qualityScore = getResolutionScore(imageUrl);
+
+    // Only keep if it's higher quality than existing or if it's the first occurrence
+    const existingEntry = imageQualityMap.get(baseImageId);
+    if (!existingEntry || qualityScore > existingEntry.qualityScore) {
+      imageQualityMap.set(baseImageId, {
+        url: imageUrl,
+        qualityScore: qualityScore
+      });
+    }
+  });
+
+  // Return deduplicated images sorted by quality (highest first)
+  const deduplicatedImages = Array.from(imageQualityMap.values())
+    .sort((a, b) => b.qualityScore - a.qualityScore)
+    .map(entry => entry.url)
+    .filter(url => !url.includes("50x50c")); // Extra filter to ensure no thumbnails
+
+  // Log deduplication results if there were duplicates
+  if (images.length > deduplicatedImages.length) {
+    logger.info(
+      `[QueueProcessor] Image deduplication: ${images.length} → ${deduplicatedImages.length} images (removed ${images.length - deduplicatedImages.length} duplicates/thumbnails)`
+    );
+  }
+
+  return deduplicatedImages;
 }
 
 export const listingProcessingQueue = {
