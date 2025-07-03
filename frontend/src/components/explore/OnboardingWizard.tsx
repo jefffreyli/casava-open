@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { ArrowPathIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { PlaceAutocomplete } from "./places-autocomplete";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useRouter } from "next/navigation";
@@ -74,8 +74,8 @@ const CustomCalendar = ({
         cell: cn(
           "h-9 w-9 p-0 text-center text-sm relative",
           // Cell is responsible for the pill background
-          "[&:has([aria-selected])]:bg-orange-100",
-          "[&:has([aria-selected].day-outside)]:bg-orange-100/50",
+          "[&:has([aria-selected])]:bg-primary-light",
+          "[&:has([aria-selected].day-outside)]:bg-primary-light/50",
           "[&:has([aria-selected].day-range-start)]:rounded-l-full",
           "[&:has([aria-selected].day-range-end)]:rounded-r-full",
           // Handle single-day selection
@@ -92,11 +92,11 @@ const CustomCalendar = ({
           "day-outside text-gray-400 opacity-50 aria-selected:text-gray-400/90",
         day_disabled: "text-gray-400 opacity-50",
         day_range_middle:
-          "aria-selected:bg-transparent aria-selected:text-orange-900 hover:aria-selected:bg-transparent",
+          "aria-selected:bg-transparent aria-selected:text-primary-dark hover:aria-selected:bg-transparent",
         day_range_start:
-          "day-range-start rounded-full bg-orange-500 text-white hover:bg-orange-600",
+          "day-range-start rounded-full bg-primary text-white hover:bg-primary-dark",
         day_range_end:
-          "day-range-end rounded-full bg-orange-500 text-white hover:bg-orange-600",
+          "day-range-end rounded-full bg-primary text-white hover:bg-primary-dark",
         day_hidden: "invisible",
         ...classNames,
       }}

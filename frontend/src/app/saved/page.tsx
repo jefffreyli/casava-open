@@ -55,7 +55,7 @@ export default function SavedListingsPage() {
           <div className="mb-6 flex justify-between items-center">
             <Link
               href="/explore"
-              className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
+              className="inline-flex items-center text-gray-600 hover:text-primary transition-colors"
               aria-label="Back to Explore"
             >
               <ArrowLeftIcon className="h-4 w-4 mr-1" />
@@ -78,12 +78,12 @@ export default function SavedListingsPage() {
               </div>
             </div>
             {status === "unauthenticated" && !isLoading && (
-              <div className="text-center py-6 bg-yellow-50 border border-yellow-200 rounded-md mt-4">
-                <p className="text-yellow-700">
+              <div className="text-center py-6 bg-secondary-light border border-secondary-light rounded-md mt-4">
+                <p className="text-secondary-dark">
                   Please{" "}
                   <Link
                     href="/signin?callbackUrl=/saved"
-                    className="font-bold underline hover:text-yellow-800"
+                    className="font-bold underline hover:text-secondary-dark"
                   >
                     sign in
                   </Link>{" "}

@@ -122,10 +122,10 @@ export function PreferencesModal({
         <div className="space-y-6 py-4">
           {/* City Display */}
           {preferences.city && (
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+            <div className="bg-primary-light border border-primary-light rounded-lg p-3">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-gray-700">City:</span>
-                <span className="text-sm font-semibold text-orange-700">
+                <span className="text-sm font-semibold text-primary-dark">
                   {preferences.city}
                 </span>
               </div>

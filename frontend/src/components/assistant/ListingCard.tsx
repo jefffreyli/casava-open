@@ -195,7 +195,7 @@ export function ListingCard({
                 </h3>
                 <div className="flex items-center gap-3 mt-2">
                   <div className="flex items-center gap-1">
-                    <CurrencyDollarIcon className="w-4 h-4 text-green-600" />
+                    <CurrencyDollarIcon className="w-4 h-4 text-primary" />
                     <span className="font-bold text-primary text-lg">
                       {formatPrice(listing.price)}
                     </span>

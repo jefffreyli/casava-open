@@ -64,8 +64,8 @@ export function ActiveProcessingFeeds({ feeds }: ActiveProcessingFeedsProps) {
   // logger.debug(`[ActiveProcessingFeeds] Rendering ${activeFeeds.length} active feeds.`);
 
   return (
-    <div className="mb-6 p-4 border border-orange-200 bg-orange-50/50 rounded-lg">
-      <h2 className="text-lg font-semibold text-orange-700 mb-3">
+    <div className="mb-6 p-4 border border-primary-light bg-primary-light/50 rounded-lg">
+      <h2 className="text-lg font-semibold text-primary-dark mb-3">
         Feeds Currently Processing
       </h2>
       <div className="space-y-3">

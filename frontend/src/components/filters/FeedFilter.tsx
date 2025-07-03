@@ -44,9 +44,7 @@ export function FeedFilter({
         >
           Filter by Feed
         </Label>
-        {isLoading && (
-          <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
-        )}
+        {isLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
       </div>
       <Select
         value={selectedFeed?.id || "all"} // Use "all" as a special value for no selection

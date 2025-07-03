@@ -81,7 +81,7 @@ const Testimonials = () => {
             {scrollingTestimonials.map((testimonial, idx) => (
               <div
                 key={idx + "-" + testimonial.id}
-                className="bg-white border border-gray-200 rounded-xl p-8 w-[360px] max-w-[360px] flex-shrink-0 flex flex-col justify-between hover:bg-gray-50 hover:border-orange-200 transition-colors cursor-pointer shadow-sm"
+                className="bg-white border border-gray-200 rounded-xl p-8 w-[360px] max-w-[360px] flex-shrink-0 flex flex-col justify-between hover:bg-gray-50 hover:border-primary-light transition-colors cursor-pointer shadow-sm"
                 tabIndex={0}
                 aria-label={`Testimonial from ${testimonial.name}`}
               >
@@ -89,8 +89,8 @@ const Testimonials = () => {
                   &quot;{testimonial.content}&quot;
                 </p>
                 <div className="flex items-center space-x-3 mt-auto">
-                  <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
-                    <span className="text-sm font-medium text-orange-600">
+                  <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center">
+                    <span className="text-sm font-medium text-primary">
                       {testimonial.name
                         .split(" ")
                         .map((n) => n[0])

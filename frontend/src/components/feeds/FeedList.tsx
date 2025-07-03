@@ -190,7 +190,7 @@ export function FeedList({
                             isProcessing ||
                             feed.initialScrapeStatus === "FAILED"
                               ? "text-gray-500 pointer-events-none"
-                              : "text-orange-600"
+                              : "text-primary"
                           }`}
                           onClick={(e) =>
                             (isProcessing ||

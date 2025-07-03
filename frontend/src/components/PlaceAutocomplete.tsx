@@ -179,7 +179,7 @@ export const PlaceAutocomplete = ({
           setPredictions.length > 0 &&
           setShowSuggestions(true)
         }
-        className="h-11 w-full rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200 px-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
+        className="h-11 w-full rounded-full bg-gray-50/50 border-gray-200 transition-colors duration-200 px-4 focus:outline-none focus:ring-2 focus:ring-primary"
         placeholder={`e.g., ${allowedCities.slice(0, 3).join(", ")}`}
         aria-label="Search for a city"
         role="combobox"

@@ -171,12 +171,12 @@ export default function AssistantResultsPage() {
               <div className="flex-1 overflow-auto p-4 space-y-4">
                 {isLoadingPinned ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                   </div>
                 ) : pinnedListings.length > 0 ? (
                   pinnedListings.map((listing: Listing, index) => (
                     <div key={listing.id} className="relative">
-                      <div className="absolute -left-2 -top-2 w-6 h-6 bg-orange-500 text-white rounded-full flex items-center justify-center text-xs font-medium z-10">
+                      <div className="absolute -left-2 -top-2 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-medium z-10">
                         {index + 1}
                       </div>
                       <ListingCard

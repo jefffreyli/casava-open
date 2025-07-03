@@ -49,12 +49,17 @@ export function RefinePreferencesModal({
     if (currentPreferences) {
       setFormData({
         budget: currentPreferences.budget?.max?.toString() || "",
-        bedrooms: currentPreferences.bedrooms === 0 ? "studio" : currentPreferences.bedrooms || 1,
+        bedrooms:
+          currentPreferences.bedrooms === 0
+            ? "studio"
+            : currentPreferences.bedrooms || 1,
         bathrooms: currentPreferences.bathrooms || 1,
-        lifestyle: Array.isArray(currentPreferences.lifestyle) 
-          ? currentPreferences.lifestyle.join(", ") 
+        lifestyle: Array.isArray(currentPreferences.lifestyle)
+          ? currentPreferences.lifestyle.join(", ")
           : currentPreferences.lifestyle || "",
-        priorities: currentPreferences.priorities || [...PRIORITY_CARDS.map((card) => card.id)],
+        priorities: currentPreferences.priorities || [
+          ...PRIORITY_CARDS.map((card) => card.id),
+        ],
       });
     }
   }, [currentPreferences]);
@@ -67,11 +72,14 @@ export function RefinePreferencesModal({
       if (field === "bedrooms") {
         const currentValue = prev.bedrooms;
         if (increment) {
-          const newValue = currentValue === "studio" ? 1 : (currentValue as number) + 1;
+          const newValue =
+            currentValue === "studio" ? 1 : (currentValue as number) + 1;
           return { ...prev, bedrooms: Math.min(10, newValue) };
         } else {
-          const currentNumericValue = currentValue === "studio" ? 0 : (currentValue as number);
-          const newValue = currentNumericValue <= 1 ? "studio" : currentNumericValue - 1;
+          const currentNumericValue =
+            currentValue === "studio" ? 0 : (currentValue as number);
+          const newValue =
+            currentNumericValue <= 1 ? "studio" : currentNumericValue - 1;
           return { ...prev, bedrooms: newValue };
         }
       } else {
@@ -108,7 +116,9 @@ export function RefinePreferencesModal({
         .map((s) => s.trim())
         .filter(Boolean),
       priorities: formData.priorities,
-      moveInDate: currentPreferences?.moveInDate || new Date().toISOString().split("T")[0],
+      moveInDate:
+        currentPreferences?.moveInDate ||
+        new Date().toISOString().split("T")[0],
       duration: currentPreferences?.duration || "flexible",
       city: currentPreferences?.city || "Seattle, WA, USA",
     };
@@ -142,7 +152,12 @@ export function RefinePreferencesModal({
                     type="number"
                     placeholder="2500"
                     value={formData.budget}
-                    onChange={(e) => setFormData(prev => ({ ...prev, budget: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        budget: e.target.value,
+                      }))
+                    }
                     className="pl-8"
                   />
                 </div>
@@ -164,7 +179,9 @@ export function RefinePreferencesModal({
                       -
                     </Button>
                     <span className="text-sm w-10 text-center">
-                      {formData.bedrooms === "studio" ? "Studio" : formData.bedrooms}
+                      {formData.bedrooms === "studio"
+                        ? "Studio"
+                        : formData.bedrooms}
                     </span>
                     <Button
                       type="button"
@@ -172,7 +189,10 @@ export function RefinePreferencesModal({
                       size="sm"
                       onClick={() => handleStepperChange("bedrooms", true)}
                       className="h-8 w-8 p-0"
-                      disabled={typeof formData.bedrooms === "number" && formData.bedrooms >= 10}
+                      disabled={
+                        typeof formData.bedrooms === "number" &&
+                        formData.bedrooms >= 10
+                      }
                     >
                       +
                     </Button>
@@ -227,12 +247,14 @@ export function RefinePreferencesModal({
                     key={card.id}
                     className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
                   >
-                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-600 text-xs">
+                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-light text-primary text-xs">
                       {index + 1}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="text-sm font-medium">{card.label}</h4>
-                      <p className="text-xs text-gray-600">{card.description}</p>
+                      <p className="text-xs text-gray-600">
+                        {card.description}
+                      </p>
                     </div>
                     <div className="flex flex-col space-y-1">
                       <Button
@@ -265,13 +287,17 @@ export function RefinePreferencesModal({
 
         {/* Full Width Lifestyle Section */}
         <div className="mt-6 pt-6 border-t">
-          <Label htmlFor="lifestyle">Describe your ideal living situation</Label>
+          <Label htmlFor="lifestyle">
+            Describe your ideal living situation
+          </Label>
           <textarea
             id="lifestyle"
             value={formData.lifestyle}
-            onChange={(e) => setFormData(prev => ({ ...prev, lifestyle: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, lifestyle: e.target.value }))
+            }
             placeholder="I'm a nurse working night shifts, so I need a quiet building..."
-            className="w-full h-24 mt-2 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+            className="w-full h-24 mt-2 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
             maxLength={500}
           />
           <div className="flex justify-between mt-1">
@@ -291,7 +317,7 @@ export function RefinePreferencesModal({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-orange-500 hover:bg-orange-600 text-white"
+            className="bg-primary hover:bg-primary-dark text-white"
           >
             <SparklesIcon className="mr-2 h-4 w-4" />
             Update Preferences

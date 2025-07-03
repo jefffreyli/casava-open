@@ -31,7 +31,7 @@ export function LoadingStatusModal({
       >
         {" "}
         <div className="flex flex-col items-center justify-center p-6 text-center">
-          <LoaderCircle className="h-12 w-12 text-orange-500 animate-spin mb-4" />
+          <LoaderCircle className="h-12 w-12 text-primary animate-spin mb-4" />
           {/* DialogTitle and DialogDescription can be used for better accessibility and structure */}
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-gray-900 mb-2">

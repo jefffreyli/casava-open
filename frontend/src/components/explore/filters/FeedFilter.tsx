@@ -67,9 +67,9 @@ const FeedFilter: React.FC<FeedFilterProps> = ({
                 onClick={() => handleFeedClick(feed)}
                 className={cn(
                   "w-full text-left px-3 py-2 rounded-md transition-colors group",
-                  "hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2",
+                  "hover:bg-primary-light focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
                   selectedFeed?.id === feed.id
-                    ? "bg-orange-50 text-orange-700"
+                    ? "bg-primary-light text-primary-dark"
                     : "text-gray-700"
                 )}
               >

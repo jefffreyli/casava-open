@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import { LoaderCircle, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "next-auth/react";
 import { CitiesAPI, City } from "@/lib/cities-api-client";
-import useFeeds from "@/hooks/useFeeds";
 import { useRouter } from "next/navigation";
 
 interface UserPreferences {
@@ -21,12 +20,14 @@ interface UserPreferences {
   additionalRequirements?: string;
 }
 
-const API_BASE_URL = process.env.NODE_ENV === "development" ? "/api/backend" : (process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api");
+const API_BASE_URL =
+  process.env.NODE_ENV === "development"
+    ? "/api/backend"
+    : process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
 
 export default function LocationSettings() {
   const router = useRouter();
   const { status } = useSession();
-  const { feeds, deleteFeed } = useFeeds();
   const [userCities, setUserCities] = useState<City[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -61,15 +62,18 @@ export default function LocationSettings() {
         city: newCity.trim(),
         lifestyle: [],
         priorities: [],
-        moveInDate: new Date().toISOString().split('T')[0],
-        duration: 'flexible'
+        moveInDate: new Date().toISOString().split("T")[0],
+        duration: "flexible",
       };
 
       // Save to localStorage
-      localStorage.setItem("assistantPreferences", JSON.stringify(updatedPreferences));
+      localStorage.setItem(
+        "assistantPreferences",
+        JSON.stringify(updatedPreferences)
+      );
       setIsEditing(false);
       setNewCity("");
-      
+
       // Refresh the page to trigger a re-fetch of cities
       window.location.reload();
     } catch (error) {
@@ -82,17 +86,17 @@ export default function LocationSettings() {
     try {
       // Make API call to reset user's location
       const response = await fetch(`${API_BASE_URL}/cities/reset`, {
-        method: 'POST',
-        credentials: 'include',
+        method: "POST",
+        credentials: "include",
       });
 
       if (!response.ok) {
-        throw new Error('Failed to reset location');
+        throw new Error("Failed to reset location");
       }
-      
+
       // Clear assistant preferences from localStorage
       localStorage.removeItem("assistantPreferences");
-      
+
       // Redirect to explore page
       router.push("/explore");
     } catch (error) {
@@ -120,7 +124,9 @@ export default function LocationSettings() {
       ) : userCities.length > 0 && !isEditing ? (
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-lg text-gray-700">{userCities[0].displayName}</span>
+            <span className="text-lg text-gray-700">
+              {userCities[0].displayName}
+            </span>
           </div>
           <Button
             variant="destructive"
@@ -134,7 +140,7 @@ export default function LocationSettings() {
                 Resetting...
               </>
             ) : (
-              'Reset'
+              "Reset"
             )}
           </Button>
         </div>
@@ -177,4 +183,4 @@ export default function LocationSettings() {
       )}
     </div>
   );
-} 
+}

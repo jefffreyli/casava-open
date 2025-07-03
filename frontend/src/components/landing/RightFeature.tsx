@@ -34,10 +34,10 @@ const RightFeature: React.FC<RightFeatureProps> = ({
       <div className="w-full lg:w-1/2">
         {/* Label with icon */}
         <div className="flex items-center mb-6">
-          <span className="inline-flex items-center justify-center w-8 h-8 bg-orange-100 rounded-md mr-2">
+          <span className="inline-flex items-center justify-center w-8 h-8 bg-primary-light rounded-md mr-2">
             {sectionIcon}
           </span>
-          <span className="text-orange-600 font-medium text-base tracking-wide">
+          <span className="text-primary font-medium text-base tracking-wide">
             {sectionLabel}
           </span>
         </div>

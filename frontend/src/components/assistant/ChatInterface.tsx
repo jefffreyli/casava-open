@@ -134,7 +134,7 @@ export function ChatInterface({
       {/* Chat Header */}
       <div className="p-4 border-b">
         <div className="flex items-center gap-2">
-          <SparklesIcon className="w-5 h-5 text-orange-500" />
+          <SparklesIcon className="w-5 h-5 text-primary" />
           <h2 className="font-semibold">Casava Assistant</h2>
         </div>
         <p className="text-sm text-gray-500 mt-1">
@@ -151,7 +151,7 @@ export function ChatInterface({
               <span className="text-gray-600 ml-2">
                 {preferences.city && (
                   <>
-                    <span className="font-medium text-orange-600">
+                    <span className="font-medium text-primary">
                       {preferences.city}
                     </span>
                     {" • "}
@@ -167,7 +167,7 @@ export function ChatInterface({
               variant="ghost"
               size="sm"
               onClick={onRefinePreferences}
-              className="text-orange-600 hover:text-orange-700"
+              className="text-primary hover:text-primary-dark"
             >
               Refine
             </Button>
@@ -186,14 +186,14 @@ export function ChatInterface({
                 }`}
               >
                 {message.role === "assistant" && (
-                  <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
                     <SparklesIcon className="w-4 h-4 text-white" />
                   </div>
                 )}
                 <div
                   className={`max-w-[80%] rounded-lg p-3 break-words ${
                     message.role === "user"
-                      ? "bg-orange-500 text-white ml-auto"
+                      ? "bg-primary text-white ml-auto"
                       : "bg-gray-100 text-gray-900"
                   }`}
                 >
@@ -201,7 +201,7 @@ export function ChatInterface({
                   <div
                     className={`text-xs mt-1 ${
                       message.role === "user"
-                        ? "text-orange-100"
+                        ? "text-primary-light"
                         : "text-gray-500"
                     }`}
                   >
@@ -233,7 +233,7 @@ export function ChatInterface({
           {/* Loading indicator */}
           {isLoading && (
             <div className="flex gap-3">
-              <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
                 <SparklesIcon className="w-4 h-4 text-white" />
               </div>
               <div className="bg-gray-100 rounded-lg p-3">
@@ -265,7 +265,7 @@ export function ChatInterface({
           <Button
             onClick={handleSendMessage}
             disabled={!inputValue.trim() || isLoading}
-            className="bg-orange-500 hover:bg-orange-600 text-white"
+            className="bg-primary hover:bg-primary-dark text-white"
           >
             <PaperAirplaneIcon className="w-4 h-4" />
           </Button>

@@ -45,7 +45,7 @@ const CTA = () => {
             {/* Trust Indicators */}
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-gray-500">
               <div className="flex items-center">
-                <span className="text-yellow-400 mr-1">★★★★★</span>
+                <span className="text-secondary-light mr-1">★★★★★</span>
                 <span>4.9 rating</span>
               </div>
               <div className="flex items-center">

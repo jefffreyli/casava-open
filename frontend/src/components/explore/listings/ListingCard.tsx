@@ -81,12 +81,12 @@ export function ListingCard({
   // Add price type determination
   const getPriceType = () => {
     // Check if price includes "/day" or "/mo" indicator
-    if (typeof price === 'string') {
-      if (price.toLowerCase().includes('/day')) return '/day';
-      if (price.toLowerCase().includes('/mo')) return '/mo';
+    if (typeof price === "string") {
+      if (price.toLowerCase().includes("/day")) return "/day";
+      if (price.toLowerCase().includes("/mo")) return "/mo";
     }
     // Default to monthly if not specified
-    return '/mo';
+    return "/mo";
   };
 
   // Source badge style based on platform
@@ -99,7 +99,7 @@ export function ListingCard({
     : isFromRednote
     ? "bg-red-100 border border-red-300 text-red-700"
     : isFromFurnishedFinder
-    ? "bg-yellow-100 border border-yellow-300 text-yellow-700"
+    ? "bg-secondary-light border border-secondary-light text-secondary-dark"
     : "bg-gray-100 border border-gray-300 text-gray-700";
 
   const capitalizeCityName = (city: string): string => {
@@ -209,7 +209,7 @@ export function ListingCard({
           toast.success("", {
             description: "Unpinned listing",
             style: {
-              color: "orange",
+              color: "primary",
             },
           });
         }
@@ -486,7 +486,9 @@ export function ListingCard({
               </h3>
               <p className={`text-lg ${priceStyle} font-['JetBrains_Mono']`}>
                 {formatPrice(price)}
-                <span className="text-sm font-normal text-gray-500">{getPriceType()}</span>
+                <span className="text-sm font-normal text-gray-500">
+                  {getPriceType()}
+                </span>
               </p>
             </div>
 

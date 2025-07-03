@@ -28,6 +28,7 @@ export function Navbar() {
   const user = session?.user;
   const pathname = usePathname();
   const isLegalPage = pathname === "/privacy" || pathname === "/terms";
+  const isLandingPage = pathname === "/";
 
   return (
     <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm border-b border-gray-100">
@@ -45,20 +46,43 @@ export function Navbar() {
               />
             </Link>
 
+            {isLandingPage && (
+              <div className="hidden md:flex items-center space-x-6 pl-4">
+                <Link
+                  href="#how-it-works"
+                  className="text-gray-700 hover:text-primary text-sm font-medium transition-colors"
+                >
+                  How It Works
+                </Link>
+                <Link
+                  href="#pricing"
+                  className="text-gray-700 hover:text-primary text-sm font-medium transition-colors"
+                >
+                  Pricing
+                </Link>
+                <Link
+                  href="#demo-section"
+                  className="text-gray-700 hover:text-primary text-sm font-medium transition-colors"
+                >
+                  Demo
+                </Link>
+              </div>
+            )}
+
             {/* Navigation Links - Show different links based on auth state */}
-            {!isLegalPage && (
+            {!isLegalPage && !isLandingPage && (
               <div className="hidden md:flex items-center space-x-8">
                 {user ? (
                   <>
-                    <Link 
-                      href="/explore" 
+                    <Link
+                      href="/explore"
                       className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors flex items-center gap-2"
                     >
                       <MagnifyingGlassIcon className="h-4 w-4" />
                       Explore
                     </Link>
-                    <Link 
-                      href="/assistant" 
+                    <Link
+                      href="/assistant"
                       className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors flex items-center gap-2"
                     >
                       <SparklesIcon className="h-4 w-4" />
@@ -67,22 +91,22 @@ export function Navbar() {
                   </>
                 ) : (
                   <>
-                    <Link 
-                      href="/explore" 
+                    <Link
+                      href="/explore"
                       className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors"
                     >
                       Explore
                     </Link>
-                    <Link 
-                      href="/pricing" 
+                    <Link
+                      href="/pricing"
                       className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors"
                     >
                       Pricing
                     </Link>
                   </>
                 )}
-                <Link 
-                  href="/list-sublet" 
+                <Link
+                  href="/list-sublet"
                   className="text-gray-800 hover:text-gray-900 text-sm font-medium transition-colors flex items-center gap-2"
                 >
                   {user && <PlusIcon className="h-4 w-4" />}
@@ -95,7 +119,21 @@ export function Navbar() {
           {/* Auth Buttons/Profile */}
           {!isLegalPage && (
             <div className="flex items-center space-x-4">
-              {user ? (
+              {isLandingPage ? (
+                <>
+                  <Link href="/signin">
+                    <p className="font-medium text-gray-800 text-sm">Sign In</p>
+                  </Link>
+                  <Link href="/signup">
+                    <Button
+                      size="sm"
+                      className="font-medium bg-[#0063E0] hover:bg-[#0086FB]"
+                    >
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              ) : user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -185,12 +223,13 @@ export function Navbar() {
               ) : (
                 <>
                   <Link href="/signin">
-                    <p className="font-medium text-gray-800 text-sm">
-                      Sign In
-                    </p>
+                    <p className="font-medium text-gray-800 text-sm">Sign In</p>
                   </Link>
                   <Link href="/signup">
-                    <Button size="sm" className="font-medium bg-[#0063E0] hover:bg-[#0086FB]">
+                    <Button
+                      size="sm"
+                      className="font-medium bg-[#0063E0] hover:bg-[#0086FB]"
+                    >
                       Sign Up
                     </Button>
                   </Link>
@@ -202,4 +241,4 @@ export function Navbar() {
       </div>
     </nav>
   );
-} 
+}

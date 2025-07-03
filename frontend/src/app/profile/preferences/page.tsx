@@ -6,10 +6,10 @@ import { useSession } from "next-auth/react";
 import { AssistantAPI } from "@/lib/assistant-api-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { 
+import {
   AdjustmentsHorizontalIcon,
   CheckCircleIcon,
-  PencilIcon
+  PencilIcon,
 } from "@heroicons/react/24/outline";
 import { LoadingTips } from "@/components/explore/LoadingTips";
 import { RefinePreferencesModal } from "@/components/assistant/RefinePreferencesModal";
@@ -47,10 +47,16 @@ export default function ProfilePreferencesPage() {
           bedrooms: dbPreferences.bedrooms || 1,
           bathrooms: dbPreferences.bathrooms || 1,
           lifestyle: dbPreferences.lifestyle || [],
-          priorities: dbPreferences.priorities || ['price', 'location', 'amenities', 'vibe'],
-          moveInDate: dbPreferences.moveInDate || new Date().toISOString().split('T')[0],
-          duration: dbPreferences.duration || 'flexible',
-          city: dbPreferences.city || 'Seattle, WA, USA',
+          priorities: dbPreferences.priorities || [
+            "price",
+            "location",
+            "amenities",
+            "vibe",
+          ],
+          moveInDate:
+            dbPreferences.moveInDate || new Date().toISOString().split("T")[0],
+          duration: dbPreferences.duration || "flexible",
+          city: dbPreferences.city || "Seattle, WA, USA",
         };
         setPreferences(formattedPreferences);
       }
@@ -106,7 +112,8 @@ export default function ProfilePreferencesPage() {
               Your Assistant Preferences
             </h1>
             <p className="text-gray-600">
-              Review and update your preferences for personalized recommendations
+              Review and update your preferences for personalized
+              recommendations
             </p>
           </div>
 
@@ -114,9 +121,7 @@ export default function ProfilePreferencesPage() {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <CheckCircleIcon className="h-5 w-5 text-green-600" />
-                <span className="text-sm text-gray-600">
-                  Preferences saved
-                </span>
+                <span className="text-sm text-gray-600">Preferences saved</span>
               </div>
               <Button
                 onClick={() => setIsModalOpen(true)}
@@ -165,9 +170,18 @@ export default function ProfilePreferencesPage() {
                 <h3 className="text-sm font-medium text-gray-500 mb-1">
                   Lifestyle
                 </h3>
-                <p className="text-lg text-gray-900">
-                  {preferences.lifestyle.join(", ") || "Not specified"}
-                </p>
+                {(() => {
+                  const lifestyle = Array.isArray(preferences.lifestyle)
+                    ? preferences.lifestyle
+                    : [];
+                  return (
+                    <p className="text-lg text-gray-900">
+                      {lifestyle.length > 0
+                        ? lifestyle.join(", ")
+                        : "Not specified"}
+                    </p>
+                  );
+                })()}
               </div>
 
               <div className="md:col-span-2">
@@ -175,14 +189,19 @@ export default function ProfilePreferencesPage() {
                   Priorities (in order)
                 </h3>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {preferences.priorities.map((priority, index) => (
-                    <span
-                      key={priority}
-                      className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800"
-                    >
-                      {index + 1}. {priority}
-                    </span>
-                  ))}
+                  {(() => {
+                    const priorities = Array.isArray(preferences.priorities)
+                      ? preferences.priorities
+                      : [];
+                    return priorities.map((priority, index) => (
+                      <span
+                        key={priority}
+                        className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800"
+                      >
+                        {index + 1}. {priority}
+                      </span>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -205,7 +224,7 @@ export default function ProfilePreferencesPage() {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           currentPreferences={preferences}
-          onSubmit={handleUpdatePreferences}
+          onUpdate={handleUpdatePreferences}
         />
       )}
     </div>

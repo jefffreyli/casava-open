@@ -83,7 +83,7 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
                 className="rounded-2xl"
                 classNames={{
                   day_selected:
-                    "bg-orange-500 text-white hover:bg-orange-600 hover:text-white focus:bg-orange-500 focus:text-white rounded-full",
+                    "bg-primary text-white hover:bg-primary-dark hover:text-white focus:bg-primary focus:text-white rounded-full",
                   day_today: "bg-gray-100 text-gray-900 rounded-full",
                   day_outside:
                     "day-outside text-gray-400 opacity-50 aria-selected:bg-gray-100/50 aria-selected:text-gray-400 aria-selected:opacity-30",
@@ -142,7 +142,7 @@ export function DateFilter({ startDate, endDate, onChange }: DateFilterProps) {
                 className="rounded-2xl"
                 classNames={{
                   day_selected:
-                    "bg-orange-500 text-white hover:bg-orange-600 hover:text-white focus:bg-orange-500 focus:text-white rounded-full",
+                    "bg-primary text-white hover:bg-primary-dark hover:text-white focus:bg-primary focus:text-white rounded-full",
                   day_today: "bg-gray-100 text-gray-900 rounded-full",
                   day_outside:
                     "day-outside text-gray-400 opacity-50 aria-selected:bg-gray-100/50 aria-selected:text-gray-400 aria-selected:opacity-30",

@@ -23,7 +23,10 @@ interface PinnedListingsSectionProps {
   onUnpinListing: (listingId: string) => void;
   onReorderListing: (listingId: string, direction: "up" | "down") => void;
   onSelectListing: (listing: Listing) => void;
-  checkPinnedStatus: (listingId: string) => { isPinned: boolean; rank?: number };
+  checkPinnedStatus: (listingId: string) => {
+    isPinned: boolean;
+    rank?: number;
+  };
 }
 
 export const PinnedListingsSection: React.FC<PinnedListingsSectionProps> = ({
@@ -49,10 +52,7 @@ export const PinnedListingsSection: React.FC<PinnedListingsSectionProps> = ({
               ? `${topListings.length} pinned • Click to unpin or reorder`
               : "No pinned listings yet"}
             {searchMetadata && searchMetadata.totalFound > 0 && (
-              <span>
-                {" "}
-                • {searchMetadata.totalFound} total matches found
-              </span>
+              <span> • {searchMetadata.totalFound} total matches found</span>
             )}
           </p>
         </div>
@@ -62,7 +62,7 @@ export const PinnedListingsSection: React.FC<PinnedListingsSectionProps> = ({
             size="sm"
             onClick={onGenerateNewTop3}
             disabled={isLoading}
-            className="text-orange-600 border-orange-600 hover:bg-orange-50"
+            className="text-primary border-primary hover:bg-primary-light"
           >
             Generate New Top 3
           </Button>
@@ -117,8 +117,8 @@ const EmptyPinnedListings: React.FC = () => (
         No Pinned Listings Yet
       </h3>
       <p className="text-sm text-gray-600 mb-4">
-        Pin up to 3 listings from the &quot;Other Potential Matches&quot; below or use
-        &quot;Generate New Top 3&quot; to get started.
+        Pin up to 3 listings from the &quot;Other Potential Matches&quot; below
+        or use &quot;Generate New Top 3&quot; to get started.
       </p>
     </div>
   </div>
@@ -233,7 +233,10 @@ const PinnedListingCard: React.FC<PinnedListingCardProps> = ({
             <p className="text-sm text-gray-600 mt-1 line-clamp-2">
               {typeof listing.address === "string"
                 ? listing.address
-                : `${listing.address?.street || ""} ${listing.address?.city || ""}, ${listing.address?.state || ""}`.trim() || "Address not available"}
+                : `${listing.address?.street || ""} ${
+                    listing.address?.city || ""
+                  }, ${listing.address?.state || ""}`.trim() ||
+                  "Address not available"}
             </p>
             <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
               {listing.rooms && <span>{listing.rooms} bed</span>}

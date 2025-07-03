@@ -271,7 +271,7 @@ export default function ExplorePage() {
           setSize((prevSize) => prevSize + 1);
         }
       },
-      { threshold: 0.1, rootMargin: "100px" }
+      { threshold: 0.05, rootMargin: "300px" }
     );
     const currentRef = loadMoreRef.current;
     if (currentRef) {
@@ -600,24 +600,42 @@ export default function ExplorePage() {
                         className="py-8 text-center min-h-[100px] bg-gray-50/50"
                       >
                         {isLoadingMore ? (
-                          <div className="flex flex-col items-center justify-center space-y-2">
-                            <div className="flex space-x-1">
-                              <div className="w-3 h-3 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                              <div className="w-3 h-3 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                              <div className="w-3 h-3 bg-primary rounded-full animate-bounce"></div>
+                          <div className="flex flex-col items-center justify-center space-y-3">
+                            <div className="relative">
+                              <div className="w-8 h-8 border-4 border-primary/30 rounded-full animate-spin">
+                                <div className="absolute inset-0 border-t-4 border-primary rounded-full"></div>
+                              </div>
                             </div>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-gray-600 font-medium">
                               Loading more listings...
                             </p>
                           </div>
                         ) : !hasMore && allFetchedListings.length > 0 ? (
-                          <p className="text-gray-500 italic">
-                            All listings loaded.
-                          </p>
+                          <div className="flex flex-col items-center justify-center space-y-2">
+                            <p className="text-sm text-gray-500">
+                              You&apos;ve reached the end
+                            </p>
+                            <div className="h-px w-16 bg-gray-200"></div>
+                          </div>
                         ) : hasMore && allFetchedListings.length > 0 ? (
-                          <p className="text-gray-500">
-                            Scroll down to load more.
-                          </p>
+                          <div className="flex flex-col items-center justify-center space-y-2 opacity-70 hover:opacity-100 transition-opacity">
+                            <p className="text-sm text-gray-600">
+                              Scroll to load more listings
+                            </p>
+                            <svg
+                              className="w-5 h-5 text-gray-400 animate-bounce"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 14l-7 7m0 0l-7-7m7 7V3"
+                              />
+                            </svg>
+                          </div>
                         ) : null}
                       </div>
                     </>

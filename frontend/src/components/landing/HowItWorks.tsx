@@ -46,7 +46,7 @@ const steps = [
 export function HowItWorks() {
   return (
     <section className="bg-white">
-      <div className="max-w-7xlThITi mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-6">
         {/* Header */}
         <div className="flex items-end justify-between mb-12">
           <div className="max-w-xl">

@@ -42,27 +42,27 @@ export function SearchBar({
       {/* Location */}
       <div className="md:col-span-5 relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <MagnifyingGlassIcon className="h-5 w-5 text-orange-500" />
+          <MagnifyingGlassIcon className="h-5 w-5 text-primary" />
         </div>
         <Input
           type="text"
           value={location}
           onChange={(e) => onLocationChange(e.target.value)}
           placeholder="Enter city or area"
-          className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
         />
       </div>
 
       {/* Dates */}
       <div className="md:col-span-4 relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <CalendarIcon className="h-5 w-5 text-orange-500" />
+          <CalendarIcon className="h-5 w-5 text-primary" />
         </div>
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 justify-start font-normal"
+              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-primary justify-start font-normal"
             >
               {startDate && endDate
                 ? `${format(startDate, "MMM d")} → ${format(endDate, "MMM d")}`

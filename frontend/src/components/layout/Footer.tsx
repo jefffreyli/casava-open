@@ -10,28 +10,16 @@ export function Footer() {
       <div className="container mx-auto px-4">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="flex space-x-6 mb-4 md:mb-0">
-            <Link
-              href="/about"
-              className="text-orange-600 hover:text-orange-800"
-            >
+            <Link href="/about" className="text-gray-500 hover:text-gray-700">
               About
             </Link>
-            <Link
-              href="/terms"
-              className="text-orange-600 hover:text-orange-800"
-            >
+            <Link href="/terms" className="text-gray-500 hover:text-gray-700">
               Terms
             </Link>
-            <Link
-              href="/privacy"
-              className="text-orange-600 hover:text-orange-800"
-            >
+            <Link href="/privacy" className="text-gray-500 hover:text-gray-700">
               Privacy
             </Link>
-            <Link
-              href="/contact"
-              className="text-orange-600 hover:text-orange-800"
-            >
+            <Link href="/contact" className="text-gray-500 hover:text-gray-700">
               Contact
             </Link>
           </div>

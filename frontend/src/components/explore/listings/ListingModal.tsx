@@ -4,11 +4,9 @@ import { Button } from "@/components/ui/button";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  MapPinIcon,
   XMarkIcon,
   BookmarkIcon,
 } from "@heroicons/react/24/outline";
-import { MapPinIcon as MapPinIconSolid } from "@heroicons/react/24/solid";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import BaseSixtyFourImage from "@/components/BaseSixtyFourImage";
@@ -76,7 +74,7 @@ export function ListingModal({
           toast.success("", {
             description: "Unpinned listing",
             style: {
-              color: "orange",
+              color: "primary",
             },
           });
         }
