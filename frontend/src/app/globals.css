@@ -4,9 +4,9 @@
 
 @theme {
   /* Color palette - Casava colors */
-  --color-primary: #0086FB; /* Blue */
-  --color-primary-dark: #0063E0;
-  --color-primary-light: #3399FF;
+  --color-primary: #0063E0; /* Dark Blue */
+  --color-primary-dark: #004fb3;
+  --color-primary-light: #E6F0FF;
 
   /* Neutrals */
   --color-black: #000000;
@@ -48,15 +48,15 @@
   }
 
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary-dark hover:text-white;
+    @apply bg-primary text-white hover:bg-primary-dark active:translate-y-[1px];
   }
 
   .btn-secondary {
-    @apply bg-primary-light text-white hover:bg-primary hover:text-white;
+    @apply bg-secondary text-white hover:bg-secondary/80;
   }
 
   .btn-outline {
-    @apply bg-white text-gray-900 border border-primary hover:bg-gray-50 hover:text-gray-900;
+    @apply bg-white text-gray-900 border border-primary hover:bg-primary-light hover:text-primary;
   }
 
   .card {
@@ -90,25 +90,25 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
 
-  /* Primary color - Darker Orange #dd4d00 */
-  --primary: oklch(0.62 0.22 40.6);
-  --primary-foreground: oklch(0.985 0 0);
+  /* Primary color - Dark Blue */
+  --primary: #0063E0;
+  --primary-foreground: #FFFFFF;
 
-  /* Secondary color - Light orange #ff6c2c */
-  --secondary: oklch(0.68 0.18 40);
-  --secondary-foreground: oklch(0.985 0 0);
+  /* Secondary color - Light Blue */
+  --secondary: #0086FB;
+  --secondary-foreground: #FFFFFF;
 
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
 
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: #E6F0FF;
+  --accent-foreground: #0063E0;
 
   --destructive: oklch(0.577 0.245 27.325);
 
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: #0063E0;
 }
 
 .dark {
@@ -119,24 +119,24 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
 
-  /* Primary color - Darker Orange */
-  --primary: oklch(0.62 0.22 40.6);
-  --primary-foreground: oklch(0.145 0 0);
+  /* Primary color - Dark Blue */
+  --primary: #0063E0;
+  --primary-foreground: #FFFFFF;
 
-  /* Secondary color - Light orange */
-  --secondary: oklch(0.68 0.18 40);
-  --secondary-foreground: oklch(0.985 0 0);
+  /* Secondary color - Light Blue */
+  --secondary: #0086FB;
+  --secondary-foreground: #FFFFFF;
 
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
 
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --accent: #E6F0FF;
+  --accent-foreground: #0063E0;
 
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: #0063E0;
 }
 
 @theme inline {

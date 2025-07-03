@@ -126,6 +126,7 @@ export default function useFeeds(): UseFeedsReturn {
     return {
       id: backendFeed.id,
       name: backendFeed.name,
+      destination: backendFeed.url.split("/search/")[0].replace("https://", "").replace(".craigslist.org", "") || "unknown",
       craigslistUrl: backendFeed.url,
       source: sourceName,
       updatedAt: backendFeed.updatedAt,

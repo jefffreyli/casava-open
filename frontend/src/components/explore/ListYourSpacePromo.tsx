@@ -7,9 +7,9 @@ import Link from "next/link";
 
 export function ListYourSpacePromo() {
   return (
-    <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-4 space-y-3 border border-orange-200">
+    <div className="bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg p-4 space-y-3 border border-primary/20">
       <div className="flex items-center gap-2">
-        <SparklesIcon className="h-5 w-5 text-orange-600" />
+        <SparklesIcon className="h-5 w-5 text-primary" />
         <h3 className="font-semibold text-gray-900">List Your Space</h3>
       </div>
       <p className="text-sm text-gray-700">
@@ -17,7 +17,7 @@ export function ListYourSpacePromo() {
         <span className="font-bold">0.2x your rent</span>? List your space with us!
       </p>
       <Link href="/list-sublet">
-        <Button className="w-full bg-[#0086FB] hover:bg-[#0063E0] text-white">
+        <Button className="w-full" variant="default">
           Start Listing
         </Button>
       </Link>

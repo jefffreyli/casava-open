@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link"; // Import Link for the sign-in prompt
 import { Button } from "@/components/ui/button"; // Assuming you want to use your Button component
 import NotificationSettings from "@/components/profile/NotificationSettings";
+import LocationSettings from "@/components/profile/LocationSettings";
 import { ArrowLeftIcon, UserIcon } from "@heroicons/react/24/outline";
 
 // Force dynamic rendering since this page uses cookies
@@ -106,7 +107,7 @@ export default async function ProfilePage() {
           <div className="mb-6 flex justify-between items-center">
             <Link
               href="/explore"
-              className="inline-flex items-center text-gray-600 hover:text-orange-600 transition-colors"
+              className="inline-flex items-center text-gray-600 hover:text-blue-600 transition-colors"
               aria-label="Back to Explore"
             >
               <ArrowLeftIcon className="h-4 w-4 mr-1" />
@@ -114,13 +115,13 @@ export default async function ProfilePage() {
             </Link>
           </div>
 
-          <div className="bg-white p-6 rounded-lg border border-gray-200 mb-6">
+          <div className="bg-white p-6 rounded-xl border border-gray-200 mb-6">
             <div className="flex items-center">
-              <div className="bg-orange-500 p-2 rounded-lg mr-3">
+              <div className="bg-blue-500 p-2 rounded-xl mr-3">
                 <UserIcon className="h-8 w-8 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-800">Profile</h1>
+                <h1 className="text-2xl font-bold text-gray-900">Profile</h1>
                 <p className="text-sm text-gray-500">
                   Manage your account settings and preferences
                 </p>
@@ -130,34 +131,35 @@ export default async function ProfilePage() {
 
           {user ? (
             <div className="space-y-6">
-              <div className="bg-white p-6 rounded-lg border border-gray-200">
-                <h2 className="text-xl font-semibold mb-6">
+              <div className="bg-white p-8 rounded-xl border border-gray-200">
+                <h2 className="text-xl font-semibold mb-8 text-gray-900">
                   Personal Information
                 </h2>
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <div>
-                    <label className="text-sm font-medium text-gray-500">
+                    <label className="text-sm font-medium text-gray-600">
                       Name
                     </label>
-                    <p className="mt-1 text-lg text-gray-800">
+                    <p className="mt-2 text-lg text-gray-900 font-medium">
                       {user.name || "Not provided"}
                     </p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">
+                    <label className="text-sm font-medium text-gray-600">
                       Email
                     </label>
-                    <p className="mt-1 text-lg text-gray-800">
+                    <p className="mt-2 text-lg text-gray-900 font-medium">
                       {user.email || "Not provided"}
                     </p>
                   </div>
                 </div>
               </div>
 
+              <LocationSettings />
               <NotificationSettings />
             </div>
           ) : (
-            <div className="bg-white p-6 rounded-lg border border-gray-200 text-center">
+            <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
               <p className="text-lg text-gray-600 mb-4">
                 {fetchError ||
                   "Could not load your profile information. Please ensure you are signed in."}

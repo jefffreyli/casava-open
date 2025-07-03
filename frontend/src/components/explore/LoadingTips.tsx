@@ -5,11 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 const LOADING_TIPS = [
-  "Grinding my gears...",
+  "Almost there...",
   "Finding the optimal locations...",
   "Scouring the listings...",
   "Analyzing the best deals...",
-  "Almost there...",
+  "Grinding my gears...",
 ];
 
 const TIP_DURATION = 3000; // 3 seconds per tip
@@ -27,7 +27,7 @@ export function LoadingTips() {
 
   return (
     <div className="flex flex-col items-center justify-center space-y-4">
-      <ArrowPathIcon className="h-8 w-8 animate-spin text-orange-500" />
+      <ArrowPathIcon className="h-8 w-8 animate-spin text-primary" />
       <AnimatePresence mode="wait">
         <motion.p
           key={currentTipIndex}

@@ -1,148 +1,92 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import { XCircle, CheckCircle } from "lucide-react";
 
-const slides = [
+const scenarios = [
   {
-    id: "smart-search",
-    title: "Smart Search & Matching",
-    description:
-      "Stop endlessly scrolling through listings. Our AI understands your preferences and automatically surfaces the best matches, saving you hours of search time. Get personalized recommendations that actually match what you're looking for.",
-    image:
-      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Smart search and matching visualization",
+    dont: {
+      title: "Send money before viewing",
+      description: "Transferring a deposit without seeing the property is a huge risk. Scammers often use fake listings to collect payments for places that don't exist.",
+    },
+    do: {
+      title: "Verify First, Pay Securely",
+      description: "Use our platform to verify the listing is legitimate. Your payment is held securely and only released to the owner after you confirm everything is in order.",
+    }
   },
   {
-    id: "real-time",
-    title: "Real-time Market Insights",
-    description:
-      "Never miss a great deal again. Get instant notifications when new listings match your criteria, with AI-powered insights that help you understand if it's a good value. Stay ahead of other renters with real-time updates.",
-    image:
-      "https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Real-time market insights dashboard",
+    dont: {
+      title: "Sign without comparing",
+      description: "Feeling pressured to sign quickly often leads to overpaying. Without market data, you're essentially guessing the fair rental price.",
+    },
+    do: {
+      title: "Compare with AI Insights",
+      description: "Our AI-powered tools analyze thousands of similar properties in real-time, showing you exactly what you should be paying for rent.",
+    }
   },
   {
-    id: "verification",
-    title: "Verified & Protected",
-    description:
-      "Say goodbye to scams and fake listings. Every property on Casava is verified and updated in real-time. Our AI assistant helps you make confident decisions by analyzing pricing trends, neighborhood insights, and property features.",
-    image:
-      "https://images.unsplash.com/photo-1486312338219-ce68e2c6b696?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Verification and protection features",
-  },
+    dont: {
+      title: "Trust photos, ignore the area",
+      description: "Listing photos only show one part of the story. Failing to research the neighborhood can lead to major regrets about safety and lifestyle.",
+    },
+    do: {
+      title: "Research the Neighborhood",
+      description: "Get the full picture. We provide safety scores, crime data, and verified tenant reviews for every neighborhood to ensure there are no surprises.",
+    }
+  }
 ];
 
 export default function Features() {
-  const [activeSlide, setActiveSlide] = useState(0);
-  const sectionRef = useRef<HTMLElement>(null);
-  const triggerRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  useEffect(() => {
-    const observers: IntersectionObserver[] = [];
-
-    triggerRefs.current.forEach((trigger, index) => {
-      if (trigger) {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                setActiveSlide(index);
-              }
-            });
-          },
-          {
-            threshold: 0.5,
-            rootMargin: "-20% 0px -20% 0px",
-          }
-        );
-
-        observer.observe(trigger);
-        observers.push(observer);
-      }
-    });
-
-    return () => {
-      observers.forEach((observer) => observer.disconnect());
-    };
-  }, []);
-
   return (
-    <section ref={sectionRef} className="relative bg-white max-w-7xl mx-auto">
-      <div className="text-center">
-        <h2 className="text-4xl md:text-5xl font-semibold text-gray-900 underline underline-offset-12 decoration-orange-500">
-          Casava changes how you find sublets.
-        </h2>
-      </div>
-      <div className="sticky top-0 h-screen flex items-center justify-center">
-        <div className="">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Content Side */}
-            <div className="space-y-6 order-2 lg:order-1">
-              <div className="relative min-h-[200px]">
-                {slides.map((slide, index) => (
-                  <div
-                    key={slide.id}
-                    className={`transition-all duration-700 ease-in-out ${
-                      index === activeSlide
-                        ? "opacity-100 translate-y-0"
-                        : "opacity-0 translate-y-4 absolute inset-0"
-                    }`}
-                  >
-                    <h3 className="text-3xl font-semibold text-gray-900 mb-6">
-                      {slide.title}
-                    </h3>
-                    <p className="text-gray-600 text-lg leading-relaxed">
-                      {slide.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Image Side */}
-            <div className="order-1 lg:order-2 relative">
-              {slides.map((slide, index) => (
-                <div
-                  key={slide.id}
-                  className={`transition-all duration-700 ease-in-out ${
-                    index === activeSlide
-                      ? "opacity-100 scale-100"
-                      : "opacity-0 scale-95 absolute inset-0"
-                  }`}
-                >
-                  <Image
-                    src={slide.image}
-                    alt={slide.alt}
-                    width={800}
-                    height={600}
-                    className="w-full h-auto rounded-2xl shadow-lg"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+    <section className="bg-white dark:bg-black w-full">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="text-center">
+          <h2 className="text-lg font-semibold leading-8 text-indigo-600 dark:text-indigo-400">The Smart Way to Rent</h2>
+          <p className="mt-2 text-4xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-5xl">
+            Stop guessing, start knowing.
+          </p>
+          <p className="mt-6 max-w-2xl mx-auto text-lg leading-8 text-gray-600 dark:text-gray-400">
+            Old rental methods are full of pitfalls. See the difference when you use modern tools designed to protect you and save you money.
+          </p>
         </div>
-      </div>
 
-      {/* Scroll Triggers */}
-      <div className="relative">
-        {slides.map((slide, index) => (
-          <div
-            key={slide.id}
-            ref={(el) => {
-              triggerRefs.current[index] = el;
-            }}
-            className="h-screen flex items-center justify-center"
-          >
-            <div className="text-center opacity-0">
-              <div className="text-5xl font-semibold text-gray-400 mb-4">
-                {index + 1}
+        <div className="mt-16 space-y-12">
+          {scenarios.map((scenario, index) => (
+            <div
+              key={index}
+              className="relative bg-white dark:bg-slate-900/40 shadow-2xl shadow-slate-900/5 ring-1 ring-slate-900/5 rounded-3xl"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-2">
+                
+                {/* DON'T Section */}
+                <div className="px-8 py-10">
+                  <div className="flex items-center gap-4 mb-6">
+                    <XCircle className="h-10 w-10 flex-shrink-0 text-red-500" />
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                      {scenario.dont.title}
+                    </h3>
+                  </div>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {scenario.dont.description}
+                  </p>
+                </div>
+
+                {/* DO Section */}
+                <div className="relative px-8 py-10 bg-gradient-to-br from-slate-50 to-slate-200/60 dark:from-slate-800/50 dark:to-slate-900/50 rounded-r-3xl border-l border-slate-200 dark:border-slate-800">
+                   <div className="flex items-center gap-4 mb-6">
+                    <CheckCircle className="h-10 w-10 flex-shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                      {scenario.do.title}
+                    </h3>
+                  </div>
+                  <p className="text-gray-600 dark:text-gray-300">
+                    {scenario.do.description}
+                  </p>
+                </div>
+
               </div>
-              <div className="text-xl text-gray-500">{slide.title}</div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

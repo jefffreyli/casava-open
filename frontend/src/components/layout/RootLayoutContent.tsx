@@ -1,17 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Header } from "@/components/layout/Header";
+import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import FeedbackModal from "@/components/FeedbackModal";
 
 export function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const hideHeader =
-    pathname === "/" ||
-    pathname === "/comparison" ||
-    pathname === "/signin" ||
-    pathname === "/signup";
   const hideFooter =
     pathname === "/" || pathname === "/signin" || pathname === "/signup";
 
@@ -25,11 +20,11 @@ export function RootLayoutContent({ children }: { children: React.ReactNode }) {
     pathname === "/comparison";
 
   return (
-    <>
-      {!hideHeader && <Header />}
+    <div className="min-h-screen flex flex-col relative">
+      <Navbar />
       <main className="flex flex-col flex-grow">{children}</main>
       {!hideFooter && <Footer />}
       {!hideFeedbackModal && <FeedbackModal />}
-    </>
+    </div>
   );
 }

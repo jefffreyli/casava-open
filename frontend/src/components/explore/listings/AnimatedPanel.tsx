@@ -132,7 +132,7 @@ export function AnimatedPanel({
               isFromCraigslist
                 ? "bg-purple-100 text-purple-700"
                 : isFromFacebook
-                ? "bg-blue-100 text-blue-700"
+                ? "bg-primary-light text-primary"
                 : isFromAirbnb
                 ? "bg-red-100 text-red-700"
                 : "bg-gray-100 text-gray-700"

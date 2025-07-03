@@ -68,12 +68,12 @@ export function AuthDebugger() {
 
       <div className="mb-4">
         <p className="font-semibold">
-          Session Status: <span className="text-blue-600">{status}</span>
+          Session Status: <span className="text-primary">{status}</span>
         </p>
         {session?.user?.email && (
           <p className="font-semibold">
             User Email:{" "}
-            <span className="text-blue-600">{session.user.email}</span>
+            <span className="text-primary">{session.user.email}</span>
           </p>
         )}
       </div>

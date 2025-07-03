@@ -236,12 +236,6 @@ function ListSubletSuccessContent() {
               >
                 Browse Sublets
               </Link>
-              <Link
-                href="/feeds"
-                className="text-primary hover:text-[#B53D04] font-medium"
-              >
-                Your Locations
-              </Link>
             </div>
           </div>
         </div>

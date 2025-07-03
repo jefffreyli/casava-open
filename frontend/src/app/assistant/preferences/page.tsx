@@ -318,18 +318,18 @@ export default function AssistantPreferences() {
                 </div>
               </div>
             ) : userCities.length > 0 ? (
-              <div className="mt-4 bg-orange-50 border border-orange-200 rounded-lg p-4">
+              <div className="mt-4 bg-primary-light border border-primary/20 rounded-lg p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
+                  <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
                     <span className="text-white font-semibold text-sm">📍</span>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-orange-800">
+                    <h3 className="text-lg font-semibold text-primary-dark">
                       {userCities.length === 1
                         ? `Searching in ${userCities[0].displayName}`
                         : `Searching in ${userCities.length} Cities`}
                     </h3>
-                    <p className="text-sm text-orange-600">
+                    <p className="text-sm text-primary">
                       {userCities.length === 1
                         ? `Your search is focused on ${userCities[0].displayName} area listings`
                         : `Cities: ${userCities

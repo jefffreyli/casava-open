@@ -192,6 +192,8 @@ async function createFeedsForCity(
   }
 
   // RedNote feed
+  // Temporarily disabled
+  /*
   const rednoteConfig = generateRedNoteSearchConfig(city.displayName);
   if (rednoteConfig) {
     logger.info(
@@ -217,6 +219,7 @@ async function createFeedsForCity(
       `[FeedService] No RedNote configuration available for city: ${city.displayName}`
     );
   }
+  */
 
   // // Furnished Finder feed
   // const furnishedFinderUrl = generateFurnishedFinderSearchUrl(city.displayName);
@@ -314,6 +317,8 @@ function generateAirbnbSearchUrl(cityDisplayName: string): string | null {
  * Generate RedNote search configuration for a city
  * RedNote scraper uses keywords and location for searching
  */
+// Temporarily disabled
+/*
 function generateRedNoteSearchConfig(
   cityDisplayName: string
 ): { url: string; config: any } | null {
@@ -388,6 +393,7 @@ function generateRedNoteSearchConfig(
     config,
   };
 }
+*/
 
 /**
  * Generate Furnished Finder search URL for a city

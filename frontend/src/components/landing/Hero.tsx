@@ -78,7 +78,7 @@ const Hero = () => {
     <section className="relative bg-white overflow-hidden">
       {/* Decorative noise gradients */}
       <div className="absolute top-0 left-0 w-[600px] h-[600px] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-        <div className="absolute inset-0 bg-[#0063E0]/10 [mask-image:radial-gradient(farthest-side_at_center,white,transparent)] mix-blend-multiply">
+        <div className="absolute inset-0 bg-[#0063E0]/20 [mask-image:radial-gradient(farthest-side_at_center,white,transparent)] mix-blend-multiply">
           <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 600 600">
             <defs>
               <filter id="noiseFilter">
@@ -91,7 +91,7 @@ const Hero = () => {
         </div>
       </div>
       <div className="absolute bottom-0 right-0 w-[600px] h-[600px] translate-x-1/2 translate-y-1/2 pointer-events-none">
-        <div className="absolute inset-0 bg-[#0063E0]/10 [mask-image:radial-gradient(farthest-side_at_center,white,transparent)] mix-blend-multiply">
+        <div className="absolute inset-0 bg-[#0040B0]/10 [mask-image:radial-gradient(farthest-side_at_center,white,transparent)] mix-blend-multiply">
           <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 600 600">
             <defs>
               <filter id="noiseFilter2">
@@ -105,7 +105,7 @@ const Hero = () => {
       </div>
 
       <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 lg:px-8">
-        <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-x-8 gap-y-4 lg:grid-cols-2">
+        <div className="relative z-10 mx-auto grid w-full max-w-[77rem] grid-cols-1 items-center gap-x-8 gap-y-4 lg:grid-cols-2">
           {/* Left side - Content */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
@@ -118,7 +118,7 @@ const Hero = () => {
             </h1>
 
             <div className="text-base md:text-lg text-gray-600">
-              Finding a mid-term rental you love shouldn&apos;t be harder than{" "}
+              Finding a place you love shouldn&apos;t be harder than{" "}
               <AnimatePresence mode="wait">
                 <motion.span
                   key={currentWordIndex}

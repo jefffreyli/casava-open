@@ -31,7 +31,7 @@ const getInitialScrapeDisplayInfo = (
   switch (status) {
     case "PENDING":
       return {
-        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-blue-500" />,
+        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-primary" />,
         message: `Queued: ${feed.initialScrapeMessage || "Waiting..."}`,
         actionsDisabled: true,
         showProgress: true,
@@ -40,7 +40,7 @@ const getInitialScrapeDisplayInfo = (
     case "PROCESSING_LISTINGS":
     case "SAVING_LISTINGS":
       return {
-        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-blue-500" />,
+        icon: <ArrowPathIcon className="h-3 w-3 animate-spin text-primary" />,
         message: `${feed.initialScrapeMessage || "Processing..."} (${
           progress || 0
         }%)`,

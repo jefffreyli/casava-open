@@ -4,7 +4,7 @@ import { IScraper } from "./IScraper.js";
 import { CraigslistScraper } from "./craigslist/index.js";
 import { FacebookScraper } from "./facebook/index.js";
 import { FacebookApifyScraper } from "./facebook-apify/index.js";
-import { RednoteApifyScraper } from "./rednote-apify/index.js";
+// import { RednoteApifyScraper } from "./rednote-apify/index.js"; // Temporarily disabled
 import { AirbnbScraper } from "./airbnb/index.js";
 import { FurnishedFinderScraper } from "./furnishedfinder/index.js";
 
@@ -26,7 +26,9 @@ export function getScraper(source: Source): IScraper {
       return new FacebookApifyScraper();
 
     case "rednote-apify":
-      return new RednoteApifyScraper();
+      // Temporarily disabled
+      // return new RednoteApifyScraper();
+      throw new Error("Rednote scraper is temporarily disabled");
 
     case "airbnb":
       return new AirbnbScraper();

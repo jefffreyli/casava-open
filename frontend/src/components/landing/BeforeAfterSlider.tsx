@@ -6,6 +6,7 @@ import Image from "next/image";
 const BeforeAfterSlider = () => {
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
+  const [isHoveringRight, setIsHoveringRight] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleMouseDown = useCallback(() => {
@@ -18,12 +19,16 @@ const BeforeAfterSlider = () => {
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent | MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
+      if (!containerRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const percentage = (x / rect.width) * 100;
 
+      // Update hover state based on mouse position
+      setIsHoveringRight(percentage >= 50);
+
+      if (!isDragging) return;
       setSliderPosition(Math.min(Math.max(percentage, 0), 100));
     },
     [isDragging]
@@ -32,12 +37,16 @@ const BeforeAfterSlider = () => {
   // Add global mouse events when dragging
   useEffect(() => {
     const handleGlobalMouseMove = (e: MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
+      if (!containerRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const percentage = (x / rect.width) * 100;
 
+      // Update hover state based on mouse position
+      setIsHoveringRight(percentage >= 50);
+
+      if (!isDragging) return;
       setSliderPosition(Math.min(Math.max(percentage, 0), 100));
     };
 
@@ -56,17 +65,22 @@ const BeforeAfterSlider = () => {
     };
   }, [isDragging]);
 
+  const handleMouseLeave = () => {
+    setIsHoveringRight(false);
+  };
+
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-[4/3] overflow-hidden rounded-lg cursor-col-resize select-none"
+      className="relative w-full h-[530px] overflow-hidden rounded-lg cursor-col-resize select-none"
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseLeave}
     >
       {/* Before Image (Full) */}
       <div className="absolute inset-0">
         <Image
-          src="/after.webp"
+          src="/after.png"
           alt="Before Casava"
           fill
           className="object-cover"
@@ -88,7 +102,7 @@ const BeforeAfterSlider = () => {
         }}
       >
         <Image
-          src="/before.webp"
+          src="/before.png"
           alt="After Casava"
           fill
           className="object-cover"
@@ -131,7 +145,7 @@ const BeforeAfterSlider = () => {
       <div
         className="absolute top-4 right-4 bg-black/60 text-white text-sm px-3 py-1 rounded-full transition-opacity"
         style={{
-          opacity: sliderPosition > 80 ? 1 : 0.3,
+          opacity: sliderPosition > 80 || isHoveringRight ? 1 : 0.3,
         }}
       >
         After Casava

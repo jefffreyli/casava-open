@@ -99,11 +99,11 @@ export function ListingTabView({ listings, isLoading }: ListingTabViewProps) {
 
       {/* Conditional explainer text */}
       {activeTab === ListingIntent.LOOKING && (
-        <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-4">
-          <h3 className="text-lg font-semibold text-blue-800 mb-2">
+        <div className="bg-primary-light border border-primary/20 p-4 rounded-lg mb-4">
+          <h3 className="text-lg font-semibold text-primary mb-2">
             Housing Seekers
           </h3>
-          <p className="text-blue-700">
+          <p className="text-primary">
             This tab shows people who are looking for housing. They&apos;ve
             posted with specific needs, preferences, and budgets. If you have a
             place that matches what they&apos;re looking for, you can reach out

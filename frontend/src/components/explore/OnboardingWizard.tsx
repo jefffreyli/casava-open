@@ -256,7 +256,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {/* Progress bar - updated for single step */}
       <div className="w-full h-0.5 bg-gray-100/50 transition-colors duration-200">
         <motion.div
-          className="h-full bg-orange-500 transition-colors duration-200"
+          className="h-full bg-blue-500 transition-colors duration-200"
           initial={{ width: "0%" }}
           animate={{ width: "100%" }} // Always 100% since we only have 1 step
           transition={{ duration: 0.2 }}

@@ -315,15 +315,15 @@ export function ListingModal({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-blue-600"
+                    className="h-8 w-8 flex-shrink-0 text-gray-400 hover:text-primary"
                     onClick={handlePinClick}
                     aria-label={isPinned ? "Unpin listing" : "Pin listing"}
                   >
                     {isPinned ? (
                       <div className="relative">
-                        <MapPinIconSolid className="h-5 w-5 text-blue-600" />
+                        <MapPinIconSolid className="h-5 w-5 text-primary" />
                         {pinStatus.rank && (
-                          <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
+                          <span className="absolute -top-1 -right-1 bg-primary text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
                             {pinStatus.rank}
                           </span>
                         )}

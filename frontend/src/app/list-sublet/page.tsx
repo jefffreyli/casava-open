@@ -55,7 +55,7 @@ export default function ListSubletPage() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
           <h1 className="text-4xl text-gray-800 mb-4">List Your Sublet</h1>
           <p className="text-lg text-gray-600">

@@ -46,7 +46,7 @@ const steps = [
 export function HowItWorks() {
   return (
     <section className="bg-white">
-      <div className="max-w-[1120px] mx-auto px-6">
+      <div className="max-w-7xlThITi mx-auto px-6">
         {/* Header */}
         <div className="flex items-end justify-between mb-12">
           <div className="max-w-xl">
@@ -93,7 +93,7 @@ export function HowItWorks() {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <div className="inline-block bg-blue-50 px-3 py-1.5 rounded-full">
+                  <div className="inline-block bg-primary-light px-3 py-1.5 rounded-full">
                     <p className="text-[#0063E0] text-sm font-semibold">
                       {step.highlight}
                     </p>

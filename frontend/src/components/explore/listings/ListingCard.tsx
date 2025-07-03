@@ -70,12 +70,23 @@ export function ListingCard({
 
   // Styles based on listing intent
   const cardStyle = isLookingForHousing
-    ? "bg-blue-50 border-blue-200"
+    ? "bg-primary-light border-primary/20"
     : "bg-white border-gray-200";
 
   const priceStyle = isLookingForHousing
     ? "font-bold text-primary"
     : "font-bold text-primary";
+
+  // Add price type determination
+  const getPriceType = () => {
+    // Check if price includes "/day" or "/mo" indicator
+    if (typeof price === 'string') {
+      if (price.toLowerCase().includes('/day')) return '/day';
+      if (price.toLowerCase().includes('/mo')) return '/mo';
+    }
+    // Default to monthly if not specified
+    return '/mo';
+  };
 
   // Source badge style based on platform
   const sourceBadgeStyle = isFromCraigslist
@@ -327,9 +338,9 @@ export function ListingCard({
               >
                 {isPinned ? (
                   <div className="relative">
-                    <MapPinIconSolid className="h-3 w-3 text-blue-600" />
+                    <MapPinIconSolid className="h-3 w-3 text-primary" />
                     {pinStatus.rank && (
-                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
+                      <span className="absolute -top-1 -right-1 bg-primary text-white text-[8px] rounded-full h-3 w-3 flex items-center justify-center font-bold">
                         {pinStatus.rank}
                       </span>
                     )}
@@ -429,7 +440,7 @@ export function ListingCard({
               <div className="absolute inset-0 flex items-center justify-center bg-gray-200">
                 {isLookingForHousing ? (
                   <div className="text-center p-4">
-                    <MagnifyingGlassIcon className="h-8 w-8 mx-auto mb-2 text-blue-400" />
+                    <MagnifyingGlassIcon className="h-8 w-8 mx-auto mb-2 text-primary/70" />
                     <span className="text-gray-600">Housing Wanted</span>
                   </div>
                 ) : (
@@ -459,7 +470,7 @@ export function ListingCard({
 
             {/* Intent badge - top right (moved to account for favorite button) */}
             {isLookingForHousing && (
-              <div className="absolute top-2 right-12 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+              <div className="absolute top-2 right-12 bg-primary text-white px-3 py-1 rounded-full text-xs font-bold">
                 Housing Wanted
               </div>
             )}
@@ -472,8 +483,9 @@ export function ListingCard({
               <h3 className="text-base font-bold text-gray-900 mb-1 line-clamp-2 min-h-[2.5rem] font-['JetBrains_Mono']">
                 {title}
               </h3>
-              <p className={`text-md ${priceStyle} font-['JetBrains_Mono']`}>
+              <p className={`text-lg ${priceStyle} font-['JetBrains_Mono']`}>
                 {formatPrice(price)}
+                <span className="text-sm font-normal text-gray-500">{getPriceType()}</span>
               </p>
             </div>
 

@@ -21,7 +21,7 @@ const getStatusIconAndColor = (
     case "PENDING":
       return {
         icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
-        colorClass: "text-blue-500",
+        colorClass: "text-primary",
         showProgress: true,
       };
     case "FETCHING_LISTINGS":
@@ -29,7 +29,7 @@ const getStatusIconAndColor = (
     case "SAVING_LISTINGS":
       return {
         icon: <ArrowPathIcon className="h-4 w-4 animate-spin" />,
-        colorClass: "text-blue-500",
+        colorClass: "text-primary",
         showProgress: true,
       };
     case "FAILED":

@@ -152,7 +152,7 @@ export default function AssistantResultsPage() {
               <div className="p-4 border-b">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <MapPinIcon className="h-5 w-5 text-orange-500" />
+                    <MapPinIcon className="h-5 w-5 text-primary" />
                     <h2 className="font-semibold">Pinned Listings</h2>
                     {pinnedListings.length > 0 && (
                       <Badge variant="secondary">{pinnedListings.length}</Badge>
@@ -162,7 +162,7 @@ export default function AssistantResultsPage() {
                     onClick={handleGenerateNewTop3}
                     size="sm"
                     variant="ghost"
-                    className="text-orange-600 hover:text-orange-700"
+                    className="text-primary hover:text-primary-dark"
                   >
                     <SparklesIcon className="h-4 w-4" />
                   </Button>

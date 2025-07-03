@@ -13,6 +13,7 @@ export type InitialScrapeStatusType =
 export interface Feed {
   id: string;
   name: string;
+  destination: string;
   craigslistUrl: string;
   source: FeedSource;
   updatedAt: string;
