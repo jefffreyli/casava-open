@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { RefinePreferencesModal } from "@/components/assistant/RefinePreferencesModal";
 import { UserPreferences } from "@/components/assistant/PreferencesModal";
 import { ListingModal } from "@/components/explore/listings/ListingModal";
@@ -24,7 +24,7 @@ import { Listing } from "@/types";
 
 export default function AssistantResultsPage() {
   const router = useRouter();
-  const { status } = useSession();
+  const { status } = useAuth();
   const { getPinnedListings } = usePinnedListings();
 
   const [pinnedListings, setPinnedListings] = useState<Listing[]>([]);

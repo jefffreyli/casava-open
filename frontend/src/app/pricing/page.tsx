@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { toast } from "sonner";
 
 const features: string[] = [
@@ -13,8 +13,8 @@ const features: string[] = [
 
 const PricingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
-  const { data: session } = useSession();
-  const userEmail = session?.user?.email;
+  const { user } = useAuth();
+  const userEmail = user?.email;
 
   const handleLifetimeAccess = async () => {
     if (!userEmail) {

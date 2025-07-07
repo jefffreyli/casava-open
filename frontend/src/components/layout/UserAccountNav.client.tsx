@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -32,18 +32,18 @@ interface UserAccountNavProps {
 }
 
 export function UserAccountNav({ serverUser }: UserAccountNavProps) {
-  const { data: session, status } = useSession();
+  const { user: authUser, status, logout } = useAuth();
   const { mutate } = useSWRConfig(); // SWR global mutate
   const { setBackendSessionReady } = useBackendSession();
 
   // Prioritize NextAuth session data if available
   const displayUser =
-    status === "authenticated" && session?.user
+    status === "authenticated" && authUser
       ? {
-          name: session.user.name || serverUser?.name, // Fallback to serverUser if session.user.name is null
-          email: session.user.email || serverUser?.email,
-          image: session.user.image || serverUser?.image,
-          id: session.user.backendUserId || serverUser?.id,
+          name: authUser?.name || serverUser?.name,
+          email: authUser?.email || serverUser?.email,
+          image: authUser?.image || serverUser?.image,
+          id: authUser?.backendUserId || serverUser?.id,
         }
       : serverUser || {}; // Fallback to serverUser or empty object
 
@@ -60,7 +60,7 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
 
   const handleSignOut = async () => {
     logger.info("[UserAccountNav] Initiating sign out.");
-    const currentBackendUserId = session?.user?.backendUserId;
+    const currentBackendUserId = authUser?.backendUserId;
 
     try {
       const IS_DEV = process.env.NODE_ENV === "development";
@@ -116,11 +116,8 @@ export function UserAccountNav({ serverUser }: UserAccountNavProps) {
     }
 
     // 3. Sign out from NextAuth (this clears NextAuth specific cookies)
-    await signOut({
-      callbackUrl: "/", // Redirect to home page after sign out
-      redirect: true,
-    });
-    logger.info("[UserAccountNav] NextAuth signOut initiated.");
+    await logout();
+    logger.info("[UserAccountNav] Neon logout completed.");
   };
 
   return (

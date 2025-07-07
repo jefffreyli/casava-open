@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,7 +64,7 @@ const COMMON_AMENITIES = [
 ];
 
 export function ListSubletForm() {
-  const { data: session } = useSession();
+  const { user, status } = useAuth();
   const router = useRouter();
   const { feeds } = useFeeds();
   // const fileInputRef = useRef<HTMLInputElement>(null);
@@ -185,7 +185,7 @@ export function ListSubletForm() {
       return;
     }
 
-    if (!session) {
+    if (status !== "authenticated" || !user) {
       toast.error("Please sign in to use autofill");
       return;
     }
@@ -276,7 +276,7 @@ export function ListSubletForm() {
           headers: { "Content-Type": "application/json" },
           credentials: "include",
           body: JSON.stringify({
-            name: `${session?.user?.name || "User"}'s Listings`,
+            name: `${user?.name || "User"}'s Listings`,
             destination:
               formData.address.split(",")[1]?.trim() || "Unknown City",
           }),
@@ -307,7 +307,7 @@ export function ListSubletForm() {
         casavaId: `user-listing-${Date.now()}-${Math.random()
           .toString(36)
           .substr(2, 9)}`,
-        sourceId: `user-${session?.user?.id}-${Date.now()}`,
+        sourceId: `user-${user?.id}-${Date.now()}`,
         title: formData.title,
         description:
           formData.description || `${formData.title} - Available for sublet`,

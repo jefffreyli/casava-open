@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { LoaderCircle, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { CitiesAPI, City } from "@/lib/cities-api-client";
 import { useRouter } from "next/navigation";
 
@@ -27,7 +27,8 @@ const API_BASE_URL =
 
 export default function LocationSettings() {
   const router = useRouter();
-  const { status } = useSession();
+  const { status } = useAuth();
+  const { feeds, deleteFeed } = useFeeds();
   const [userCities, setUserCities] = useState<City[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { useSession, signOut } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -24,8 +24,10 @@ import {
 } from "@heroicons/react/24/outline";
 
 export function Navbar() {
-  const { data: session } = useSession();
-  const user = session?.user;
+  const { user, logout } = (() => {
+    const { user, logout } = useAuth();
+    return { user, logout };
+  })();
   const pathname = usePathname();
   const isLegalPage = pathname === "/privacy" || pathname === "/terms";
   const isLandingPage = pathname === "/";
@@ -201,17 +203,11 @@ export function Navbar() {
                           sessionStorage.clear();
 
                           // Then sign out from NextAuth
-                          await signOut({
-                            callbackUrl: "/",
-                            redirect: true,
-                          });
+                          await logout();
                         } catch (error) {
                           console.error("Error during sign out:", error);
                           // Even if there's an error, try to sign out from NextAuth
-                          await signOut({
-                            callbackUrl: "/",
-                            redirect: true,
-                          });
+                          await logout();
                         }
                       }}
                     >

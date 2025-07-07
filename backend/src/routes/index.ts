@@ -7,7 +7,7 @@ import authApiRoutes from "./auth.routes.js";
 import savedListingsRoutes from "./savedListings.routes.js";
 import pinnedListingsRoutes from "./pinnedListings.routes.js";
 import rankingRoutes from "./ranking.routes.js";
-import { authenticateTokenMiddleware } from "../middleware/auth.middleware.js";
+import { verifyNeonTokenMiddleware } from "../middleware/neonAuth.middleware.js";
 import logger from "../utils/logger.js";
 import checkoutRoutes from "./checkout.routes.js";
 import chatRoutes from "./chat.routes.js";
@@ -29,24 +29,24 @@ logger.info("[Router] /api/auth routes configured.");
 // logger.info('[Router] Global JWT authentication middleware applied.');
 
 // Or apply middleware selectively:
-router.use("/listings/saved", authenticateTokenMiddleware, savedListingsRoutes);
+router.use("/listings/saved", verifyNeonTokenMiddleware, savedListingsRoutes);
 logger.info("[Router] /api/listings/saved routes configured with JWT auth.");
 
 router.use(
   "/listings/pinned",
-  authenticateTokenMiddleware,
+  verifyNeonTokenMiddleware,
   pinnedListingsRoutes
 );
 logger.info("[Router] /api/listings/pinned routes configured with JWT auth.");
 
-router.use("/listings", authenticateTokenMiddleware, listingRoutes);
+router.use("/listings", verifyNeonTokenMiddleware, listingRoutes);
 logger.info("[Router] /api/listings routes configured with JWT auth.");
 
 // Ranking routes - for AI-powered listing ranking and recommendations
-router.use("/listings", authenticateTokenMiddleware, rankingRoutes);
+router.use("/listings", verifyNeonTokenMiddleware, rankingRoutes);
 logger.info("[Router] /api/listings ranking routes configured with JWT auth.");
 
-router.use("/processing", authenticateTokenMiddleware, processingRoutes); // Example: if processing needs auth
+router.use("/processing", verifyNeonTokenMiddleware, processingRoutes); // Example: if processing needs auth
 logger.info("[Router] /api/processing routes configured with JWT auth.");
 
 // User routes - some might be public (like addNewUser if not handled by NextAuth signup)
@@ -54,7 +54,7 @@ logger.info("[Router] /api/processing routes configured with JWT auth.");
 router.use("/user", userRoutes); // Apply auth middleware within userRoutes for specific endpoints if needed
 logger.info("[Router] /api/user routes configured.");
 
-router.use("/feeds", authenticateTokenMiddleware, feedRoutes);
+router.use("/feeds", verifyNeonTokenMiddleware, feedRoutes);
 logger.info("[Router] /api/feeds routes configured with JWT auth.");
 
 router.use("/checkout", checkoutRoutes);

@@ -33,36 +33,30 @@ export class EmbeddingService {
    */
   async initialize(): Promise<void> {
     try {
-      // Enable pgvector extension
-      await prisma.$executeRaw`CREATE EXTENSION IF NOT EXISTS vector;`;
+      // Check if pgvector extension is available (this is a simple query that works)
+      const extensionCheck = await prisma.$queryRaw<{ exists: boolean }[]>`
+        SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname = 'vector') as exists;
+      `;
       
-      // Create embeddings table if it doesn't exist
-      await prisma.$executeRaw`
-        CREATE TABLE IF NOT EXISTS embeddings (
-          id SERIAL PRIMARY KEY,
-          listing_id TEXT NOT NULL REFERENCES listings("casavaId") ON DELETE CASCADE,
-          embedding VECTOR(768) NOT NULL,
-          content_hash TEXT NOT NULL,
-          metadata JSONB NOT NULL,
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW(),
-          UNIQUE(listing_id)
-        );
+      if (!extensionCheck[0]?.exists) {
+        logger.warn('[EmbeddingService] pgvector extension is not installed - embeddings will be disabled');
+        return;
+      }
+
+      // Try to verify embeddings table exists - if it doesn't, that's okay for development
+      const tableExists = await prisma.$queryRaw<{ exists: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 
+          FROM information_schema.tables 
+          WHERE table_schema = 'public' AND table_name = 'embeddings'
+        ) AS exists;
       `;
 
-      // Create HNSW index for fast cosine similarity search
-      await prisma.$executeRaw`
-        CREATE INDEX IF NOT EXISTS embeddings_cosine_idx 
-        ON embeddings USING hnsw (embedding vector_cosine_ops);
-      `;
-
-      // Create indexes for filtering
-      await prisma.$executeRaw`
-        CREATE INDEX IF NOT EXISTS embeddings_metadata_city_idx 
-        ON embeddings USING BTREE ((metadata->>'city'));
-      `;
-
-      logger.info('[EmbeddingService] PostgreSQL pgvector initialized successfully');
+      if (tableExists[0]?.exists) {
+        logger.info('[EmbeddingService] PostgreSQL pgvector initialized successfully');
+      } else {
+        logger.warn('[EmbeddingService] Embeddings table does not exist - embeddings will be disabled until table is created');
+      }
     } catch (error) {
       logger.error('[EmbeddingService] Failed to initialize pgvector:', error);
       throw error;

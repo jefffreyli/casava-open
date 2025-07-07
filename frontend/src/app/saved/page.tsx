@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Listing } from "@/types";
 import { SavedListingsGrid } from "@/components/saved/savedListingsGrid";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeftIcon, BookmarkIcon } from "@heroicons/react/24/outline";
@@ -12,22 +12,22 @@ import { useSavedListings } from "@/hooks/useSavedListings";
 export default function SavedListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { data: session, status } = useSession();
+  const { user, status } = useAuth();
   const router = useRouter();
   const { getSavedListings, checkSavedStatus } = useSavedListings();
 
   const fetchListings = useCallback(async () => {
-    if (session) {
+    if (user) {
       setIsLoading(true);
       const data = await getSavedListings();
       setListings(data);
       setIsLoading(false);
     }
-  }, [session, getSavedListings]);
+  }, [user, getSavedListings]);
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/auth/signin");
+    if (status === "unauthenticated" || !user) {
+      router.push("/signin?callbackUrl=/saved");
     } else if (status === "authenticated") {
       fetchListings();
     }

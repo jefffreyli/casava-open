@@ -5,9 +5,9 @@ import { useEffect, useMemo } from "react";
 import { Listing, ListingIntent, ListingSource } from "@/types";
 
 import useSWRInfinite, { SWRInfiniteKeyLoader } from "swr/infinite";
-import { signOut } from "next-auth/react";
 import { useBackendSession } from "@/contexts/BackendSessionContext";
 import logger from "@/utils/logger";
+import { useAuth } from "@/contexts/NeonAuthContext";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
@@ -168,6 +168,8 @@ export default function useListings(
   const { isBackendSessionReady, currentReadyBackendUserId } =
     useBackendSession();
 
+  const { logout } = useAuth();
+
   // Determine if the user's backend session is active and ready
   const activeBackendUserId = isBackendSessionReady
     ? currentReadyBackendUserId
@@ -265,7 +267,7 @@ export default function useListings(
       logger.error("[useListings useSWRInfinite] SWR onError triggered:", err);
       if (err.status === 401 || err.status === 403) {
         // If auth error, sign out user
-        signOut({ callbackUrl: "/signin?error=SessionExpiredOrInvalid" });
+        logout();
       }
     },
     shouldRetryOnError: (err: ApiError) => {

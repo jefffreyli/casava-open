@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { useSession, SessionContextValue } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Listing } from "@/types";
 import { toast } from "sonner";
 import logger from "@/utils/logger";
@@ -15,8 +15,8 @@ const broadcastUpdate = () => {
   listeners.forEach((listener) => listener());
 };
 
-const processStatusQueue = async (session: SessionContextValue["data"]) => {
-  if (statusUpdateQueue.size === 0 || !session?.user) {
+const processStatusQueue = async (hasUser: boolean) => {
+  if (statusUpdateQueue.size === 0 || !hasUser) {
     return;
   }
 
@@ -67,7 +67,7 @@ const processStatusQueue = async (session: SessionContextValue["data"]) => {
 // --- React Hook ---
 
 export const useSavedListings = () => {
-  const { data: session } = useSession();
+  const { user } = useAuth();
   const [, forceRender] = useState(0);
 
   // Subscribe this component instance to the global state updates
@@ -81,7 +81,7 @@ export const useSavedListings = () => {
 
   const toggleSave = useCallback(
     async (listingId: string): Promise<void> => {
-      if (!session?.user) {
+      if (!user) {
         toast.error("You must be logged in to save listings.");
         return;
       }
@@ -123,19 +123,19 @@ export const useSavedListings = () => {
         );
       }
     },
-    [session]
+    [user]
   );
 
   const checkSavedStatus = useCallback(
     (listingId: string): boolean => {
-      if (!session?.user) return false;
+      if (!user) return false;
 
       const isSaved = savedStatusMap.get(listingId);
 
       // If status is not in our map, queue it for fetching
       if (isSaved === undefined) {
         if (!debounceTimer) {
-          debounceTimer = setTimeout(() => processStatusQueue(session), 50);
+          debounceTimer = setTimeout(() => processStatusQueue(!!user), 50);
         }
         statusUpdateQueue.add(listingId);
         return false; // Assume not saved until fetched
@@ -143,11 +143,11 @@ export const useSavedListings = () => {
 
       return isSaved;
     },
-    [session]
+    [user]
   );
 
   const getSavedListings = useCallback(async (): Promise<Listing[]> => {
-    if (!session?.user) return [];
+    if (!user) return [];
 
     try {
       const response = await fetch(`http://localhost:3001/api/listings/saved`, {
@@ -174,7 +174,7 @@ export const useSavedListings = () => {
       );
       return [];
     }
-  }, [session]);
+  }, [user]);
 
   return {
     toggleSave,

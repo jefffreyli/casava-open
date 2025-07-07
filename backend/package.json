@@ -7,13 +7,13 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "test": "NODE_OPTIONS='--experimental-loader=ts-node/esm' vitest",
-    "test:script": "NODE_OPTIONS='--experimental-loader=ts-node/esm' ts-node tests/index.ts",
-    "dev": "NODE_OPTIONS='--experimental-loader=ts-node/esm' ts-node src/server.ts",
+    "test": "vitest",
+    "test:script": "tsx tests/index.ts",
+    "dev": "tsx src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
-    "watch": "NODE_OPTIONS='--experimental-loader=ts-node/esm' nodemon --exec ts-node src/server.ts",
-    "cron": "NODE_OPTIONS='--experimental-loader=ts-node/esm' ts-node src/cron/index.ts"
+    "watch": "nodemon --exec tsx src/server.ts",
+    "cron": "tsx src/cron/index.ts"
   },
   "keywords": [],
   "author": "",
@@ -21,7 +21,7 @@
   "description": "",
   "dependencies": {
     "@google/genai": "^1.0.1",
-    "@prisma/client": "^6.10.1",
+    "@prisma/client": "^6.11.1",
     "@sparticuz/chromium": "^137.0.1",
     "@toolsycc/json-repair": "^0.1.22",
     "@types/cheerio": "^0.22.35",
@@ -47,7 +47,7 @@
     "ollama": "^0.5.15",
     "openai": "^4.98.0",
     "p-limit": "^6.2.0",
-    "prisma": "^6.10.1",
+    "prisma": "^6.11.1",
     "puppeteer": "^24.8.2",
     "puppeteer-core": "^24.11.0",
     "puppeteer-extra": "^3.3.6",
@@ -67,6 +67,7 @@
     "@types/express": "^4.17.21",
     "cors": "^2.8.5",
     "nodemon": "^3.1.9",
+    "tsx": "^4.7.0",
     "vitest": "^3.1.3"
   }
 }

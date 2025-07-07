@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { signIn, SignInResponse } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,60 +9,22 @@ import { toast } from "sonner";
 import Image from "next/image";
 import Link from "next/link";
 import logger from "@/utils/logger";
+import { useAuth } from "@/contexts/NeonAuthContext";
 
 // Separate component that uses useSearchParams
 function SignInForm() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login, status } = useAuth();
 
-  async function handleSignIn(provider: string) {
+  function handleSignIn() {
     setIsLoading(true);
-    logger.info(`[SignInPage] Attempting sign-in with provider: ${provider}`);
-    try {
-      const callbackUrl = searchParams.get("callbackUrl") || "/explore";
-      const errorParam = searchParams.get("error");
-
-      if (errorParam) {
-        logger.warn(
-          `[SignInPage] Previous sign-in error detected: ${errorParam}. Redirecting to /explore after attempt.`
-        );
-        toast.error(
-          `Sign-in failed previously: ${errorParam}. Please try again.`
-        );
-      }
-
-      const result = (await signIn(provider, {
-        callbackUrl: callbackUrl,
-        redirect: false,
-      })) as SignInResponse;
-
-      if (result?.error) {
-        logger.error(
-          `[SignInPage] NextAuth signIn returned an error for provider ${provider}:`,
-          result.error
-        );
-        toast.error(result.error || "Sign-in failed. Please try again.");
-        setIsLoading(false);
-      } else if (result?.ok && result.url) {
-        logger.info(
-          `[SignInPage] Sign-in with ${provider} successful (redirect:false), navigating to ${result.url}`
-        );
-        router.push(result.url);
-      } else if (!result?.ok && !result?.error) {
-        logger.info(
-          `[SignInPage] signIn call for ${provider} completed without explicit error or ok (likely redirecting). Result:`,
-          result
-        );
-      }
-    } catch (error: unknown) {
-      logger.error(`[SignInPage] Exception during sign-in with ${provider}:`, {
-        message: (error as Error)?.message,
-        stack: (error as Error)?.stack,
-      });
-      toast.error("An unexpected error occurred. Please try again.");
-      setIsLoading(false);
-    }
+    sessionStorage.setItem(
+      "oauth_redirect_url",
+      searchParams.get("callbackUrl") || "/explore"
+    );
+    login();
   }
 
   return (
@@ -72,7 +33,7 @@ function SignInForm() {
         <Button
           variant="outline"
           className="w-full h-12 text-base bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-colors"
-          onClick={() => handleSignIn("google")}
+          onClick={handleSignIn}
           disabled={isLoading}
           aria-busy={isLoading}
         >

@@ -1,24 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { useRouter } from "next/navigation";
 import { ListSubletForm } from "@/components/list-sublet/ListSubletForm";
 
 export default function ListSubletPage() {
-  const { data: session, status } = useSession();
+  const { user, status } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (status === "loading") return; // Still loading
 
-    if (!session) {
+    if (!user) {
       // Store the current URL to redirect back after authentication
       const returnUrl = encodeURIComponent("/list-sublet");
       router.push(`/signin?callbackUrl=${returnUrl}`);
       return;
     }
-  }, [session, status, router]);
+  }, [user, status, router]);
 
   // Show loading while checking authentication
   if (status === "loading") {
@@ -49,7 +49,7 @@ export default function ListSubletPage() {
   }
 
   // Don't render the form until we confirm authentication
-  if (!session) {
+  if (!user) {
     return null;
   }
 

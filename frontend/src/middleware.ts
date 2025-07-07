@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getToken } from "next-auth/jwt";
+// Neon Auth no longer needs server-side token parsing via next-auth
 
 // Protected routes that require authentication
 const protectedRoutes = [
@@ -17,7 +17,7 @@ const authRoutes = ['/signin', '/signup'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const secret = process.env.NEXTAUTH_SECRET;
+  // Authentication cookie set by Neon Auth backend middleware
 
   // Check if the current path is protected
   const isProtectedRoute = protectedRoutes.some(route => 
@@ -29,8 +29,7 @@ export async function middleware(request: NextRequest) {
 
   try {
     // Get the NextAuth JWT token
-    const nextAuthToken = await getToken({ req: request, secret });
-    const backendAccessToken = nextAuthToken?.backendAccessToken as string | undefined;
+    const backendAccessToken = request.cookies.get("accessToken")?.value;
 
     // Handle auth routes (signin/signup)
     if (isAuthRoute) {
@@ -54,15 +53,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(url);
       }
 
-      // For now, we'll trust the NextAuth session validation
-      // The backend JWT is using RS256 which requires the public key
-      // In production, you would:
-      // 1. Share the public key via environment variable
-      // 2. Use importSPKI to load the public key
-      // 3. Verify with jwtVerify(backendAccessToken, publicKey, { issuer, audience })
-      
-      // Since we have a valid backendAccessToken from NextAuth session,
-      // and NextAuth already validated the session, we can proceed
+      // Optionally, verify JWT here with JWKS if stricter edge-auth is desired.
       return NextResponse.next();
     }
 

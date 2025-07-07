@@ -1,8 +1,7 @@
 "use client";
 
-import { SessionProvider as NextAuthSessionProvider } from "next-auth/react";
+import { NeonAuthProvider } from "@/contexts/NeonAuthContext";
 import { BackendSessionProvider } from "@/contexts/BackendSessionContext";
-import { SessionManager } from "@/components/auth/session-manager";
 import { Toaster } from "@/components/ui/sonner";
 // import { PostHogProvider } from "@/components/providers/PostHogProvider";
 import { APIProvider } from "@vis.gl/react-google-maps";
@@ -15,13 +14,12 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <APIProvider apiKey={process.env.NEXT_PUBLIC_Maps_API_KEY!}>
       {/* <PostHogProvider> */}
-        <NextAuthSessionProvider>
+        <NeonAuthProvider>
           <BackendSessionProvider>
             {children}
-            <SessionManager />
             <Toaster />
           </BackendSessionProvider>
-        </NextAuthSessionProvider>
+        </NeonAuthProvider>
       {/* </PostHogProvider> */}
     </APIProvider>
   );

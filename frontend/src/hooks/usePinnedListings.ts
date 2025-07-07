@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useSession, SessionContextValue } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Listing, PinnedListing } from "@/types";
 import { toast } from "sonner";
 import logger from "@/utils/logger";
@@ -22,8 +22,8 @@ const broadcastUpdate = () => {
   listeners.forEach((listener) => listener());
 };
 
-const processStatusQueue = async (session: SessionContextValue["data"]) => {
-  if (statusUpdateQueue.size === 0 || !session?.user || isProcessingQueue) {
+const processStatusQueue = async (hasUser: boolean) => {
+  if (statusUpdateQueue.size === 0 || !hasUser || isProcessingQueue) {
     return;
   }
 
@@ -82,16 +82,16 @@ const processStatusQueue = async (session: SessionContextValue["data"]) => {
 // --- React Hook ---
 
 export const usePinnedListings = () => {
-  const { data: session } = useSession();
+  const { user } = useAuth();
   const [refreshTrigger, forceRender] = useState(0);
 
   // Use ref to maintain stable session reference
-  const sessionRef = useRef(session);
+  const userRef = useRef(user);
 
   // Update ref when session changes
   useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
+    userRef.current = user;
+  }, [user]);
 
   // Subscribe this component instance to the global state updates
   useEffect(() => {
@@ -114,8 +114,8 @@ export const usePinnedListings = () => {
 
   const pinListing = useCallback(
     async (listingId: string, rank?: number): Promise<boolean> => {
-      const currentSession = sessionRef.current;
-      if (!currentSession?.user) {
+      const currentSession = userRef.current;
+      if (!currentSession) {
         toast.error("You must be logged in to pin listings.");
         return false;
       }
@@ -186,8 +186,8 @@ export const usePinnedListings = () => {
 
   const unpinListing = useCallback(
     async (listingId: string): Promise<boolean> => {
-      const currentSession = sessionRef.current;
-      if (!currentSession?.user) {
+      const currentSession = userRef.current;
+      if (!currentSession) {
         toast.error("You must be logged in to unpin listings.");
         return false;
       }
@@ -251,8 +251,8 @@ export const usePinnedListings = () => {
 
   const checkPinnedStatus = useCallback(
     (listingId: string): { isPinned: boolean; rank?: number } => {
-      const currentSession = sessionRef.current;
-      if (!currentSession?.user) return { isPinned: false };
+      const currentSession = userRef.current;
+      if (!currentSession) return { isPinned: false };
 
       const status = pinnedStatusMap.get(listingId);
 
@@ -260,7 +260,7 @@ export const usePinnedListings = () => {
       if (status === undefined) {
         if (!debounceTimer) {
           debounceTimer = setTimeout(
-            () => processStatusQueue(currentSession),
+            () => processStatusQueue(!!userRef.current),
             PINNED_LISTINGS_CONFIG.DEBOUNCE_DELAY_MS
           );
         }
@@ -275,11 +275,11 @@ export const usePinnedListings = () => {
 
   const getPinnedListings = useCallback(async (): Promise<Listing[]> => {
     console.log("[getPinnedListings] Starting fetch...");
-    const currentSession = sessionRef.current;
-    console.log("[getPinnedListings] Session status:", !!currentSession?.user);
-    console.log("[getPinnedListings] Session user:", currentSession?.user);
+    const currentSession = userRef.current;
+    console.log("[getPinnedListings] Session status:", !!currentSession);
+    console.log("[getPinnedListings] Session user:", currentSession);
 
-    if (!currentSession?.user) {
+    if (!currentSession) {
       console.log(
         "[getPinnedListings] No user session, returning empty pinned listings"
       );
@@ -360,8 +360,8 @@ export const usePinnedListings = () => {
     async (
       listingRanks: { listingId: string; rank: number }[]
     ): Promise<boolean> => {
-      const currentSession = sessionRef.current;
-      if (!currentSession?.user) {
+      const currentSession = userRef.current;
+      if (!currentSession) {
         toast.error("You must be logged in to reorder pinned listings.");
         return false;
       }
@@ -408,8 +408,8 @@ export const usePinnedListings = () => {
 
   const replaceAllPinnedListings = useCallback(
     async (listingIds: string[]): Promise<boolean> => {
-      const currentSession = sessionRef.current;
-      if (!currentSession?.user) {
+      const currentSession = userRef.current;
+      if (!currentSession) {
         toast.error("You must be logged in to pin listings.");
         return false;
       }

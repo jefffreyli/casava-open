@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import useListings, { ServerSideFilterParams } from "@/hooks/useListings";
 import useFeeds from "@/hooks/useFeeds";
 import { useSearchAndFilter } from "@/hooks/useSearchAndFilter";
@@ -103,8 +103,8 @@ function isErrorWithFileLineRef(
 }
 
 export default function ExplorePage() {
-  const { data: session, status: sessionStatus } = useSession();
-  const currentBackendUserId = session?.user?.backendUserId;
+  const { user, status: sessionStatus } = useAuth();
+  const currentBackendUserId = user?.backendUserId;
 
   const [isCreatingFeedFromSavedState, setIsCreatingFeedFromSavedState] =
     useState(false);

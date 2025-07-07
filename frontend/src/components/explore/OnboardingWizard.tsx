@@ -14,7 +14,7 @@ import {
   clearOnboardingState,
 } from "@/utils/onboardingState";
 import logger from "@/utils/logger";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { LoaderCircle } from "lucide-react";
 
 // Define the structure for the search data
@@ -118,7 +118,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   onSubmit,
   isSubmitting,
 }) => {
-  const { status: sessionStatus } = useSession();
+  const { status: sessionStatus } = useAuth();
   const router = useRouter();
   const [step] = useState(1);
   const [searchData, setSearchData] = useState<SearchData>({ destination: "" });

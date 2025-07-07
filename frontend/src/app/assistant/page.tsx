@@ -1,14 +1,22 @@
 import { redirect } from 'next/navigation';
-import { auth } from '@/auth';
+import { cookies } from "next/headers";
 import { getUserPreferencesServer } from '@/lib/server-assistant-api';
 
 export default async function AssistantPage() {
   console.log('[AssistantPage] ===== ASSISTANT PAGE LOAD =====');
   
-  const session = await auth();
-  console.log('[AssistantPage] Session check complete. Has user:', !!session?.user);
+  // Call backend to verify authentication via cookies
+  const backendUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
+  const cookieHeader = cookies().toString();
+  const authRes = await fetch(`${backendUrl}/auth/me`, {
+    headers: { cookie: cookieHeader },
+    cache: 'no-store',
+    credentials: 'include'
+  });
+  const hasUser = authRes.ok;
+  console.log('[AssistantPage] Auth check complete. Has user:', hasUser);
   
-  if (!session?.user) {
+  if (!hasUser) {
     console.log('[AssistantPage] No session, redirecting to signin');
     redirect('/signin');
   }

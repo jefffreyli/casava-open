@@ -28,7 +28,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Button } from "@/components/ui/button";
 
 interface TestResponse {
@@ -39,7 +39,7 @@ interface TestResponse {
 }
 
 export function AuthDebugger() {
-  const { data: session, status } = useSession();
+  const { user, status } = useAuth();
   const [testResponse, setTestResponse] = useState<TestResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -70,10 +70,10 @@ export function AuthDebugger() {
         <p className="font-semibold">
           Session Status: <span className="text-primary">{status}</span>
         </p>
-        {session?.user?.email && (
+        {user?.email && (
           <p className="font-semibold">
             User Email:{" "}
-            <span className="text-primary">{session.user.email}</span>
+            <span className="text-primary">{user.email}</span>
           </p>
         )}
       </div>

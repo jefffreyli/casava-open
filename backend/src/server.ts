@@ -9,7 +9,7 @@
  * - Start Express server
  * - Handle process signals and uncaught exceptions
  */
-import dotenv from "dotenv";
+import "dotenv/config";
 import app from "./app.js";
 import logger from "./utils/logger.js";
 import { embeddingService } from "./services/embedding.service.js";
@@ -19,8 +19,6 @@ import { hourlyFeedCheckJob } from "./cron/index.js";
 // yarn tsc --noEmit
 
 // Load environment variables
-dotenv.config();
-
 const PORT = process.env.PORT || 3001;
 
 const startServer = async () => {

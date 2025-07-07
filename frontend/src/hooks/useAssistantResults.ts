@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { Listing } from "@/types";
 import { SearchMetadata } from "@/types/listing";
 import { UserPreferences } from "@/components/assistant/PreferencesModal";
@@ -13,7 +13,7 @@ import { PINNED_LISTINGS_CONFIG } from "@/constants/pinnedListings";
 
 export const useAssistantResults = () => {
   const router = useRouter();
-  const { status } = useSession();
+  const { status } = useAuth();
   const {
     getPinnedListings,
     replaceAllPinnedListings,

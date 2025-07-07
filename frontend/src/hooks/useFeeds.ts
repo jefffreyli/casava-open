@@ -2,7 +2,7 @@
 "use client";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Feed, FeedSource, InitialScrapeStatusType } from "@/types/feed";
-import { useSession, signOut } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 
 import logger from "@/utils/logger";
 
@@ -85,7 +85,7 @@ export default function useFeeds(): UseFeedsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { status: sessionStatus } = useSession();
+  const { status: sessionStatus, logout } = useAuth();
 
   const feedsCacheKey = useMemo(() => {
     if (sessionStatus !== "authenticated" || feeds.length === 0) {
@@ -152,9 +152,9 @@ export default function useFeeds(): UseFeedsReturn {
       logger.warn(
         `[useFeeds] Received ${err.status} during ${context}. User session is likely invalid. Forcing sign out.`
       );
-      signOut({ callbackUrl: "/signin?error=SessionExpiredOrInvalid" });
+      logout();
     }
-  }, []);
+  }, [logout]);
 
   const fetchFeeds = useCallback(
     async (isPollingCall: boolean = false) => {

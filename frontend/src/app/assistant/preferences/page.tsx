@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingTips } from "@/components/explore/LoadingTips";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/contexts/NeonAuthContext";
 import { CitiesAPI, City } from "@/lib/cities-api-client";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { AssistantAPI } from "@/lib/assistant-api-client";
@@ -57,7 +57,7 @@ const PRIORITY_CARDS = [
 
 export default function AssistantPreferences() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { user, status } = useAuth();
   const { replaceAllPinnedListings } = usePinnedListings();
   const [isLoading, setIsLoading] = useState(false);
   const [userCities, setUserCities] = useState<City[]>([]);
@@ -78,22 +78,22 @@ export default function AssistantPreferences() {
       return;
     }
 
+    if (status === "unauthenticated" || !user) {
+      console.warn("⚠️ User is not authenticated, redirecting to login");
+      router.push("/signin");
+      return;
+    }
+
     const fetchUserCities = async () => {
       try {
         console.log("Fetching user cities...");
         console.log("Session status:", status);
-        console.log("Session data:", session);
+        console.log("Session data:", user);
         console.log(
           "API URL being used:",
           IS_DEV ? "/api/backend" : PROD_API_URL
         );
         console.log("Environment:", process.env.NODE_ENV);
-
-        if (status === "unauthenticated") {
-          console.warn("⚠️ User is not authenticated, redirecting to login");
-          router.push("/signin");
-          return;
-        }
 
         const cities = await CitiesAPI.getUserCities();
         console.log("✅ User cities loaded successfully:", cities);
@@ -123,7 +123,7 @@ export default function AssistantPreferences() {
     };
 
     fetchUserCities();
-  }, [status, router, session]); // Added missing dependencies
+  }, [status, router, user]); // Added missing dependencies
 
   const handleStepperChange = (
     field: "bedrooms" | "bathrooms",
@@ -251,7 +251,7 @@ export default function AssistantPreferences() {
       console.log('[handleSubmit] Prepared preferences:', preferences);
 
       // Save preferences to database if user is logged in
-      if (session?.user) {
+      if (user) {
         try {
           console.log('[handleSubmit] Saving preferences to database...');
           const result = await AssistantAPI.saveUserPreferences(preferences);
@@ -267,7 +267,7 @@ export default function AssistantPreferences() {
       console.log('[handleSubmit] Saved to localStorage');
 
       // If user is logged in, fetch personalized results and auto-pin top 3
-      if (session?.user) {
+      if (user) {
         try {
           const results = await AssistantAPI.getPersonalizedResults(preferences);
 
