@@ -1,17 +1,21 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import React, {
+  createContext,
+  useContext,
+  ReactNode,
+  useMemo,
+} from "react";
+import { useUser, useStackApp } from "@stackframe/stack";
 import logger from "@/utils/logger";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
 interface User {
   id: string;
-  email?: string;
-  name?: string;
-  image?: string;
-  role?: string;
-  backendUserId?: string;
+  email?: string | null;
+  name?: string | null;
+  image?: string | null;
 }
 
 interface AuthContextValue {
@@ -24,77 +28,55 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/backend";
-const STACK_PROJECT_ID = process.env.NEXT_PUBLIC_STACK_PROJECT_ID!;
-
-function buildLoginUrl(): string {
-  // Neon (Stack) hosted login – adjust if the service URL differs
-  const redirectUri = `${window.location.origin}/oauth/callback`;
-  return `https://stack-auth.com/project/${STACK_PROJECT_ID}/login?redirect_uri=${encodeURIComponent(
-    redirectUri
-  )}`;
-}
-
 export const NeonAuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [status, setStatus] = useState<AuthStatus>("loading");
+  const app = useStackApp();
 
-  const refresh = async () => {
-    setStatus("loading");
-    try {
-      const res = await fetch(`${BACKEND_API_URL}/auth/me`, {
-        credentials: "include",
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser({
-          id: data.user.id,
-          backendUserId: data.user.id,
-          email: data.user.email,
-          name: data.user.name,
-          role: data.user.role,
-        });
-        setStatus("authenticated");
-      } else {
-        setUser(null);
-        setStatus("unauthenticated");
+  const stackUser = useUser();
+
+  const status: AuthStatus =
+    stackUser === undefined
+      ? "loading"
+      : stackUser === null
+      ? "unauthenticated"
+      : "authenticated";
+
+  const user: User | null = stackUser
+    ? {
+        id: stackUser.id,
+        email: stackUser.primaryEmail,
+        name: stackUser.displayName,
+        image: stackUser.profileImageUrl,
       }
-    } catch (err) {
-      logger.error("[NeonAuthProvider] refresh failed", err instanceof Error ? err.message : String(err));
-      setUser(null);
-      setStatus("unauthenticated");
-    }
-  };
-
-  useEffect(() => {
-    refresh();
-  }, []);
+    : null;
 
   const login = () => {
-    window.location.href = buildLoginUrl();
+    // Redirect to Stack Auth hosted login page
+    void app.redirectToSignIn();
   };
 
   const logout = async () => {
-    try {
-      await fetch(`${BACKEND_API_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (err) {
-      logger.warn("[NeonAuthProvider] logout request failed", err instanceof Error ? err.message : String(err));
-    } finally {
-      setUser(null);
-      setStatus("unauthenticated");
-      window.location.href = "/";
+    if (stackUser) {
+      await stackUser.signOut();
+    } else {
+      // Fallback – ensure we land on sign-out route regardless of auth state
+      await app.redirectToSignOut();
     }
   };
 
-  const value: AuthContextValue = { user, status, login, logout, refresh };
+  const refresh = async () => {
+    // Re-fetch the user object
+    await app.getUser();
+  };
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, status, login, logout, refresh }),
+    [user, status]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
+export const useAuth = (): AuthContextValue => {
   const ctx = useContext(AuthContext);
   if (!ctx) {
     throw new Error("useAuth must be used within NeonAuthProvider");
