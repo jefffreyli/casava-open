@@ -15,6 +15,7 @@ import testRoutes from "./test.routes.js";
 import assistantRoutes from "./assistant.routes.js";
 import cityRoutes from "./city.routes.js";
 import feedbackRoutes from "./feedback.routes.js";
+import verificationRoutes from "./verification.routes.js";
 
 const router = Router();
 
@@ -73,6 +74,10 @@ logger.info("[Router] /api/cities routes configured.");
 // Feedback routes - submit feedback (public), manage feedback (protected)
 router.use("/feedback", feedbackRoutes);
 logger.info("[Router] /api/feedback routes configured.");
+
+// Verification routes - phone number verification (protected)
+router.use("/verification", verificationRoutes);
+logger.info("[Router] /api/verification routes configured with JWT auth.");
 
 // Health check endpoint (public)
 router.get("/health", (req, res) => {

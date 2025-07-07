@@ -30,6 +30,9 @@ declare module "next-auth" {
       email?: string;
       name?: string;
       image?: string;
+      phoneNumber?: string;
+      phoneVerified?: boolean;
+      isVerified?: boolean;
     };
     backendAccessToken?: string;
     backendRefreshToken?: string;
@@ -185,11 +188,16 @@ const authOptions: NextAuthConfig = {
       if (token.backendAccessToken) {
         session.backendAccessToken = token.backendAccessToken as string;
       }
-      // If you stored other NextAuth user fields in token, pass them here
+      if (token.backendRefreshToken) {
+        session.backendRefreshToken = token.backendRefreshToken as string;
+      }
+
+      // Pass NextAuth user fields to session
       if (token.sub && session.user) session.user.id = token.sub; // NextAuth's own user ID
       if (token.email && session.user) session.user.email = token.email;
       if (token.name && session.user) session.user.name = token.name;
       if (token.picture && session.user) session.user.image = token.picture;
+
       return session;
     },
   },

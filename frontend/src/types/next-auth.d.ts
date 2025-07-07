@@ -5,6 +5,9 @@ import { JWT as NextAuthJWT } from "next-auth/jwt";
 
 interface CustomUserProperties {
   id: string; // This will be your backend's database User CUID
+  phoneNumber?: string;
+  phoneVerified?: boolean;
+  isVerified?: boolean;
   // Add other custom properties if your backend returns them and you want them in NextAuth session
   // role?: string;
 }

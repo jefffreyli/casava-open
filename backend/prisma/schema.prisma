@@ -61,6 +61,9 @@ model User {
   updatedAt                  DateTime       @updatedAt
   emailNotificationFrequency String         @default("24h")
   lastEmailSentAt            DateTime?
+  phoneNumber                String?        @unique
+  phoneVerified              Boolean        @default(false)
+  isVerified                 Boolean        @default(false)
   accounts                   Account[]
   chatSessions               ChatSession[]
   feeds                      Feed[]
@@ -72,6 +75,7 @@ model User {
   pinnedListings             PinnedListing[]
   feedback                   Feedback[]
   preferences                UserPreferences?
+  verificationCodes          VerificationCode[]
 
   @@map("users")
 }
@@ -375,4 +379,17 @@ model UserPreferences {
   user        User     @relation(fields: [userId], references: [id])
 
   @@map("user_preferences")
+}
+
+model VerificationCode {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String
+  phone     String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, phone])
+  @@map("verification_codes")
 }

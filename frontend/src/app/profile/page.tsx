@@ -140,9 +140,29 @@ export default async function ProfilePage() {
                     <label className="text-sm font-medium text-gray-600">
                       Name
                     </label>
-                    <p className="mt-2 text-lg text-gray-900 font-medium">
-                      {user.name || "Not provided"}
-                    </p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <p className="text-lg text-gray-900 font-medium">
+                        {user.name || "Not provided"}
+                      </p>
+                      {user.isVerified && (
+                        <div className="flex items-center">
+                          <svg
+                            className="h-4 w-4 text-blue-500 fill-current"
+                            viewBox="0 0 20 20"
+                            aria-label="Verified user"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          <span className="ml-1 text-sm text-blue-600">
+                            Verified
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-600">
@@ -151,6 +171,60 @@ export default async function ProfilePage() {
                     <p className="mt-2 text-lg text-gray-900 font-medium">
                       {user.email || "Not provided"}
                     </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">
+                      Verification Status
+                    </label>
+                    <div className="mt-2 flex items-center justify-between">
+                      <div>
+                        {user.isVerified ? (
+                          <div className="flex items-center gap-2">
+                            <svg
+                              className="h-5 w-5 text-green-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <span className="text-green-700 font-medium">
+                              Phone Verified
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <svg
+                              className="h-5 w-5 text-gray-400"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 15v2m0 0v2m0-2h2m-2 0h-2m9-5a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            <span className="text-gray-500">Not Verified</span>
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        asChild
+                        variant={user.isVerified ? "outline" : "default"}
+                      >
+                        <Link href="/profile/verification">
+                          {user.isVerified
+                            ? "Manage Verification"
+                            : "Verify Phone"}
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -164,7 +238,8 @@ export default async function ProfilePage() {
                   Assistant Preferences
                 </h2>
                 <p className="text-gray-600 mb-6">
-                  View and manage your saved housing preferences for personalized recommendations.
+                  View and manage your saved housing preferences for
+                  personalized recommendations.
                 </p>
                 <Button asChild>
                   <Link href="/profile/preferences">
