@@ -50,8 +50,8 @@ export const NeonAuthProvider = ({ children }: { children: ReactNode }) => {
     : null;
 
   const login = () => {
-    // Redirect to Stack Auth hosted login page
-    void app.redirectToSignIn();
+    // Trigger OAuth pop-up directly (e.g., Google)
+    void app.signInWithOAuth("google");
   };
 
   const logout = async () => {
