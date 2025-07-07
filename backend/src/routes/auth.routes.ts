@@ -58,9 +58,6 @@ router.get("/me", authenticateTokenMiddleware, async (req, res) => {
           email: true,
           name: true,
           image: true,
-          phoneNumber: true,
-          phoneVerified: true,
-          isVerified: true,
           emailVerified: true,
         },
       });
@@ -77,9 +74,6 @@ router.get("/me", authenticateTokenMiddleware, async (req, res) => {
           email: user.email,
           name: user.name,
           image: user.image,
-          phoneNumber: user.phoneNumber,
-          phoneVerified: user.phoneVerified,
-          isVerified: user.isVerified,
           emailVerified: user.emailVerified,
         },
       });

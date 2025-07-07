@@ -3,18 +3,11 @@
  * Uses Twilio for sending SMS verification codes
  */
 import { PrismaClient } from "@prisma/client";
-import twilio from "twilio";
 import crypto from "crypto";
 import logger from "../utils/logger.js";
 import { environment } from "../config/environment.js";
 
 const prisma = new PrismaClient();
-
-// Initialize Twilio client
-const twilioClient = twilio(
-  environment.TWILIO_ACCOUNT_SID,
-  environment.TWILIO_AUTH_TOKEN
-);
 
 // Verification code expiry (10 minutes)
 const VERIFICATION_CODE_EXPIRY_MINUTES = 10;
@@ -159,17 +152,6 @@ export const verificationService = {
 
       logger.info(
         `[VerificationService] Sending SMS via Twilio from ${environment.TWILIO_PHONE_NUMBER} to ${phoneNumber}`
-      );
-
-      // Send SMS using Twilio
-      const message = await twilioClient.messages.create({
-        body: `Your Casava verification code is: ${code}. This code expires in ${VERIFICATION_CODE_EXPIRY_MINUTES} minutes.`,
-        from: environment.TWILIO_PHONE_NUMBER,
-        to: phoneNumber,
-      });
-
-      logger.info(
-        `[VerificationService] SMS sent successfully. Twilio Message SID: ${message.sid}, Status: ${message.status}`
       );
 
       logger.info(

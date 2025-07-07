@@ -28,7 +28,6 @@ const API_BASE_URL =
 export default function LocationSettings() {
   const router = useRouter();
   const { status } = useAuth();
-  const { feeds, deleteFeed } = useFeeds();
   const [userCities, setUserCities] = useState<City[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);

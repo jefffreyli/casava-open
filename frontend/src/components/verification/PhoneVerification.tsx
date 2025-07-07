@@ -12,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle, Phone, Shield } from "lucide-react";
 import { verificationApiClient } from "@/lib/verification-api-client";
 import { User } from "@/types/user";
@@ -76,20 +75,14 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
   const [verificationCode, setVerificationCode] = useState("");
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
 
     try {
       // Validate phone number format
       if (!validatePhoneNumber(phoneNumber)) {
-        setError(
-          "Please enter a valid phone number (e.g., +1234567890 or 1234567890)"
-        );
-        setLoading(false);
         return;
       }
 
@@ -105,11 +98,9 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
         setPhoneNumber(formattedPhoneNumber);
         setStep("code");
         toast.success("Verification code sent! Check your SMS.");
-      } else {
-        setError(result.message);
       }
-    } catch (error) {
-      setError("Failed to send verification code. Please try again.");
+    } catch {
+      toast.error("Failed to send verification code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -118,7 +109,6 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
 
     try {
       const result = await verificationApiClient.verifyPhone({
@@ -130,11 +120,9 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
         toast.success("Phone number verified successfully!");
         onVerificationComplete?.(result.user);
         router.push("/explore");
-      } else {
-        setError(result.message);
       }
-    } catch (error) {
-      setError("Failed to verify code. Please try again.");
+    } catch {
+      toast.error("Failed to verify code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -143,7 +131,6 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
   const handleBackToPhone = () => {
     setStep("phone");
     setVerificationCode("");
-    setError("");
   };
 
   // If user is already verified, show verified status
@@ -185,12 +172,6 @@ export const PhoneVerification: React.FC<PhoneVerificationProps> = ({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
           {step === "phone" ? (
             <form onSubmit={handleSendCode} className="space-y-4">
               <div className="space-y-2">

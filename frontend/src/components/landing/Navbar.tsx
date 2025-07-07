@@ -24,10 +24,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 export function Navbar() {
-  const { user, logout } = (() => {
-    const { user, logout } = useAuth();
-    return { user, logout };
-  })();
+  const { user, logout } = useAuth();
   const pathname = usePathname();
   const isLegalPage = pathname === "/privacy" || pathname === "/terms";
   const isLandingPage = pathname === "/";

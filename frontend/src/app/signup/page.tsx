@@ -3,10 +3,9 @@
 
 import { useState, Suspense } from "react";
 import { useAuth } from "@/contexts/NeonAuthContext";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
 import Image from "next/image";
 import Link from "next/link";
 import logger from "@/utils/logger";
@@ -14,7 +13,6 @@ import logger from "@/utils/logger";
 // Separate component that uses useSearchParams
 function SignUpForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
 

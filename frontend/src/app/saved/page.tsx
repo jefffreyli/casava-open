@@ -31,7 +31,7 @@ export default function SavedListingsPage() {
     } else if (status === "authenticated") {
       fetchListings();
     }
-  }, [status, router, fetchListings]);
+  }, [status, router, fetchListings, user]);
 
   // Filter the list on every render based on the global state from the hook.
   // When a listing is unsaved, the hook broadcasts an update, this component re-renders,
