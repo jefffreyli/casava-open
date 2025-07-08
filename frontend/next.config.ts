@@ -2,6 +2,22 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Enable experimental features for better performance
+  experimental: {
+    // Enable Turbopack for faster builds
+    turbo: {
+      rules: {
+        "*.svg": {
+          loaders: ["@svgr/webpack"],
+          as: "*.js",
+        },
+      },
+    },
+    // Optimize bundle
+    optimizePackageImports: ["lucide-react", "@radix-ui/react-icons"],
+  },
+  // Faster compilation
+  swcMinify: true,
   images: {
     remotePatterns: [
       {

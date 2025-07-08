@@ -14,27 +14,28 @@ datasource db {
 }
 
 model User {
-  id                         String   @id
+  id                         String             @id
   name                       String?
-  email                      String?  @unique
+  email                      String?            @unique
   emailVerified              DateTime?
   image                      String?
-  createdAt                  DateTime @default(now())
+  createdAt                  DateTime           @default(now())
   updatedAt                  DateTime
-  emailNotificationFrequency String   @default("24h")
+  emailNotificationFrequency String             @default("24h")
   lastEmailSentAt            DateTime?
-  phoneNumber                String?  @unique
-  phoneVerified              Boolean  @default(false)
-  isVerified                 Boolean  @default(false)
+  phoneNumber                String?            @unique
+  phoneVerified              Boolean            @default(false)
+  isVerified                 Boolean            @default(false)
   chatSessions               ChatSession[]
+  feedback                   Feedback[]
   feeds                      Feed[]
   listings                   Listing[]
-  refreshTokens              RefreshToken[]
   pinnedListings             PinnedListing[]
-  feedback                   Feedback[]
+  refreshTokens              RefreshToken[]
   userCities                 UserCity[]
   preferences                UserPreferences?
   verificationCodes          VerificationCode[]
+  listings_UserSavedListings Listing[]          @relation("UserSavedListings")
 
   @@map("users")
 }
@@ -45,9 +46,11 @@ model ChatSession {
   title     String?
   createdAt DateTime      @default(now())
   updatedAt DateTime
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages  ChatMessage[]
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([createdAt])
+  @@index([userId])
   @@map("chat_sessions")
 }
 
@@ -60,6 +63,8 @@ model ChatMessage {
   metadata  Json?
   session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
+  @@index([createdAt])
+  @@index([sessionId])
   @@map("chat_messages")
 }
 
@@ -90,10 +95,10 @@ model Feed {
   cronSchedule                 String?
   lastScrapedAt                DateTime?
   nextScrapeAt                 DateTime?
-  scrapeStatus                 String              @default("IDLE")
+  scrapeStatus                 ScrapeStatus        @default(IDLE)
   lastScrapeError              String?
   lastScrapedFirstPageSnapshot String[]            @default([])
-  initialScrapeStatus          String              @default("NONE")
+  initialScrapeStatus          InitialScrapeStatus @default(NONE)
   initialScrapeProgress        Int?
   initialScrapeMessage         String?
   initialScrapeStartedAt       DateTime?
@@ -104,44 +109,67 @@ model Feed {
   user                         User?               @relation(fields: [userId], references: [id])
   listings                     Listing[]
 
+  @@unique([cityId, sourceId])
+  @@index([cityId])
+  @@index([cronEnabled, nextScrapeAt])
+  @@index([userId])
   @@map("feeds")
 }
 
 model Listing {
-  id                String        @id
-  casavaId          String        @unique
-  sourceId          String
-  title             String
-  description       String
-  addressStreet     String
-  addressCity       String
-  addressState      String
-  addressPostalCode Int
-  addressCountry    String
-  price             String
-  availableFrom     DateTime
-  availableTo       DateTime
-  rooms             Int
-  bathrooms         Float
-  amenities         String[]
-  contactMethod     String
-  images            String[]
-  parking           Boolean?
-  genderPreference  String?
-  postTime          String
-  postUrl           String        @unique
-  source            String
-  intent            String
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime
-  userId            String?
-  feedId            String
-  isSubleaseListing Boolean       @default(true)
-  feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
-  user              User?         @relation(fields: [userId], references: [id])
-  pinnedByUsers     PinnedListing[]
-  embeddings        Embeddings?
+  id                      String          @id
+  casavaId                String          @unique
+  sourceId                String
+  title                   String
+  description             String
+  addressStreet           String
+  addressCity             String
+  addressState            String
+  addressPostalCode       Int
+  addressCountry          String
+  price                   String
+  availableFrom           DateTime
+  availableTo             DateTime
+  rooms                   Int
+  bathrooms               Float
+  amenities               String[]
+  contactMethod           ContactMethod
+  images                  String[]
+  parking                 Boolean?
+  genderPreference        String?
+  postTime                String
+  postUrl                 String          @unique
+  source                  ListingSource
+  intent                  ListingIntent
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime
+  userId                  String?
+  feedId                  String
+  isSubleaseListing       Boolean         @default(true)
+  embeddingHash           String?
+  embeddingVersion        String?
+  lastEmbedded            DateTime?
+  vectorId                String?
+  embeddings              Embeddings?
+  feed                    Feed            @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  user                    User?           @relation(fields: [userId], references: [id])
+  pinnedByUsers           PinnedListing[]
+  users_UserSavedListings User[]          @relation("UserSavedListings")
 
+  @@index([addressCity])
+  @@index([availableFrom])
+  @@index([availableTo])
+  @@index([bathrooms])
+  @@index([createdAt])
+  @@index([feedId, createdAt])
+  @@index([feedId])
+  @@index([intent])
+  @@index([lastEmbedded])
+  @@index([price])
+  @@index([rooms])
+  @@index([source])
+  @@index([userId])
+  @@index([vectorId])
   @@map("listings")
 }
 
@@ -159,17 +187,20 @@ model Embeddings {
 }
 
 model Feedback {
-  id          String   @id
-  type        String
+  id          String         @id
+  type        FeedbackType
   email       String?
   description String
   userId      String?
-  status      String   @default("PENDING")
+  status      FeedbackStatus @default(PENDING)
   page        String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime       @default(now())
   updatedAt   DateTime
-  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user        User?          @relation(fields: [userId], references: [id])
 
+  @@index([createdAt])
+  @@index([status])
+  @@index([userId])
   @@map("feedback")
 }
 
@@ -180,14 +211,13 @@ model PinnedListing {
   rank      Int
   createdAt DateTime @default(now())
   updatedAt DateTime
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, listingId])
   @@unique([userId, rank])
   @@index([userId])
   @@index([listingId])
-
   @@map("pinned_listings")
 }
 
@@ -232,8 +262,8 @@ model UserCity {
 }
 
 model UserPreferences {
-  id           Int      @id @default(autoincrement())
-  user_id      String   @unique
+  id           Int       @id @default(autoincrement())
+  user_id      String    @unique
   budget_min   Float?
   budget_max   Float?
   bedrooms     Int?
@@ -243,9 +273,9 @@ model UserPreferences {
   move_in_date DateTime?
   duration     String?
   city         String?
-  created_at   DateTime @default(now())
-  updated_at   DateTime @default(now())
-  user         User     @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @default(now())
+  user         User      @relation(fields: [user_id], references: [id])
 
   @@map("user_preferences")
 }
@@ -268,4 +298,58 @@ model JwtBlacklist {
   expiresAt DateTime
 
   @@map("jwt_blacklist")
+}
+
+
+
+enum ContactMethod {
+  PHONE
+  EMAIL
+  TEXT
+  WHATSAPP
+  MESSENGER
+  OTHER
+}
+
+enum FeedbackStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
+enum FeedbackType {
+  BUG
+  SUGGESTION
+}
+
+enum InitialScrapeStatus {
+  NONE
+  PENDING
+  FETCHING_LISTINGS
+  PROCESSING_LISTINGS
+  SAVING_LISTINGS
+  COMPLETED
+  FAILED
+}
+
+enum ListingIntent {
+  OFFERING
+  LOOKING
+}
+
+enum ListingSource {
+  facebook
+  craigslist
+  rednote
+  airbnb
+  furnishedfinder
+}
+
+enum ScrapeStatus {
+  IDLE
+  RUNNING
+  SUCCESS
+  FAILED
+  DISABLED
 }
