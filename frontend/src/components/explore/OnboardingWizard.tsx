@@ -5,7 +5,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { PlaceAutocomplete } from "./places-autocomplete";
+import { CityButtonSelector } from "./CityButtonSelector";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useRouter } from "next/navigation";
 import {
@@ -284,9 +284,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <div className="space-y-3">
                   <div className="relative">
                     <APIProvider apiKey={process.env.NEXT_PUBLIC_Maps_API_KEY!}>
-                      <PlaceAutocomplete
+                      <CityButtonSelector
                         onPlaceSelect={handlePlaceSelect}
-                        initialValue={searchData.destination}
+                        selectedCity={searchData.destination}
                       />
                     </APIProvider>
                   </div>
@@ -297,14 +297,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       isSubmitting ||
                       sessionStatus === "loading"
                     }
-                    className="w-full h-11 rounded-full transition-colors duration-200"
+                    className="w-full h-12 rounded-full transition-colors duration-200 text-base font-medium"
                   >
                     {isSubmitting || sessionStatus === "loading" ? (
-                      <LoaderCircle className="h-4 w-4 animate-spin transition-colors duration-200" />
+                      <LoaderCircle className="h-5 w-5 animate-spin transition-colors duration-200" />
                     ) : (
-                      <ArrowRightIcon className="h-4 w-4 transition-colors duration-200" />
+                      <>
+                        Continue
+                        <ArrowRightIcon className="ml-2 h-5 w-5 transition-colors duration-200" />
+                      </>
                     )}
-                    Continue
                   </Button>
                 </div>
               </div>
