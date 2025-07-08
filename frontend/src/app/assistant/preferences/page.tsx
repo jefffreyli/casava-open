@@ -8,6 +8,11 @@ import {
   MinusIcon,
   PlusIcon,
   MapPinIcon,
+  MagnifyingGlassIcon,
+  AdjustmentsHorizontalIcon,
+  BuildingOfficeIcon,
+  CurrencyDollarIcon,
+  HomeIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +22,8 @@ import { useAuth } from "@/contexts/NeonAuthContext";
 import { CitiesAPI, City } from "@/lib/cities-api-client";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { AssistantAPI } from "@/lib/assistant-api-client";
+import { ListingCard } from "@/components/explore/listings/ListingCard";
+import { Listing, ListingIntent, ListingSource, ContactMethod } from "@/types";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 const PROD_API_URL =
@@ -28,6 +35,7 @@ type FormData = {
   bathrooms: number;
   lifestyle: string;
   priorities: string[];
+  city?: string;
 };
 
 const validateBudget = (value: string): boolean => {
@@ -55,6 +63,118 @@ const PRIORITY_CARDS = [
   { id: "vibe", label: "Vibe", description: "Atmosphere & community" },
 ];
 
+// Static preview listings
+const PREVIEW_LISTINGS: Listing[] = [
+  {
+    id: "preview-1",
+    feedId: "preview",
+    title: "Modern Studio in Capitol Hill",
+    description: "Bright and airy studio with updated appliances",
+    price: "$1,500/month",
+    images: ["https://picsum.photos/seed/1/400/300"],
+    address: {
+      street: "123 Broadway E",
+      city: "Seattle",
+      state: "WA",
+      postalCode: 98102,
+      country: "USA"
+    },
+    rooms: 0,
+    bathrooms: 1,
+    availableFrom: new Date().toISOString(),
+    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    postTime: new Date().toISOString(),
+    intent: ListingIntent.OFFERING,
+    source: ListingSource.FACEBOOK,
+    amenities: ["Dishwasher", "In-unit Laundry", "Hardwood Floors"],
+    contactMethod: ContactMethod.EMAIL,
+    postUrl: "https://example.com/listing/1",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "preview-2",
+    feedId: "preview",
+    title: "Spacious 2BR in Ballard",
+    description: "Pet-friendly apartment with private balcony",
+    price: "$2,400/month",
+    images: ["https://picsum.photos/seed/2/400/300"],
+    address: {
+      street: "456 NW Market St",
+      city: "Seattle",
+      state: "WA",
+      postalCode: 98107,
+      country: "USA"
+    },
+    rooms: 2,
+    bathrooms: 1,
+    availableFrom: new Date().toISOString(),
+    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    postTime: new Date().toISOString(),
+    intent: ListingIntent.OFFERING,
+    source: ListingSource.FACEBOOK,
+    amenities: ["Parking", "Dishwasher", "Pet Friendly"],
+    contactMethod: ContactMethod.EMAIL,
+    postUrl: "https://example.com/listing/2",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "preview-3",
+    feedId: "preview",
+    title: "Cozy 1BR in Queen Anne",
+    description: "Recently renovated with city views",
+    price: "$1,800/month",
+    images: ["https://picsum.photos/seed/3/400/300"],
+    address: {
+      street: "789 Queen Anne Ave N",
+      city: "Seattle",
+      state: "WA",
+      postalCode: 98109,
+      country: "USA"
+    },
+    rooms: 1,
+    bathrooms: 1,
+    availableFrom: new Date().toISOString(),
+    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    postTime: new Date().toISOString(),
+    intent: ListingIntent.OFFERING,
+    source: ListingSource.FACEBOOK,
+    amenities: ["Dishwasher", "Central AC", "City Views"],
+    contactMethod: ContactMethod.EMAIL,
+    postUrl: "https://example.com/listing/3",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "preview-4",
+    feedId: "preview",
+    title: "Modern 2BR in South Lake Union",
+    description: "Luxury apartment with rooftop access",
+    price: "$2,800/month",
+    images: ["https://picsum.photos/seed/4/400/300"],
+    address: {
+      street: "101 Dexter Ave N",
+      city: "Seattle",
+      state: "WA",
+      postalCode: 98109,
+      country: "USA"
+    },
+    rooms: 2,
+    bathrooms: 2,
+    availableFrom: new Date().toISOString(),
+    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    postTime: new Date().toISOString(),
+    intent: ListingIntent.OFFERING,
+    source: ListingSource.FACEBOOK,
+    amenities: ["Gym", "Rooftop", "In-unit Laundry"],
+    contactMethod: ContactMethod.EMAIL,
+    postUrl: "https://example.com/listing/4",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  }
+];
+
 export default function AssistantPreferences() {
   const router = useRouter();
   const { user, status } = useAuth();
@@ -72,225 +192,62 @@ export default function AssistantPreferences() {
 
   // Fetch user cities on component mount
   useEffect(() => {
-    // Don't fetch cities until session is loaded
-    if (status === "loading") {
-      console.log("Session still loading, waiting...");
-      return;
-    }
-
+    if (status === "loading") return;
     if (status === "unauthenticated" || !user) {
-      console.warn("⚠️ User is not authenticated, redirecting to login");
       router.push("/signin");
       return;
     }
 
     const fetchUserCities = async () => {
       try {
-        console.log("Fetching user cities...");
-        console.log("Session status:", status);
-        console.log("Session data:", user);
-        console.log(
-          "API URL being used:",
-          IS_DEV ? "/api/backend" : PROD_API_URL
-        );
-        console.log("Environment:", process.env.NODE_ENV);
-
         const cities = await CitiesAPI.getUserCities();
-        console.log("✅ User cities loaded successfully:", cities);
         setUserCities(cities);
-
-        if (cities.length === 0) {
-          console.warn(
-            "⚠️ No cities found for user - user may not be authenticated or have no cities configured"
-          );
-        }
       } catch (error) {
-        console.error("❌ Failed to fetch user cities:", error);
-        console.error("Error details:", {
-          message: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined,
-        });
-
-        // Try to get more details about the error
-        if (error instanceof Error && error.message.includes("HTTP")) {
-          console.error(
-            "This looks like an HTTP error - check Network tab for the actual response"
-          );
-        }
+        console.error("Failed to fetch user cities:", error);
       } finally {
         setIsLoadingCities(false);
       }
     };
 
     fetchUserCities();
-  }, [status, router, user]); // Added missing dependencies
-
-  const handleStepperChange = (
-    field: "bedrooms" | "bathrooms",
-    increment: boolean
-  ) => {
-    setFormData((prev) => {
-      if (field === "bedrooms") {
-        const currentValue = prev.bedrooms;
-        if (increment) {
-          // If currently "studio", set to 1, otherwise increment
-          const newValue =
-            currentValue === "studio" ? 1 : (currentValue as number) + 1;
-          const clampedValue = Math.min(10, newValue);
-
-          if (!validateRoomCount(clampedValue, "bedrooms")) {
-            return prev;
-          }
-
-          return {
-            ...prev,
-            bedrooms: clampedValue,
-          };
-        } else {
-          // If decrementing
-          const currentNumericValue =
-            currentValue === "studio" ? 0 : (currentValue as number);
-          const newValue =
-            currentNumericValue <= 1 ? "studio" : currentNumericValue - 1;
-
-          if (!validateRoomCount(newValue, "bedrooms")) {
-            return prev;
-          }
-
-          return {
-            ...prev,
-            bedrooms: newValue,
-          };
-        }
-      } else {
-        // Handle bathrooms normally
-        const currentValue = prev[field];
-        const newValue = increment ? currentValue + 1 : currentValue - 1;
-        const clampedValue = Math.max(1, Math.min(10, newValue));
-
-        if (!validateRoomCount(clampedValue, field)) {
-          return prev;
-        }
-
-        return {
-          ...prev,
-          [field]: clampedValue,
-        };
-      }
-    });
-  };
-
-  const handlePriorityMove = (index: number, direction: "up" | "down") => {
-    const newIndex = direction === "up" ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= formData.priorities.length) return;
-
-    const newPriorities = [...formData.priorities];
-    [newPriorities[index], newPriorities[newIndex]] = [
-      newPriorities[newIndex],
-      newPriorities[index],
-    ];
-
-    setFormData((prev) => ({
-      ...prev,
-      priorities: newPriorities,
-    }));
-  };
-
-  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    // Only allow positive numbers
-    if (value === "" || (parseFloat(value) >= 0 && !isNaN(parseFloat(value)))) {
-      setFormData((prev) => ({
-        ...prev,
-        budget: value,
-      }));
-    }
-  };
+  }, [status, router, user]);
 
   const handleSubmit = async () => {
-    // Validate all fields before submitting
-    if (!validateBudget(formData.budget)) {
-      return;
-    }
-
-    if (
-      !validateRoomCount(formData.bedrooms, "bedrooms") ||
-      !validateRoomCount(formData.bathrooms, "bathrooms")
-    ) {
-      return;
-    }
-
-    if (formData.lifestyle.trim().length < 10) {
-      return;
-    }
-
-    setIsLoading(true);
-
     try {
-      // Prepare preferences object
+      setIsLoading(true);
+      
       const preferences = {
         budget: {
           min: 0,
-          max: Math.min(parseFloat(formData.budget), 50000),
+          max: Math.min(parseFloat(formData.budget) || 0, 50000),
         },
         bedrooms: formData.bedrooms === "studio" ? 0 : formData.bedrooms,
         bathrooms: formData.bathrooms,
-        lifestyle: formData.lifestyle
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        lifestyle: formData.lifestyle.split(",").map(s => s.trim()).filter(Boolean),
         priorities: formData.priorities,
+        city: userCities[0]?.displayName || "Seattle, WA, USA",
         moveInDate: new Date().toISOString().split("T")[0],
         duration: "flexible",
-        city:
-          userCities.length > 0
-            ? userCities[0].displayName
-            : "Seattle, WA, USA",
       };
 
-      console.log('[handleSubmit] Prepared preferences:', preferences);
-
-      // Save preferences to database if user is logged in
-      if (user) {
-        try {
-          console.log('[handleSubmit] Saving preferences to database...');
-          const result = await AssistantAPI.saveUserPreferences(preferences);
-          console.log('[handleSubmit] Database save result:', result);
-        } catch (error) {
-          console.error("Failed to save preferences to database:", error);
-          // Continue with local storage as fallback
-        }
-      }
-
-      // Store in localStorage as backup
       localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
-      console.log('[handleSubmit] Saved to localStorage');
 
-      // If user is logged in, fetch personalized results and auto-pin top 3
       if (user) {
         try {
           const results = await AssistantAPI.getPersonalizedResults(preferences);
-
           if (results.topListings && results.topListings.length > 0) {
-            // Extract the top 3 listing IDs
-            const top3Ids = results.topListings
-              .slice(0, 3)
-              .map((listing) => listing.id);
-
-            // Auto-pin the top 3 listings
+            const top3Ids = results.topListings.slice(0, 3).map((listing) => listing.id);
             await replaceAllPinnedListings(top3Ids);
           }
         } catch (error) {
           console.error("Failed to auto-pin top 3 listings:", error);
-          // Don't block navigation if pinning fails
         }
       }
 
-      console.log('[handleSubmit] Navigating to results...');
-      // Navigate to results page
       router.push("/assistant/results");
     } catch (error) {
       console.error("Error in handleSubmit:", error);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -311,291 +268,164 @@ export default function AssistantPreferences() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto">
-          <div className="mb-8 text-center">
-            <h1 className="text-4xl text-gray-800 mb-4">Set Your Preferences</h1>
-            <p className="text-lg text-gray-600">
-              Tell us what you&apos;re looking for so we can find your perfect match.
-            </p>
-          </div>
-
-          {/* City Display for when cities are configured */}
-          {isLoadingCities ? (
-            <div className="bg-white rounded-xl p-4 border border-blue-100 mb-6">
-              <div className="flex items-center gap-4">
-                <div className="flex-shrink-0 w-10 h-10 bg-gray-200 rounded-full animate-pulse" />
-                <div className="flex-1 min-w-0">
-                  <div className="h-4 bg-gray-200 rounded animate-pulse w-32 mb-2" />
-                  <div className="h-3 bg-gray-100 rounded animate-pulse w-48" />
-                </div>
-                <div className="flex-shrink-0 w-20 h-7 bg-gray-200 rounded-lg animate-pulse" />
-              </div>
+      <div>
+        {/* Search-like Header */}
+        <div className="bg-white border-b">
+          <div className="px-4 py-6">
+            <div className="flex flex-col items-center text-center mb-8">
+              <h1 className="text-3xl font-semibold text-gray-900 mb-2">
+                Search and decide with intelligence
+              </h1>
+              <p className="text-gray-600 max-w-2xl">
+                Tell us what you're looking for and our AI will find the best matches for you
+              </p>
             </div>
-          ) : userCities.length > 0 ? (
-            <div className="bg-white rounded-xl p-4 border border-blue-100 mb-6">
-              <div className="flex items-center gap-4">
-                <div className="flex-shrink-0 w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                  <span className="text-white font-semibold text-sm">📍</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold text-primary-dark">
+
+            <div className="flex gap-4 max-w-4xl mx-auto">
+              {/* Location Display */}
+              {userCities.length > 0 ? (
+                <div className="flex-1 flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
+                  <MapPinIcon className="h-5 w-5 text-gray-500" />
+                  <span className="text-gray-700">
                     {userCities.length === 1
-                      ? `Searching in ${userCities[0].displayName}`
-                      : `Searching in ${userCities.length} Cities`}
-                  </h3>
-                  <p className="text-xs text-primary mt-0.5">
-                    {userCities.length === 1
-                      ? `Your search is focused on ${userCities[0].displayName} area listings`
-                      : `Cities: ${userCities
-                          .map((city) => city.displayName.split(",")[0])
-                          .join(", ")}`}
-                  </p>
+                      ? userCities[0].displayName
+                      : `${userCities.length} Cities Selected`}
+                  </span>
                 </div>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Main Form Sections in a Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Left Column - Basic Details */}
-            <div className="space-y-6">
-              <div className="bg-white rounded-xl p-6 border border-blue-100">
-                <h2 className="text-lg text-blue-900 mb-4">Basic Details</h2>
-
-                <div className="space-y-4">
-                  {/* Budget */}
-                  <div>
-                    <label className="text-blue-800 text-sm mb-1 block">
-                      Maximum Monthly Rent
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
-                        $
-                      </span>
-                      <Input
-                        type="number"
-                        placeholder="2500"
-                        value={formData.budget}
-                        onChange={handleBudgetChange}
-                        min="0"
-                        max="50000"
-                        className="pl-8 border-blue-200 focus:ring-blue-500 rounded-lg"
-                      />
-                    </div>
-                    {formData.budget && !validateBudget(formData.budget) && (
-                      <p className="text-xs text-red-600 mt-1">
-                        Please enter a valid budget between $1 and $50,000
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Bedrooms & Bathrooms */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-blue-800 text-sm mb-1 block">
-                        Bedrooms
-                      </label>
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => handleStepperChange("bedrooms", false)}
-                          className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
-                          disabled={formData.bedrooms === "studio"}
-                        >
-                          <MinusIcon className="h-4 w-4" />
-                        </Button>
-                        <span className="text-sm w-10 text-center">
-                          {formData.bedrooms === "studio"
-                            ? "Studio"
-                            : formData.bedrooms}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => handleStepperChange("bedrooms", true)}
-                          className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
-                          disabled={
-                            typeof formData.bedrooms === "number" &&
-                            formData.bedrooms >= 10
-                          }
-                        >
-                          <PlusIcon className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-blue-800 text-sm mb-1 block">
-                        Bathrooms
-                      </label>
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => handleStepperChange("bathrooms", false)}
-                          className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
-                          disabled={formData.bathrooms <= 1}
-                        >
-                          <MinusIcon className="h-4 w-4" />
-                        </Button>
-                        <span className="text-sm w-10 text-center">
-                          {formData.bathrooms}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => handleStepperChange("bathrooms", true)}
-                          className="h-8 w-8 p-0 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200"
-                          disabled={formData.bathrooms >= 10}
-                        >
-                          <PlusIcon className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Lifestyle Section */}
-              <div className="bg-white rounded-xl p-6 border border-blue-100">
-                <h2 className="text-lg text-blue-900 mb-4">Lifestyle Preferences</h2>
-                <div>
-                  <label className="text-blue-800 text-sm mb-2 block">
-                    Describe your ideal living situation
-                  </label>
-                  <textarea
-                    value={formData.lifestyle}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        lifestyle: e.target.value,
-                      }))
-                    }
-                    placeholder="I'm a nurse working night shifts, so I need a quiet building. A short, safe walk to a grocery store is important. I love cooking, so a modern kitchen would be great..."
-                    className="w-full h-24 p-3 border border-blue-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    maxLength={500}
-                  />
-                  <div className="flex justify-between mt-1">
-                    <p className="text-xs text-gray-500">
-                      Tell us about your work, lifestyle, and what matters to you
-                      (minimum 10 characters)
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {formData.lifestyle.length}/500
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column */}
-            <div className="space-y-6">
-              {/* No Cities Notice */}
-              {!isLoadingCities && userCities.length === 0 && (
-                <div className="bg-white rounded-xl p-4 border border-blue-100">
-                  <div className="flex items-center gap-4">
-                    <div className="flex-shrink-0 w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center">
-                      <MapPinIcon className="w-5 h-5 text-blue-500 transform rotate-45" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-gray-900">
-                        Choose Your Location
-                      </h3>
-                      <p className="text-xs text-gray-600 mt-0.5">
-                        Set your location to get personalized recommendations.
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => router.push('/explore')}
-                      className="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200"
-                    >
-                      Set Location
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Priorities Section */}
-              <div className="bg-white rounded-xl p-6 border border-blue-100">
-                <h2 className="text-lg text-blue-900 mb-4">Priorities</h2>
-
-                <div>
-                  <label className="text-blue-800 text-sm mb-2 block">
-                    What matters most? (Drag to reorder)
-                  </label>
-                  <div className="space-y-2">
-                    {formData.priorities.map((priorityId, index) => {
-                      const card = PRIORITY_CARDS.find((c) => c.id === priorityId);
-                      if (!card) return null;
-
-                      return (
-                        <div
-                          key={card.id}
-                          className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-blue-200"
-                        >
-                          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-sm text-gray-900">{card.label}</h4>
-                            <p className="text-xs text-gray-600">
-                              {card.description}
-                            </p>
-                          </div>
-                          <div className="flex flex-col space-y-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              onClick={() => handlePriorityMove(index, "up")}
-                              disabled={index === 0}
-                              className="h-5 w-5 p-0 hover:bg-blue-100"
-                            >
-                              <ChevronUpIcon className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              onClick={() => handlePriorityMove(index, "down")}
-                              disabled={index === formData.priorities.length - 1}
-                              className="h-5 w-5 p-0 hover:bg-blue-100"
-                            >
-                              <ChevronDownIcon className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div className="mt-6 w-full flex justify-center">
-            <Button
-              onClick={handleSubmit}
-              disabled={
-                !validateBudget(formData.budget) ||
-                formData.lifestyle.trim().length < 10 ||
-                isLoading
-              }
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-3 px-8 text-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 max-w-4xl mx-auto"
-            >
-              {isLoading ? (
-                <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
-                  Analyzing Listings...
-                </>
               ) : (
-                <>
-                  <SparklesIcon className="mr-2 h-4 w-4" />
-                  Find My Matches
-                </>
+                <Button
+                  onClick={() => router.push('/explore')}
+                  variant="outline"
+                  className="flex-1 flex items-center gap-2"
+                >
+                  <MapPinIcon className="h-5 w-5" />
+                  Set Location
+                </Button>
               )}
+
+              {/* Budget Input */}
+              <div className="flex-1">
+                <Input
+                  type="number"
+                  placeholder="Monthly Budget"
+                  value={formData.budget}
+                  onChange={(e) => setFormData(prev => ({ ...prev, budget: e.target.value }))}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Room Configuration */}
+              <div className="flex-1 flex items-center gap-4">
+                {/* Bedrooms */}
+                <div className="flex-1 flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setFormData(prev => ({
+                      ...prev,
+                      bedrooms: prev.bedrooms === "studio" ? 0 : Math.max(0, (prev.bedrooms as number) - 1)
+                    }))}
+                  >
+                    <MinusIcon className="h-4 w-4" />
+                  </Button>
+                  <span className="min-w-[60px] text-center text-gray-700">
+                    {formData.bedrooms === "studio" ? "Studio" : `${formData.bedrooms} bed`}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setFormData(prev => ({
+                      ...prev,
+                      bedrooms: prev.bedrooms === "studio" ? 1 : Math.min(10, (prev.bedrooms as number) + 1)
+                    }))}
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {/* Bathrooms */}
+                <div className="flex-1 flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setFormData(prev => ({
+                      ...prev,
+                      bathrooms: Math.max(1, prev.bathrooms - 1)
+                    }))}
+                  >
+                    <MinusIcon className="h-4 w-4" />
+                  </Button>
+                  <span className="min-w-[60px] text-center text-gray-700">
+                    {formData.bathrooms} bath
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setFormData(prev => ({
+                      ...prev,
+                      bathrooms: Math.min(10, prev.bathrooms + 1)
+                    }))}
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Search Button */}
+              <Button
+                onClick={handleSubmit}
+                className="flex items-center gap-2 px-6"
+                disabled={isLoading || userCities.length === 0}
+              >
+                <SparklesIcon className="h-5 w-5" />
+                Find Matches
+              </Button>
+            </div>
+
+            {/* NLP Input */}
+            <div className="mt-6 max-w-4xl mx-auto">
+              <textarea
+                value={formData.lifestyle}
+                onChange={(e) => setFormData(prev => ({ ...prev, lifestyle: e.target.value }))}
+                placeholder="Tell us about your ideal living situation (e.g., I'm a nurse working night shifts, so I need a quiet building...)"
+                className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                maxLength={500}
+              />
+              <div className="flex justify-between mt-1">
+                <p className="text-[11px] text-gray-500">
+                  Tell us about your work, lifestyle, and what matters to you
+                </p>
+                <p className="text-[11px] text-gray-500">
+                  {formData.lifestyle.length}/500
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Preview Listings */}
+        <div className="mt-8 max-w-7xl mx-auto px-4 pb-12">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Preview Matches
+            </h2>
+            <Button variant="ghost" onClick={() => router.push('/assistant/results')} className="text-primary">
+              View All
             </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {PREVIEW_LISTINGS.map((listing) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                mode="pin"
+              />
+            ))}
           </div>
         </div>
       </div>
