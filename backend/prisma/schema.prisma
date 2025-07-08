@@ -13,113 +13,102 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refreshToken      String?
-  accessToken       String?
-  expiresAt         Int?
-  tokenType         String?
-  scope             String?
-  idToken           String?
-  sessionState      String?
-  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@map("accounts")
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("sessions")
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-  @@map("verification_tokens")
-}
-
 model User {
-  id                         String         @id @default(cuid())
+  id                         String   @id
   name                       String?
-  email                      String?        @unique
+  email                      String?  @unique
   emailVerified              DateTime?
   image                      String?
-  createdAt                  DateTime       @default(now())
-  updatedAt                  DateTime       @updatedAt
-  emailNotificationFrequency String         @default("24h")
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime
+  emailNotificationFrequency String   @default("24h")
   lastEmailSentAt            DateTime?
-  phoneNumber                String?        @unique
-  phoneVerified              Boolean        @default(false)
-  isVerified                 Boolean        @default(false)
-  accounts                   Account[]
+  phoneNumber                String?  @unique
+  phoneVerified              Boolean  @default(false)
+  isVerified                 Boolean  @default(false)
   chatSessions               ChatSession[]
   feeds                      Feed[]
   listings                   Listing[]
   refreshTokens              RefreshToken[]
-  sessions                   Session[]
-  userCities                 UserCity[]
-  savedListings              Listing[]      @relation("UserSavedListings")
   pinnedListings             PinnedListing[]
   feedback                   Feedback[]
+  userCities                 UserCity[]
   preferences                UserPreferences?
   verificationCodes          VerificationCode[]
 
   @@map("users")
 }
 
-model PinnedListing {
-  id        String   @id @default(cuid())
+model ChatSession {
+  id        String        @id
   userId    String
-  listingId String
-  rank      Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  title     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, listingId])
-  @@unique([userId, rank])
-  @@index([userId])
-  @@index([listingId])
-  @@map("pinned_listings")
+  @@map("chat_sessions")
 }
 
-model RefreshToken {
-  id        String    @id @default(cuid())
-  token     String    @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime  @default(now())
-  revokedAt DateTime?
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+model ChatMessage {
+  id        String      @id
+  sessionId String
+  role      String
+  content   String
+  createdAt DateTime    @default(now())
+  metadata  Json?
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
-  @@map("refresh_tokens")
+  @@map("chat_messages")
 }
 
-model JwtBlacklist {
-  jti       String   @id
-  expiresAt DateTime
+model City {
+  id          String     @id
+  name        String     @unique
+  displayName String
+  country     String
+  state       String?
+  placeId     String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime
+  feeds       Feed[]
+  userCities  UserCity[]
 
-  @@map("jwt_blacklist")
+  @@map("cities")
+}
+
+model Feed {
+  id                           String              @id
+  name                         String
+  url                          String
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime
+  userId                       String?
+  sourceId                     String
+  cronEnabled                  Boolean             @default(true)
+  cronSchedule                 String?
+  lastScrapedAt                DateTime?
+  nextScrapeAt                 DateTime?
+  scrapeStatus                 String              @default("IDLE")
+  lastScrapeError              String?
+  lastScrapedFirstPageSnapshot String[]            @default([])
+  initialScrapeStatus          String              @default("NONE")
+  initialScrapeProgress        Int?
+  initialScrapeMessage         String?
+  initialScrapeStartedAt       DateTime?
+  initialScrapeEndedAt         DateTime?
+  cityId                       String
+  city                         City                @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user                         User?               @relation(fields: [userId], references: [id])
+  listings                     Listing[]
+
+  @@map("feeds")
 }
 
 model Listing {
-  id                String        @id @default(cuid())
+  id                String        @id
   casavaId          String        @unique
   sourceId          String
   title             String
@@ -135,48 +124,88 @@ model Listing {
   rooms             Int
   bathrooms         Float
   amenities         String[]
-  contactMethod     ContactMethod
+  contactMethod     String
   images            String[]
   parking           Boolean?
   genderPreference  String?
   postTime          String
   postUrl           String        @unique
-  source            ListingSource
-  intent            ListingIntent
+  source            String
+  intent            String
   createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  updatedAt         DateTime
   userId            String?
   feedId            String
   isSubleaseListing Boolean       @default(true)
-  embeddingHash     String?
-  embeddingVersion  String?
-  lastEmbedded      DateTime?
-  vectorId          String?
-  embeddings        embeddings?
   feed              Feed          @relation(fields: [feedId], references: [id], onDelete: Cascade)
   user              User?         @relation(fields: [userId], references: [id])
-  savedByUsers      User[]        @relation("UserSavedListings")
   pinnedByUsers     PinnedListing[]
+  embeddings        Embeddings?
 
-  @@index([price])
-  @@index([availableFrom])
-  @@index([availableTo])
-  @@index([rooms])
-  @@index([bathrooms])
-  @@index([addressCity])
-  @@index([source])
-  @@index([intent])
-  @@index([createdAt])
-  @@index([feedId])
-  @@index([feedId, createdAt])
-  @@index([userId])
-  @@index([vectorId])
-  @@index([lastEmbedded])
   @@map("listings")
 }
 
+model Embeddings {
+  id           Int      @id @default(autoincrement())
+  listing_id   String   @unique
+  embedding    Bytes
+  content_hash String
+  metadata     Json
+  created_at   DateTime?
+  updated_at   DateTime?
+  listing      Listing  @relation(fields: [listing_id], references: [casavaId], onDelete: Cascade)
+
+  @@map("embeddings")
+}
+
+model Feedback {
+  id          String   @id
+  type        String
+  email       String?
+  description String
+  userId      String?
+  status      String   @default("PENDING")
+  page        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("feedback")
+}
+
+model PinnedListing {
+  id        String   @id
+  userId    String
+  listingId String
+  rank      Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@unique([userId, rank])
+  @@index([userId])
+  @@index([listingId])
+
+  @@map("pinned_listings")
+}
+
+model RefreshToken {
+  id        String    @id
+  token     String    @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
 model Source {
-  id         String    @id @default(cuid())
+  id         String    @id
   name       String
   url        String    @unique
   groupId    String?
@@ -190,23 +219,8 @@ model Source {
   @@map("sources")
 }
 
-model City {
-  id          String     @id @default(cuid())
-  name        String     @unique
-  displayName String
-  country     String
-  state       String?
-  placeId     String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  feeds       Feed[]
-  userCities  UserCity[]
-
-  @@map("cities")
-}
-
 model UserCity {
-  id        String   @id @default(cuid())
+  id        String   @id
   userId    String
   cityId    String
   createdAt DateTime @default(now())
@@ -217,172 +231,27 @@ model UserCity {
   @@map("user_cities")
 }
 
-model Feed {
-  id                           String              @id @default(cuid())
-  name                         String
-  url                          String
-  createdAt                    DateTime            @default(now())
-  updatedAt                    DateTime            @updatedAt
-  userId                       String?
-  sourceId                     String
-  cronEnabled                  Boolean             @default(true)
-  cronSchedule                 String?
-  lastScrapedAt                DateTime?
-  nextScrapeAt                 DateTime?
-  scrapeStatus                 ScrapeStatus        @default(IDLE)
-  lastScrapeError              String?
-  lastScrapedFirstPageSnapshot String[]            @default([])
-  initialScrapeStatus          InitialScrapeStatus @default(NONE)
-  initialScrapeProgress        Int?
-  initialScrapeMessage         String?
-  initialScrapeStartedAt       DateTime?
-  initialScrapeEndedAt         DateTime?
-  cityId                       String
-  city                         City                @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  source                       Source              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  user                         User?               @relation(fields: [userId], references: [id])
-  listings                     Listing[]
-
-  @@unique([cityId, sourceId])
-  @@index([userId])
-  @@index([cityId])
-  @@index([cronEnabled, nextScrapeAt])
-  @@map("feeds")
-}
-
-model ChatSession {
-  id        String        @id @default(cuid())
-  userId    String
-  title     String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  messages  ChatMessage[]
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([createdAt])
-  @@map("chat_sessions")
-}
-
-model ChatMessage {
-  id        String      @id @default(cuid())
-  sessionId String
-  role      String
-  content   String
-  createdAt DateTime    @default(now())
-  metadata  Json?
-  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-  @@index([sessionId])
-  @@index([createdAt])
-  @@map("chat_messages")
-}
-
-/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
-model embeddings {
-  id           Int                   @id @default(autoincrement())
-  listing_id   String                @unique
-  embedding    Unsupported("vector")
-  content_hash String
-  metadata     Json
-  created_at   DateTime?             @default(now()) @db.Timestamp(6)
-  updated_at   DateTime?             @default(now()) @db.Timestamp(6)
-  listings     Listing               @relation(fields: [listing_id], references: [casavaId], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([embedding], map: "embeddings_cosine_idx")
-}
-
-model Feedback {
-  id          String         @id @default(cuid())
-  type        FeedbackType
-  email       String?
-  description String
-  userId      String?
-  status      FeedbackStatus @default(PENDING)
-  page        String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  user        User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt])
-  @@map("feedback")
-}
-
-enum FeedbackType {
-  BUG
-  SUGGESTION
-}
-
-enum FeedbackStatus {
-  PENDING
-  REVIEWED
-  RESOLVED
-  DISMISSED
-}
-
-enum ListingSource {
-  facebook
-  craigslist
-  rednote
-  airbnb
-  furnishedfinder
-}
-
-enum ListingIntent {
-  OFFERING
-  LOOKING
-}
-
-enum ContactMethod {
-  PHONE
-  EMAIL
-  TEXT
-  WHATSAPP
-  MESSENGER
-  OTHER
-}
-
-enum ScrapeStatus {
-  IDLE
-  RUNNING
-  SUCCESS
-  FAILED
-  DISABLED
-}
-
-enum InitialScrapeStatus {
-  NONE
-  PENDING
-  FETCHING_LISTINGS
-  PROCESSING_LISTINGS
-  SAVING_LISTINGS
-  COMPLETED
-  FAILED
-}
-
 model UserPreferences {
-  id          Int      @id @default(autoincrement())
-  userId      String   @unique @map("user_id")
-  budgetMin   Float?   @map("budget_min")
-  budgetMax   Float?   @map("budget_max")
-  bedrooms    Int?
-  bathrooms   Int?
-  lifestyle   String[]
-  priorities  String[]
-  moveInDate  DateTime? @map("move_in_date")
-  duration    String?
-  city        String?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @default(now()) @map("updated_at")
-  user        User     @relation(fields: [userId], references: [id])
+  id           Int      @id @default(autoincrement())
+  user_id      String   @unique
+  budget_min   Float?
+  budget_max   Float?
+  bedrooms     Int?
+  bathrooms    Int?
+  lifestyle    String[]
+  priorities   String[]
+  move_in_date DateTime?
+  duration     String?
+  city         String?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @default(now())
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Restrict)
 
   @@map("user_preferences")
 }
 
 model VerificationCode {
-  id        String   @id @default(cuid())
+  id        String   @id
   userId    String
   code      String
   phone     String
@@ -392,4 +261,11 @@ model VerificationCode {
 
   @@unique([userId, phone])
   @@map("verification_codes")
+}
+
+model JwtBlacklist {
+  jti       String   @id
+  expiresAt DateTime
+
+  @@map("jwt_blacklist")
 }

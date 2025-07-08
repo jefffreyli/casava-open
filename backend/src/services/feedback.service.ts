@@ -1,10 +1,11 @@
-import { PrismaClient, FeedbackType, FeedbackStatus } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import logger from "../utils/logger.js";
+import crypto from "crypto";
 
 const prisma = new PrismaClient();
 
 export interface CreateFeedbackData {
-  type: FeedbackType;
+  type: string;
   email?: string;
   description: string;
   userId?: string;
@@ -12,7 +13,7 @@ export interface CreateFeedbackData {
 }
 
 export interface UpdateFeedbackStatusData {
-  status: FeedbackStatus;
+  status: string;
 }
 
 export class FeedbackService {
@@ -37,12 +38,14 @@ export class FeedbackService {
 
       const feedback = await prisma.feedback.create({
         data: {
+          id: crypto.randomUUID(),
           type: data.type,
           email: data.email?.trim() || null,
           description: data.description.trim(),
           userId: data.userId || null,
           page: data.page || null,
-          status: FeedbackStatus.PENDING,
+          status: "PENDING",
+          updatedAt: new Date(),
         },
         include: {
           user: {
@@ -69,7 +72,7 @@ export class FeedbackService {
   async getFeedbackList(
     page: number = 1,
     limit: number = 10,
-    status?: FeedbackStatus
+    status?: string
   ) {
     try {
       const skip = (page - 1) * limit;

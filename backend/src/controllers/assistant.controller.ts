@@ -134,7 +134,7 @@ export class AssistantController extends BaseController {
       }
 
       const preferences = await prisma.userPreferences.findUnique({
-        where: { userId },
+        where: { user_id: userId },
       });
 
       return res.json({ preferences });
@@ -159,30 +159,32 @@ export class AssistantController extends BaseController {
       const preferences = validationResult.data;
       
       const savedPreferences = await prisma.userPreferences.upsert({
-        where: { userId },
+        where: { user_id: userId },
         update: {
-          budgetMin: preferences.budget.min,
-          budgetMax: preferences.budget.max,
+          budget_min: preferences.budget.min,
+          budget_max: preferences.budget.max,
           bedrooms: preferences.bedrooms,
           bathrooms: preferences.bathrooms,
           lifestyle: preferences.lifestyle,
           priorities: preferences.priorities,
-          moveInDate: new Date(preferences.moveInDate),
+          move_in_date: new Date(preferences.moveInDate),
           duration: preferences.duration,
           city: preferences.city,
-          updatedAt: new Date(),
+          updated_at: new Date(),
         },
         create: {
-          userId,
-          budgetMin: preferences.budget.min,
-          budgetMax: preferences.budget.max,
+          user_id: userId,
+          budget_min: preferences.budget.min,
+          budget_max: preferences.budget.max,
           bedrooms: preferences.bedrooms,
           bathrooms: preferences.bathrooms,
           lifestyle: preferences.lifestyle,
           priorities: preferences.priorities,
-          moveInDate: new Date(preferences.moveInDate),
+          move_in_date: new Date(preferences.moveInDate),
           duration: preferences.duration,
           city: preferences.city,
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       });
 

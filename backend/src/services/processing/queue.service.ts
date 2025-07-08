@@ -2,11 +2,7 @@
 import { batchProcessListings } from "./processing.service.js";
 import { StandardizedListingInput } from "../../sources/IScraper.js";
 import { prisma } from "../../utils/prisma.js";
-import {
-  InitialScrapeStatus,
-  ScrapeStatus,
-  ListingSource as PrismaListingSource,
-} from "@prisma/client";
+// Using string constants instead of Prisma enums since they were removed
 import {
   StandardizedListing,
   ContactMethod,
@@ -58,7 +54,7 @@ const processQueue = async () => {
       await prisma.feed.update({
         where: { id: feedId },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
+          initialScrapeStatus: "PROCESSING_LISTINGS",
           initialScrapeMessage: `AI processing batch of ${itemsToProcess.length} listings...`,
         },
       });
@@ -124,12 +120,12 @@ async function saveListingsToDatabase(
       await prisma.feed.update({
         where: { id: feedId },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeStatus: "COMPLETED",
           initialScrapeProgress: 100,
           initialScrapeMessage:
             "No valid sublease listings found after filtering.",
           initialScrapeEndedAt: new Date(),
-          scrapeStatus: ScrapeStatus.IDLE,
+          scrapeStatus: "IDLE",
           lastScrapedAt: new Date(),
         },
       });
@@ -139,7 +135,7 @@ async function saveListingsToDatabase(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.SAVING_LISTINGS,
+        initialScrapeStatus: "SAVING_LISTINGS",
         initialScrapeProgress: 90,
         initialScrapeMessage: `Saving ${subleaseListings.length} sublease listings...`,
       },
@@ -218,8 +214,8 @@ async function saveListingsToDatabase(
       })(),
       postUrl: sanitizeString(listing.postUrl),
       source:
-        (listing.source as PrismaListingSource) ||
-        PrismaListingSource.craigslist,
+        (listing.source as ListingSource) ||
+        ListingSource.CRAIGSLIST,
       intent: listing.intent || "OFFERING",
       isSubleaseListing:
         typeof listing.isSubleaseListing === "boolean"
@@ -264,7 +260,9 @@ async function saveListingsToDatabase(
           },
           create: {
             ...listing,
+            id: crypto.randomUUID(),
             price: sanitizeString(String(listing.price)) || "N/A",
+            updatedAt: new Date(),
           },
         })
       )
@@ -327,11 +325,11 @@ async function saveListingsToDatabase(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+        initialScrapeStatus: "COMPLETED",
         initialScrapeProgress: 100,
         initialScrapeMessage: `Successfully saved ${createdListings.length} sublease listings and generated embeddings.`,
         initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
+        scrapeStatus: "IDLE",
         lastScrapedAt: new Date(),
       },
     });
@@ -343,12 +341,12 @@ async function saveListingsToDatabase(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.FAILED,
+        initialScrapeStatus: "FAILED",
         initialScrapeMessage: `Error saving listings: ${(
           error as Error
         ).message.substring(0, 250)}`,
         initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
+        scrapeStatus: "IDLE",
       },
     });
   }

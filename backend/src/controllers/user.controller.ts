@@ -2,6 +2,7 @@
 import { Request, Response } from "express"; // Ensure these are the correct Express types
 import { PrismaClient } from "@prisma/client";
 import logger from "../utils/logger.js";
+import crypto from "crypto";
 
 const prisma = new PrismaClient();
 
@@ -48,8 +49,10 @@ export const addNewUser: (
 
     const newUser = await prisma.user.create({
       data: {
+        id: crypto.randomUUID(),
         email,
         name: nameForDb,
+        updatedAt: new Date(),
       },
     });
 

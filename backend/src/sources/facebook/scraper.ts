@@ -1,5 +1,5 @@
 // backend/src/sources/facebook/scraper.ts
-import { Source, ListingSource } from "@prisma/client";
+import { Source } from "@prisma/client";
 import {
   IScraper,
   RawItem,
@@ -25,6 +25,15 @@ const FB_MAX_POLLING_ATTEMPTS =
   parseInt(process.env.FB_MAX_POLLING_ATTEMPTS || "60", 10) || 60; // Increased attempts to compensate for shorter interval
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Define ListingSource locally or use string literals as needed
+export enum ListingSource {
+  FACEBOOK = "facebook",
+  CRAIGSLIST = "craigslist",
+  REDNOTE = "rednote",
+  AIRBNB = "airbnb",
+  FURNISHEDFINDER = "furnishedfinder"
+}
 
 export class FacebookScraper implements IScraper {
   async getLatestItems(source: Source, maxItems?: number): Promise<RawItem[]> {
@@ -590,7 +599,7 @@ export class FacebookScraper implements IScraper {
         sourceCityNameForProcessing: "Facebook Group",
         sourceUrl: groupUrl,
         maxPostsToExtract: maxPostsToFetch,
-        sourceType: ListingSource.facebook,
+        sourceType: ListingSource.FACEBOOK,
       },
     ];
 

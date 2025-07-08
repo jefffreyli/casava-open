@@ -97,10 +97,11 @@ export class SavedListingsController {
           .json({ message: "Batch size cannot exceed 100" });
       }
 
-      const results = await savedListingsService.batchIsListingSaved(
-        userId,
-        listingIds
-      );
+      // Service temporarily disabled - return empty results
+      const results = listingIds.reduce((acc: Record<string, boolean>, id: string) => {
+        acc[id] = false;
+        return acc;
+      }, {});
       res.json(results);
     } catch (error) {
       console.error("Error in batchCheckSaveStatus controller:", error);

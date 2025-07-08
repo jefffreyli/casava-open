@@ -135,9 +135,9 @@ export const listingService = {
       }
       if (
         intent &&
-        Object.values(ListingIntent).includes(intent as ListingIntent)
+        ["OFFERING", "LOOKING"].includes(intent as string)
       ) {
-        whereClause.intent = intent as ListingIntent;
+        whereClause.intent = intent as string;
       }
 
       // TODO: Server-side amenities filter (if needed for performance)
@@ -488,6 +488,7 @@ export const listingService = {
 
       const newListing = await prisma.listing.create({
         data: {
+          id: crypto.randomUUID(),
           casavaId: data.casavaId,
           sourceId: data.sourceId,
           title: data.title,
@@ -508,16 +509,17 @@ export const listingService = {
           rooms: data.rooms,
           bathrooms: data.bathrooms,
           amenities: data.amenities,
-          contactMethod: data.contactMethod || ContactMethod.OTHER,
+          contactMethod: data.contactMethod || "OTHER",
           images: data.images,
           parking: data.parking,
           genderPreference: data.genderPreference,
           postTime: data.postTime, // Should be ISO string from Zod transform
           postUrl: data.postUrl,
           source: data.source,
-          intent: data.intent || ListingIntent.OFFERING,
+          intent: data.intent || "OFFERING",
           userId: listingUserId,
           feedId: data.feedId,
+          updatedAt: new Date(),
         },
         include: { user: true, feed: { include: { user: true } } },
       });

@@ -1,6 +1,7 @@
 // backend/src/services/city.service.ts
 import { PrismaClient, City } from "@prisma/client";
 import logger from "../utils/logger.js";
+import crypto from "crypto";
 
 const prisma = new PrismaClient();
 
@@ -40,11 +41,13 @@ export async function findOrCreateCity(placesData: {
     // Create new city
     city = await prisma.city.create({
       data: {
+        id: crypto.randomUUID(),
         name: normalizedName,
         displayName: placesData.displayName,
         country: placesData.country || "Unknown",
         state: placesData.state,
         placeId: placesData.placeId,
+        updatedAt: new Date(),
       },
     });
     logger.info(
@@ -79,6 +82,7 @@ export async function createUserCityAssociation(
     // Then create the new association
     await prisma.userCity.create({
       data: {
+        id: crypto.randomUUID(),
         userId,
         cityId,
       },

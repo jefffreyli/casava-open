@@ -16,12 +16,12 @@ export function Providers({ children }: ProvidersProps) {
     <APIProvider apiKey={process.env.NEXT_PUBLIC_Maps_API_KEY!}>
       {/* <PostHogProvider> */}
         <Suspense fallback={null}>
-          <NeonAuthProvider>
-            <BackendSessionProvider>
+          <BackendSessionProvider>
+            <NeonAuthProvider>
               {children}
               <Toaster />
-            </BackendSessionProvider>
-          </NeonAuthProvider>
+            </NeonAuthProvider>
+          </BackendSessionProvider>
         </Suspense>
       {/* </PostHogProvider> */}
     </APIProvider>

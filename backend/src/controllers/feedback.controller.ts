@@ -5,7 +5,7 @@ import {
   CreateFeedbackData,
   UpdateFeedbackStatusData,
 } from "../services/feedback.service.js";
-import { FeedbackType, FeedbackStatus } from "@prisma/client";
+// Removed enums - using string literals instead
 import logger from "../utils/logger.js";
 
 export class FeedbackController extends BaseController {
@@ -16,7 +16,7 @@ export class FeedbackController extends BaseController {
     this.validateRequiredFields(req.body, ["type", "description"]);
 
     // Validate feedback type
-    if (!Object.values(FeedbackType).includes(type)) {
+    if (!['BUG', 'SUGGESTION'].includes(type)) {
       throw new Error("Invalid feedback type. Must be 'BUG' or 'SUGGESTION'");
     }
 
@@ -24,7 +24,7 @@ export class FeedbackController extends BaseController {
     const userId = req.user?.id || undefined;
 
     const feedbackData: CreateFeedbackData = {
-      type: type as FeedbackType,
+      type: type as string,
       email,
       description,
       userId,
@@ -56,10 +56,10 @@ export class FeedbackController extends BaseController {
 
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
-    const status = req.query.status as FeedbackStatus | undefined;
+    const status = req.query.status as string | undefined;
 
     // Validate status if provided
-    if (status && !Object.values(FeedbackStatus).includes(status)) {
+    if (status && !['PENDING', 'REVIEWED', 'RESOLVED', 'DISMISSED'].includes(status)) {
       throw new Error("Invalid status filter");
     }
 
@@ -81,7 +81,7 @@ export class FeedbackController extends BaseController {
       this.validateRequiredFields(req.body, ["status"]);
 
       // Validate status
-      if (!Object.values(FeedbackStatus).includes(status)) {
+      if (!['PENDING', 'REVIEWED', 'RESOLVED', 'DISMISSED'].includes(status)) {
         throw new Error(
           "Invalid status. Must be one of: PENDING, REVIEWED, RESOLVED, DISMISSED"
         );

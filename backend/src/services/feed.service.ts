@@ -1,8 +1,5 @@
 import {
-  ListingSource,
   Feed as PrismaFeed,
-  InitialScrapeStatus,
-  ScrapeStatus,
   Prisma,
   Source as PrismaSource,
   Listing as PrismaListing,
@@ -604,6 +601,7 @@ async function createSingleFeed(
     if (!sourceRecord) {
       sourceRecord = await prisma.source.create({
         data: {
+          id: crypto.randomUUID(),
           type: feedSourceType,
           name: sourceDisplayName,
           url: baseUrl, // Storing the potentially normalized URL as the unique key for the Source
@@ -641,13 +639,14 @@ async function createSingleFeed(
         userId,
         sourceId: sourceRecord.id,
         cityId: city.id, // Link feed to city
-        initialScrapeStatus: InitialScrapeStatus.PENDING,
+        initialScrapeStatus: "PENDING",
         initialScrapeProgress: 0,
         initialScrapeMessage: "Queued for processing...",
         initialScrapeStartedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
+        scrapeStatus: "IDLE",
         cronEnabled: true,
         lastScrapedFirstPageSnapshot: [],
+        updatedAt: new Date(),
       },
     });
     logger.info(
@@ -707,12 +706,12 @@ async function createSingleFeed(
         await prisma.feed.update({
           where: { id: newFeedRecord!.id },
           data: {
-            initialScrapeStatus: InitialScrapeStatus.FAILED,
+            initialScrapeStatus: "FAILED",
             initialScrapeMessage: `Background processing failed: ${(
               error as Error
             ).message.substring(0, 250)}`,
             initialScrapeEndedAt: new Date(),
-            scrapeStatus: ScrapeStatus.IDLE,
+            scrapeStatus: "IDLE",
           },
         });
       });
@@ -729,7 +728,7 @@ async function createSingleFeed(
       await prisma.feed.update({
         where: { id: newFeedRecord.id },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.FAILED,
+          initialScrapeStatus: "FAILED",
           initialScrapeMessage: `Setup failed: ${(
             error as Error
           ).message.substring(0, 250)}`,
@@ -1023,7 +1022,7 @@ export async function updateFeedSnapshot(
 
 export async function updateFeedStatus(
   feedId: string,
-  status: ScrapeStatus,
+  status: string,
   message?: string
 ): Promise<void> {
   logger.info(
@@ -1037,8 +1036,8 @@ export async function updateFeedStatus(
       data: {
         scrapeStatus: status,
         ...(message && { lastScrapeError: message }),
-        ...((status === ScrapeStatus.SUCCESS ||
-          status === ScrapeStatus.IDLE) && { lastScrapeError: null }),
+        ...((status === "SUCCESS" ||
+          status === "IDLE") && { lastScrapeError: null }),
       },
     });
   } catch (error) {
@@ -1065,7 +1064,7 @@ async function processInitialFeedScraping(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.FETCHING_LISTINGS,
+        initialScrapeStatus: "FETCHING_LISTINGS",
         initialScrapeProgress: 10,
         initialScrapeMessage: "Gathering initial listings from source...",
       },
@@ -1082,11 +1081,11 @@ async function processInitialFeedScraping(
       await prisma.feed.update({
         where: { id: feedId },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeStatus: "COMPLETED",
           initialScrapeProgress: 100,
           initialScrapeMessage: "No listings found at the source URL.",
           initialScrapeEndedAt: new Date(),
-          scrapeStatus: ScrapeStatus.IDLE,
+          scrapeStatus: "IDLE",
           lastScrapedAt: new Date(),
         },
       });
@@ -1184,11 +1183,11 @@ async function processInitialFeedScraping(
       await prisma.feed.update({
         where: { id: feedId },
         data: {
-          initialScrapeStatus: InitialScrapeStatus.COMPLETED,
+          initialScrapeStatus: "COMPLETED",
           initialScrapeProgress: 100,
           initialScrapeMessage: "No valid listings found.",
           initialScrapeEndedAt: new Date(),
-          scrapeStatus: ScrapeStatus.IDLE,
+          scrapeStatus: "IDLE",
           lastScrapedAt: new Date(),
         },
       });
@@ -1199,7 +1198,7 @@ async function processInitialFeedScraping(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.PROCESSING_LISTINGS,
+        initialScrapeStatus: "PROCESSING_LISTINGS",
         initialScrapeProgress: 75,
         initialScrapeMessage: `Queued ${detailedItems.length} listings for AI processing...`,
       },
@@ -1226,12 +1225,12 @@ async function processInitialFeedScraping(
     await prisma.feed.update({
       where: { id: feedId },
       data: {
-        initialScrapeStatus: InitialScrapeStatus.FAILED,
+        initialScrapeStatus: "FAILED",
         initialScrapeMessage: `Scraping failed: ${(
           error as Error
         ).message.substring(0, 250)}`,
         initialScrapeEndedAt: new Date(),
-        scrapeStatus: ScrapeStatus.IDLE,
+        scrapeStatus: "IDLE",
       },
     });
 

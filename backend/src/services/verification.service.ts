@@ -124,6 +124,7 @@ export const verificationService = {
       // Store verification code
       const verificationRecord = await prisma.verificationCode.create({
         data: {
+          id: crypto.randomUUID(),
           userId: userId,
           code: code,
           phone: phoneNumber,

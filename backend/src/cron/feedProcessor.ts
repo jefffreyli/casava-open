@@ -5,13 +5,21 @@ import { emailService } from "../services/email.service.js";
 import * as feedService from "../services/feed.service.js";
 import logger from "../utils/logger.js";
 import {
-  ScrapeStatus,
   Feed as PrismaFeed,
   Source as PrismaSource,
 } from "@prisma/client";
 import pLimit from "p-limit";
 import { UrlNormalizer } from "./urlNormalizer.js";
 import { FeedProcessingResult } from "./metricsCollector.js";
+
+// String constants for scrape status
+const ScrapeStatus = {
+  IDLE: 'IDLE',
+  RUNNING: 'RUNNING', 
+  FAILED: 'FAILED'
+} as const;
+
+type ScrapeStatus = typeof ScrapeStatus[keyof typeof ScrapeStatus];
 
 export interface FeedProcessorConfig {
   maxNewListingsPerRun: number;

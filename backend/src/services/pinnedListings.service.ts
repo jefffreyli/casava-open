@@ -1,6 +1,7 @@
 import { Listing, PinnedListing, User } from "@prisma/client";
 import logger from "../utils/logger.js";
 import { prisma } from "../lib/prisma.js";
+import crypto from "crypto";
 import { PINNED_LISTINGS_CONSTANTS } from "../constants/pinnedListings.constants.js";
 
 const { MAX_PINNED_LISTINGS, MIN_RANK, MAX_RANK } = PINNED_LISTINGS_CONSTANTS;
@@ -116,9 +117,11 @@ export class PinnedListingsService {
       // Create the pinned listing
       const pinnedListing = await prisma.pinnedListing.create({
         data: {
+          id: crypto.randomUUID(),
           userId,
           listingId,
           rank: finalRank,
+          updatedAt: new Date(),
         },
         include: {
           listing: true,
@@ -403,9 +406,11 @@ export class PinnedListingsService {
         // Create new pinned listings using bulk create
         await tx.pinnedListing.createMany({
           data: listingIds.map((listingId, index) => ({
+            id: crypto.randomUUID(),
             userId,
             listingId,
             rank: index + 1, // Rank 1, 2, 3
+            updatedAt: new Date(),
           })),
         });
 
