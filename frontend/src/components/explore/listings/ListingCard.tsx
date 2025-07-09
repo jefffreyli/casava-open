@@ -82,7 +82,7 @@ export function ListingCard({
   const getPriceType = () => {
     // Check if price includes "/day" or "/mo" indicator
     if (typeof price === "string") {
-      if (price.toLowerCase().includes("/day")) return "/day";
+      if (price.toLowerCase().includes("/day") || isFromAirbnb) return "/day";
       if (price.toLowerCase().includes("/mo")) return "/mo";
     }
     // Default to monthly if not specified

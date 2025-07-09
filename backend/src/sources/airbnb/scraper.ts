@@ -145,7 +145,7 @@ export class AirbnbScraper implements IScraper {
           id: normalizedId,
           url: item.url || "",
           title: item.title || "Airbnb Listing",
-          price: extractedPrice,
+          price: item.price?.price,
           location: extractLocationFromKeywords(searchKeywords),
           postTime: new Date().toISOString(),
           images: item.thumbnail ? [item.thumbnail] : [], // Use thumbnail field from actual data

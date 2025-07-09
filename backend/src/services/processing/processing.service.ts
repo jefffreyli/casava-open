@@ -457,7 +457,8 @@ export async function processListingService(
         intent: rawItem.intent,
         feedId: rawItem.feedId,
         userId: rawItem.userIdForProcessing,
-        images: rawItem.images
+        images: rawItem.images,
+        price: (!parsedListing.price || parsedListing.price == "???") ? (rawItem.price || "???") : parsedListing.price
       };
     } catch (error) {
       logger.error("[ProcessingService] Failed to parse LLM response", {
