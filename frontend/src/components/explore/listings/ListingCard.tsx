@@ -235,8 +235,8 @@ export function ListingCard({
 
   // Handle price formatting - price is now a string
   const formatPrice = (price: string | number | undefined | null) => {
-    const priceStr = String(price ?? "N/A");
-    if (priceStr === "N/A" || priceStr.startsWith("$")) {
+    const priceStr = String(price ?? "???");
+    if (priceStr === "???" || priceStr.startsWith("$")) {
       return priceStr;
     }
     const numericPrice = parseFloat(priceStr);

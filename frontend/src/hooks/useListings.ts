@@ -98,9 +98,9 @@ const fetcher = async (url: string): Promise<PaginatedListingsResponse> => {
       if (typeof listing.price === "string") {
         priceStr = listing.price;
       } else if (typeof listing.price === "number") {
-        priceStr = listing.price > 0 ? `$${listing.price}` : "N/A";
+        priceStr = listing.price > 0 ? `$${listing.price}` : "???";
       } else {
-        priceStr = "N/A";
+        priceStr = "???";
       }
 
       return {

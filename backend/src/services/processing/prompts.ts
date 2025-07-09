@@ -492,7 +492,7 @@ export function generateNaturalLanguagePrompt(
      * Include the full price text (e.g., "$1000/month", "$50/day")
      * Keep "/month" or "/day" suffix
      * For ranges like "$1000-1200", use the lower value
-     * Default: "N/A"
+     * Default: "???"
 
   5. **availableFrom (string, yyyy-MM-dd):**
      * Parse availability hints or text

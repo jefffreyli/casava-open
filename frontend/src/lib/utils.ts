@@ -100,7 +100,7 @@ export function getPropertyDescription(listing: Listing): string {
 export function formatCurrency(price: string | number): string {
   if (typeof price === 'string') {
     // If already formatted or "N/A", return as is
-    if (price === 'N/A' || price.startsWith('$')) {
+    if (price === '???' || price.startsWith('$')) {
       return price;
     }
     // Try to parse as number

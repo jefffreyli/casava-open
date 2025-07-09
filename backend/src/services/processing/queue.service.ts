@@ -152,78 +152,80 @@ async function saveListingsToDatabase(
       }
     });
     
-    const listingsToSave = subleaseListings.map((listing) => ({
-      casavaId:
-        sanitizeString(listing.casavaId) ||
-        `processed-${feedId}-${crypto.randomBytes(8).toString("hex")}`,
-      sourceId:
-        sanitizeString(listing.sourceId) ||
-        sanitizeString(
-          listing.postUrl?.split("/").pop()?.replace(".html", "")
-        ) ||
-        crypto.randomBytes(8).toString("hex"),
-      title: sanitizeString(listing.title) || "Untitled Listing",
-      description:
-        sanitizeString(listing.description) || "No description provided.",
-      price: (() => {
-        if (typeof listing.price === "string") {
-          const numeric = parseFloat(listing.price.replace(/[^0-9.]/g, ""));
-          return isNaN(numeric) ? "N/A" : `$${numeric}`;
-        }
-        if (typeof listing.price === "number") {
-          return listing.price > 0 ? `$${listing.price}` : "N/A";
-        }
-        return "N/A";
-      })(),
-      availableFrom: (() => {
-        const fromDate = new Date(listing.availableFrom);
-        return !isNaN(fromDate.getTime()) ? fromDate : new Date();
-      })(),
-      availableTo: (() => {
-        const toDate = new Date(listing.availableTo);
-        return !isNaN(toDate.getTime())
-          ? toDate
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-      })(),
-      rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
-      bathrooms: typeof listing.bathrooms === "number" ? listing.bathrooms : 1,
-      amenities: sanitizeStringArray(listing.amenities),
-      contactMethod: listing.contactMethod || "OTHER",
-      addressStreet: sanitizeString(listing.address?.street) || "Not specified",
-      addressCity: sanitizeString(listing.address?.city) || "Unknown City",
-      addressState: sanitizeString(listing.address?.state) || "N/A",
-      addressPostalCode:
-        typeof listing.address?.postalCode === "number"
-          ? listing.address.postalCode
-          : 0,
-      addressCountry: sanitizeString(listing.address?.country) || "USA",
-      images: deduplicateImages(listing.images),
-      parking: listing.parking !== undefined ? Boolean(listing.parking) : null,
-      genderPreference: sanitizeString(listing.genderPreference) || null,
-      postTime: (() => {
-        const postDate = new Date(listing.postTime);
-        if (isNaN(postDate.getTime())) {
-          logger.warn(`[QueueProcessor] Invalid postTime value for listing ${listing.sourceId}:`, {
-            postTime: listing.postTime,
-            postTime_type: typeof listing.postTime,
-            title: listing.title?.substring(0, 50),
-          });
-          return new Date().toISOString();
-        }
-        return postDate.toISOString();
-      })(),
-      postUrl: sanitizeString(listing.postUrl),
-      source:
-        (listing.source as ListingSource) ||
-        ListingSource.CRAIGSLIST,
-      intent: listing.intent || "OFFERING",
-      isSubleaseListing:
-        typeof listing.isSubleaseListing === "boolean"
-          ? listing.isSubleaseListing
-          : true,
-      feedId: feedId,
-      userId: listing.userId, // Associate listing with the user who created the feed
-    }));
+    const listingsToSave = subleaseListings
+      .filter((listing) => Array.isArray(listing.images) && listing.images.length > 0)
+      .map((listing) => ({
+        casavaId:
+          sanitizeString(listing.casavaId) ||
+          `processed-${feedId}-${crypto.randomBytes(8).toString("hex")}`,
+        sourceId:
+          sanitizeString(listing.sourceId) ||
+          sanitizeString(
+            listing.postUrl?.split("/").pop()?.replace(".html", "")
+          ) ||
+          crypto.randomBytes(8).toString("hex"),
+        title: sanitizeString(listing.title) || "Untitled Listing",
+        description:
+          sanitizeString(listing.description) || "No description provided.",
+        price: (() => {
+          if (typeof listing.price === "string") {
+            const numeric = parseFloat(listing.price.replace(/[^0-9.]/g, ""));
+            return isNaN(numeric) ? "???" : `$${numeric}`;
+          }
+          if (typeof listing.price === "number") {
+            return listing.price > 0 ? `$${listing.price}` : "???";
+          }
+          return "???";
+        })(),
+        availableFrom: (() => {
+          const fromDate = new Date(listing.availableFrom);
+          return !isNaN(fromDate.getTime()) ? fromDate : new Date();
+        })(),
+        availableTo: (() => {
+          const toDate = new Date(listing.availableTo);
+          return !isNaN(toDate.getTime())
+            ? toDate
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        })(),
+        rooms: typeof listing.rooms === "number" ? listing.rooms : 1,
+        bathrooms: typeof listing.bathrooms === "number" ? listing.bathrooms : 1,
+        amenities: sanitizeStringArray(listing.amenities),
+        contactMethod: listing.contactMethod || "OTHER",
+        addressStreet: sanitizeString(listing.address?.street) || "Not specified",
+        addressCity: sanitizeString(listing.address?.city) || "Unknown City",
+        addressState: sanitizeString(listing.address?.state) || "N/A",
+        addressPostalCode:
+          typeof listing.address?.postalCode === "number"
+            ? listing.address.postalCode
+            : 0,
+        addressCountry: sanitizeString(listing.address?.country) || "USA",
+        images: deduplicateImages(listing.images),
+        parking: listing.parking !== undefined ? Boolean(listing.parking) : null,
+        genderPreference: sanitizeString(listing.genderPreference) || null,
+        postTime: (() => {
+          const postDate = new Date(listing.postTime);
+          if (isNaN(postDate.getTime())) {
+            logger.warn(`[QueueProcessor] Invalid postTime value for listing ${listing.sourceId}:`, {
+              postTime: listing.postTime,
+              postTime_type: typeof listing.postTime,
+              title: listing.title?.substring(0, 50),
+            });
+            return new Date().toISOString();
+          }
+          return postDate.toISOString();
+        })(),
+        postUrl: sanitizeString(listing.postUrl),
+        source:
+          (listing.source as ListingSource) ||
+          ListingSource.CRAIGSLIST,
+        intent: listing.intent || "OFFERING",
+        isSubleaseListing:
+          typeof listing.isSubleaseListing === "boolean"
+            ? listing.isSubleaseListing
+            : true,
+        feedId: feedId,
+        userId: listing.userId, // Associate listing with the user who created the feed
+      }));
 
     // Create the listings in a transaction
     const createdListings = await prisma.$transaction(
@@ -236,7 +238,7 @@ async function saveListingsToDatabase(
             title: sanitizeString(listing.title) || "Untitled Listing",
             description:
               sanitizeString(listing.description) || "No description provided.",
-            price: sanitizeString(String(listing.price)) || "N/A",
+            price: sanitizeString(String(listing.price)) || "???",
             availableFrom: listing.availableFrom,
             availableTo: listing.availableTo,
             rooms: listing.rooms,
@@ -261,7 +263,7 @@ async function saveListingsToDatabase(
           create: {
             ...listing,
             id: crypto.randomUUID(),
-            price: sanitizeString(String(listing.price)) || "N/A",
+            price: sanitizeString(String(listing.price)) || "???",
             updatedAt: new Date(),
           },
         })
@@ -289,7 +291,7 @@ async function saveListingsToDatabase(
               postalCode: saved.addressPostalCode,
               country: saved.addressCountry,
             },
-            price: saved.price || "N/A",
+            price: saved.price || "???",
             availableFrom: saved.availableFrom,
             availableTo: saved.availableTo,
             rooms: saved.rooms,

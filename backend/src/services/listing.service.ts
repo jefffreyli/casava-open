@@ -503,7 +503,7 @@ export const listingService = {
               ? data.price
               : typeof data.price === "number"
               ? String(data.price)
-              : "N/A",
+              : "???",
           availableFrom: new Date(data.availableFrom),
           availableTo: new Date(data.availableTo),
           rooms: data.rooms,
@@ -584,7 +584,7 @@ export const listingService = {
               ? data.price
               : typeof data.price === "number"
               ? String(data.price)
-              : "N/A",
+              : "???",
         }),
         ...(data.address?.street && { addressStreet: data.address.street }),
         ...(data.address?.city && { addressCity: data.address.city }),
