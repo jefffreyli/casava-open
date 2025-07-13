@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <div className="w-full bg-white">
       <Hero />
-
+{/* 
       <div className="bg-white py-24">
         <HowItWorks />
       </div>
@@ -28,8 +28,8 @@ export default function Home() {
       </div>
       <div className="bg-white py-24">
         <CTA />
-      </div>
-      <Footer />
+      </div> */}
+      {/* <Footer /> */}
     </div>
   );
 };

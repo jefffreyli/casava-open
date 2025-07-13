@@ -80,7 +80,7 @@ const BeforeAfterSlider = () => {
       {/* Before Image (Full) */}
       <div className="absolute inset-0">
         <Image
-          src="/after.png"
+          src="/before.png"
           alt="Before Casava"
           fill
           className="object-cover"
@@ -102,7 +102,7 @@ const BeforeAfterSlider = () => {
         }}
       >
         <Image
-          src="/before.png"
+          src="/after.png"
           alt="After Casava"
           fill
           className="object-cover"
@@ -137,7 +137,7 @@ const BeforeAfterSlider = () => {
       <div
         className="absolute top-4 left-4 bg-black/60 text-white text-sm px-3 py-1 rounded-full transition-opacity"
         style={{
-          opacity: sliderPosition < 20 ? 1 : 0.3,
+          opacity: sliderPosition < 50 ? 1 : 0.3,
         }}
       >
         Before Casava
@@ -145,7 +145,7 @@ const BeforeAfterSlider = () => {
       <div
         className="absolute top-4 right-4 bg-black/60 text-white text-sm px-3 py-1 rounded-full transition-opacity"
         style={{
-          opacity: sliderPosition > 80 || isHoveringRight ? 1 : 0.3,
+          opacity: sliderPosition >= 50 ? 1 : 0.3,
         }}
       >
         After Casava

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDownIcon, PlayIcon } from "@heroicons/react/24/outline";
 import BeforeAfterSlider from "./BeforeAfterSlider";
+import WaitlistComponent from "./WaitlistComponent";
 
 const companyLogos = [
   {
@@ -77,7 +78,7 @@ const Hero = () => {
   return (
     <section className="relative bg-white overflow-hidden">
       {/* Decorative noise gradients */}
-      <div className="absolute top-0 left-0 w-[600px] h-[600px] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+      <div className="absolute top-0 left-0 w-[600px] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
         <div className="absolute inset-0 bg-[#0063E0]/20 [mask-image:radial-gradient(farthest-side_at_center,white,transparent)] mix-blend-multiply">
           <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 600 600">
             <defs>
@@ -113,8 +114,8 @@ const Hero = () => {
             transition={{ duration: 0.7, ease: "easeOut" }}
             className="flex flex-col space-y-2 mr-10 text-center lg:text-left items-center lg:items-start"
           >
-            <h1 className="text-4xl text-gray-800 md:text-5xl font-semibold leading-tight tracking-tight">
-              Intelligence for your next sublease.
+            <h1 className="text-4xl text-gray-700 md:text-5xl font-semibold leading-tight tracking-tight">
+              Every possible home, vetted for you.
             </h1>
 
             <div className="text-base md:text-lg text-gray-600">
@@ -133,13 +134,13 @@ const Hero = () => {
               </AnimatePresence>
             </div>
 
-            <p className="max-w-xl text-sm">
-              Don&apos;t just search. Gain an unbeatable advantage with Casava
-              and ensure your next move is the right one.
+            <p className="max-w-md text-sm text-gray-600">
+              Due diligence is overrated. Gain an unbeatable advantage with Casava
+              in only one tab.
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+            {/* <div className="flex flex-col gap-3 pt-2 sm:flex-row">
               <Link
                 href="/signup"
                 className="inline-flex items-center justify-center rounded-xl bg-[#0063E0] px-6 py-3 text-base font-medium text-white transition-colors hover:bg-[#0086FB]"
@@ -157,6 +158,11 @@ const Hero = () => {
                 <PlayIcon className="mr-3 h-5 w-5" />
                 <span>See a demo</span>
               </button>
+            </div> */}
+
+            {/* Waitlist Component */}
+            <div className="w-full max-w-md pt-2">
+              <WaitlistComponent />
             </div>
 
             {/* Logo Grid */}
