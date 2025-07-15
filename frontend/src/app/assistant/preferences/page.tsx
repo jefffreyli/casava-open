@@ -1,196 +1,72 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   SparklesIcon,
-  ChevronUpIcon,
-  ChevronDownIcon,
-  MinusIcon,
-  PlusIcon,
+  ChatBubbleLeftIcon,
   MapPinIcon,
-  MagnifyingGlassIcon,
-  AdjustmentsHorizontalIcon,
-  BuildingOfficeIcon,
-  CurrencyDollarIcon,
-  HomeIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LoadingTips } from "@/components/explore/LoadingTips";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/NeonAuthContext";
 import { CitiesAPI, City } from "@/lib/cities-api-client";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { AssistantAPI } from "@/lib/assistant-api-client";
-import { ListingCard } from "@/components/explore/listings/ListingCard";
-import { Listing, ListingIntent, ListingSource, ContactMethod } from "@/types";
 
-const IS_DEV = process.env.NODE_ENV === "development";
-const PROD_API_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL_PROD || "http://localhost:3001/api";
-
-type FormData = {
-  budget: string;
-  bedrooms: number | "studio";
-  bathrooms: number;
-  lifestyle: string;
-  priorities: string[];
-  city?: string;
+type Whisper = {
+  id: string;
+  username: string;
+  content: string;
+  timestamp: Date;
 };
 
-const validateBudget = (value: string): boolean => {
-  const num = parseFloat(value);
-  return !isNaN(num) && num > 0 && num <= 50000;
-};
-
-const validateRoomCount = (
-  value: number | "studio",
-  field: "bedrooms" | "bathrooms"
-): boolean => {
-  if (field === "bedrooms" && value === "studio") return true;
-  if (typeof value !== "number") return false;
-  return (
-    Number.isInteger(value) &&
-    value >= (field === "bedrooms" ? 0 : 1) &&
-    value <= 10
-  );
-};
-
-const PRIORITY_CARDS = [
-  { id: "price", label: "Price", description: "Best value for money" },
-  { id: "location", label: "Location", description: "Prime neighborhood" },
-  { id: "amenities", label: "Amenities", description: "Features & facilities" },
-  { id: "vibe", label: "Vibe", description: "Atmosphere & community" },
-];
-
-// Static preview listings
-const PREVIEW_LISTINGS: Listing[] = [
+const MOCK_WHISPERS: Whisper[] = [
   {
-    id: "preview-1",
-    feedId: "preview",
-    title: "Modern Studio in Capitol Hill",
-    description: "Bright and airy studio with updated appliances",
-    price: "$1,500/month",
-    images: ["https://picsum.photos/seed/1/400/300"],
-    address: {
-      street: "123 Broadway E",
-      city: "Seattle",
-      state: "WA",
-      postalCode: 98102,
-      country: "USA"
-    },
-    rooms: 0,
-    bathrooms: 1,
-    availableFrom: new Date().toISOString(),
-    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-    postTime: new Date().toISOString(),
-    intent: ListingIntent.OFFERING,
-    source: ListingSource.FACEBOOK,
-    amenities: ["Dishwasher", "In-unit Laundry", "Hardwood Floors"],
-    contactMethod: ContactMethod.EMAIL,
-    postUrl: "https://example.com/listing/1",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    id: '1',
+    username: 'sarah_2024',
+    content: "Looking for someone to stay at my cozy 1BR in Capitol Hill for cheap! Very negotiable price, just need someone reliable 😊",
+    timestamp: new Date('2024-01-15T10:30:00'),
   },
   {
-    id: "preview-2",
-    feedId: "preview",
-    title: "Spacious 2BR in Ballard",
-    description: "Pet-friendly apartment with private balcony",
-    price: "$2,400/month",
-    images: ["https://picsum.photos/seed/2/400/300"],
-    address: {
-      street: "456 NW Market St",
-      city: "Seattle",
-      state: "WA",
-      postalCode: 98107,
-      country: "USA"
-    },
-    rooms: 2,
-    bathrooms: 1,
-    availableFrom: new Date().toISOString(),
-    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-    postTime: new Date().toISOString(),
-    intent: ListingIntent.OFFERING,
-    source: ListingSource.FACEBOOK,
-    amenities: ["Parking", "Dishwasher", "Pet Friendly"],
-    contactMethod: ContactMethod.EMAIL,
-    postUrl: "https://example.com/listing/2",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    id: '2',
+    username: 'mike_traveler',
+    content: "Need a place in Seattle for 2-3 months while I'm doing a coding bootcamp. Clean, quiet, no parties. Can pay upfront!",
+    timestamp: new Date('2024-01-15T09:15:00'),
   },
   {
-    id: "preview-3",
-    feedId: "preview",
-    title: "Cozy 1BR in Queen Anne",
-    description: "Recently renovated with city views",
-    price: "$1,800/month",
-    images: ["https://picsum.photos/seed/3/400/300"],
-    address: {
-      street: "789 Queen Anne Ave N",
-      city: "Seattle",
-      state: "WA",
-      postalCode: 98109,
-      country: "USA"
-    },
-    rooms: 1,
-    bathrooms: 1,
-    availableFrom: new Date().toISOString(),
-    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-    postTime: new Date().toISOString(),
-    intent: ListingIntent.OFFERING,
-    source: ListingSource.FACEBOOK,
-    amenities: ["Dishwasher", "Central AC", "City Views"],
-    contactMethod: ContactMethod.EMAIL,
-    postUrl: "https://example.com/listing/3",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    id: '3',
+    username: 'jenny_nurse',
+    content: "Nurse working night shifts, looking for a quiet apartment or room. Prefer somewhere with good blackout curtains 🌙",
+    timestamp: new Date('2024-01-15T08:45:00'),
   },
   {
-    id: "preview-4",
-    feedId: "preview",
-    title: "Modern 2BR in South Lake Union",
-    description: "Luxury apartment with rooftop access",
-    price: "$2,800/month",
-    images: ["https://picsum.photos/seed/4/400/300"],
-    address: {
-      street: "101 Dexter Ave N",
-      city: "Seattle",
-      state: "WA",
-      postalCode: 98109,
-      country: "USA"
-    },
-    rooms: 2,
-    bathrooms: 2,
-    availableFrom: new Date().toISOString(),
-    availableTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-    postTime: new Date().toISOString(),
-    intent: ListingIntent.OFFERING,
-    source: ListingSource.FACEBOOK,
-    amenities: ["Gym", "Rooftop", "In-unit Laundry"],
-    contactMethod: ContactMethod.EMAIL,
-    postUrl: "https://example.com/listing/4",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }
+    id: '4',
+    username: 'alex_student',
+    content: "Graduate student at UW, need affordable housing near campus or on bus line. Budget is tight but I'm super clean and responsible!",
+    timestamp: new Date('2024-01-15T07:20:00'),
+  },
 ];
 
 export default function AssistantPreferences() {
   const router = useRouter();
   const { user, status } = useAuth();
   const { replaceAllPinnedListings } = usePinnedListings();
+  
+  const [preferences, setPreferences] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [whispers, setWhispers] = useState<Whisper[]>(MOCK_WHISPERS);
+  const [newWhisper, setNewWhisper] = useState('');
   const [userCities, setUserCities] = useState<City[]>([]);
-  const [isLoadingCities, setIsLoadingCities] = useState(true);
-  const [formData, setFormData] = useState<FormData>({
-    budget: "",
-    bedrooms: 1,
-    bathrooms: 1,
-    lifestyle: "",
-    priorities: [...PRIORITY_CARDS.map((card) => card.id)],
-  });
+  
+  const whispersEndRef = useRef<HTMLDivElement>(null);
 
-  // Fetch user cities on component mount
+  // Auto-scroll to bottom of whispers
+  useEffect(() => {
+    whispersEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [whispers]);
+
+  // Auth and cities check
   useEffect(() => {
     if (status === "loading") return;
     if (status === "unauthenticated" || !user) {
@@ -204,37 +80,46 @@ export default function AssistantPreferences() {
         setUserCities(cities);
       } catch (error) {
         console.error("Failed to fetch user cities:", error);
-      } finally {
-        setIsLoadingCities(false);
       }
     };
 
     fetchUserCities();
   }, [status, router, user]);
 
-  const handleSubmit = async () => {
+  const handleSendWhisper = () => {
+    if (!newWhisper.trim()) return;
+
+    const whisper: Whisper = {
+      id: Date.now().toString(),
+      username: 'anonymous',
+      content: newWhisper.trim(),
+      timestamp: new Date(),
+    };
+
+    setWhispers(prev => [whisper, ...prev]);
+    setNewWhisper('');
+  };
+
+  const handleFindMatches = async () => {
     try {
       setIsLoading(true);
       
-      const preferences = {
-        budget: {
-          min: 0,
-          max: Math.min(parseFloat(formData.budget) || 0, 50000),
-        },
-        bedrooms: formData.bedrooms === "studio" ? 0 : formData.bedrooms,
-        bathrooms: formData.bathrooms,
-        lifestyle: formData.lifestyle.split(",").map(s => s.trim()).filter(Boolean),
-        priorities: formData.priorities,
+      const preferencesData = {
+        budget: { min: 0, max: 50000 },
+        bedrooms: 1,
+        bathrooms: 1,
+        lifestyle: [preferences],
+        priorities: ['price', 'location', 'amenities', 'vibe'],
         city: userCities[0]?.displayName || "Seattle, WA, USA",
         moveInDate: new Date().toISOString().split("T")[0],
         duration: "flexible",
       };
 
-      localStorage.setItem("assistantPreferences", JSON.stringify(preferences));
+      localStorage.setItem("assistantPreferences", JSON.stringify(preferencesData));
 
       if (user) {
         try {
-          const results = await AssistantAPI.getPersonalizedResults(preferences);
+          const results = await AssistantAPI.getPersonalizedResults(preferencesData);
           if (results.topListings && results.topListings.length > 0) {
             const top3Ids = results.topListings.slice(0, 3).map((listing) => listing.id);
             await replaceAllPinnedListings(top3Ids);
@@ -246,186 +131,123 @@ export default function AssistantPreferences() {
 
       router.push("/assistant/results");
     } catch (error) {
-      console.error("Error in handleSubmit:", error);
+      console.error("Error in handleFindMatches:", error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <h2 className="text-xl text-gray-900">Analyzing Listings...</h2>
-          <LoadingTips />
-          <p className="text-gray-600">
-            Comparing thousands of listings to your unique preferences...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const handleWhisperKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendWhisper();
+    }
+  };
+
+  const charCount = preferences.length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div>
-        {/* Search-like Header */}
-        <div className="bg-white border-b">
-          <div className="px-4 py-6">
-            <div className="flex flex-col items-center text-center mb-8">
-              <h1 className="text-3xl font-semibold text-gray-900 mb-2">
-                Search and decide with intelligence
-              </h1>
-              <p className="text-gray-600 max-w-2xl">
-                Tell us what you're looking for and our AI will find the best matches for you
-              </p>
+    <div className="min-h-screen bg-gray-100 p-6 lg:p-10 pb-24">
+      <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Side - Requirements */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 flex flex-col gap-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xl font-semibold text-gray-900">Your Requirements</h2>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                <div className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">
+                  Diana AI
+                </div>
+                {userCities.length > 0 && (
+                  <div className="flex items-center gap-1 text-sm text-gray-600">
+                    <MapPinIcon className="h-4 w-4" />
+                    <span>{userCities[0].displayName}</span>
+                  </div>
+                )}
+              </div>
             </div>
-
-            <div className="flex gap-4 max-w-4xl mx-auto">
-              {/* Location Display */}
-              {userCities.length > 0 ? (
-                <div className="flex-1 flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
-                  <MapPinIcon className="h-5 w-5 text-gray-500" />
-                  <span className="text-gray-700">
-                    {userCities.length === 1
-                      ? userCities[0].displayName
-                      : `${userCities.length} Cities Selected`}
-                  </span>
-                </div>
-              ) : (
-                <Button
-                  onClick={() => router.push('/explore')}
-                  variant="outline"
-                  className="flex-1 flex items-center gap-2"
-                >
-                  <MapPinIcon className="h-5 w-5" />
-                  Set Location
-                </Button>
-              )}
-
-              {/* Budget Input */}
-              <div className="flex-1">
-                <Input
-                  type="number"
-                  placeholder="Monthly Budget"
-                  value={formData.budget}
-                  onChange={(e) => setFormData(prev => ({ ...prev, budget: e.target.value }))}
-                  className="w-full"
+            
+            <div className="space-y-4">
+              <div>
+                <textarea
+                  value={preferences}
+                  onChange={(e) => setPreferences(e.target.value)}
+                  placeholder="e.g., 1BR under $2000, pet-friendly, near transit, quiet for night shifts..."
+                  className="w-full h-24 lg:h-28 resize-none border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm placeholder:text-gray-400"
                 />
+                <div className="text-xs text-gray-400 text-right mt-1">{charCount}/500</div>
               </div>
 
-              {/* Room Configuration */}
-              <div className="flex-1 flex items-center gap-4">
-                {/* Bedrooms */}
-                <div className="flex-1 flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      bedrooms: prev.bedrooms === "studio" ? 0 : Math.max(0, (prev.bedrooms as number) - 1)
-                    }))}
-                  >
-                    <MinusIcon className="h-4 w-4" />
-                  </Button>
-                  <span className="min-w-[60px] text-center text-gray-700">
-                    {formData.bedrooms === "studio" ? "Studio" : `${formData.bedrooms} bed`}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      bedrooms: prev.bedrooms === "studio" ? 1 : Math.min(10, (prev.bedrooms as number) + 1)
-                    }))}
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                  </Button>
-                </div>
-
-                {/* Bathrooms */}
-                <div className="flex-1 flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      bathrooms: Math.max(1, prev.bathrooms - 1)
-                    }))}
-                  >
-                    <MinusIcon className="h-4 w-4" />
-                  </Button>
-                  <span className="min-w-[60px] text-center text-gray-700">
-                    {formData.bathrooms} bath
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      bathrooms: Math.min(10, prev.bathrooms + 1)
-                    }))}
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Search Button */}
               <Button
-                onClick={handleSubmit}
-                className="flex items-center gap-2 px-6"
-                disabled={isLoading || userCities.length === 0}
+                onClick={handleFindMatches}
+                disabled={isLoading || !preferences.trim()}
+                className="w-full flex items-center justify-center gap-2 h-12"
               >
-                <SparklesIcon className="h-5 w-5" />
-                Find Matches
+                {isLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    Searching...
+                  </>
+                ) : (
+                  <>
+                    <SparklesIcon className="h-4 w-4" />
+                    Find Matches
+                  </>
+                )}
               </Button>
             </div>
+          </div>
 
-            {/* NLP Input */}
-            <div className="mt-6 max-w-4xl mx-auto">
-              <textarea
-                value={formData.lifestyle}
-                onChange={(e) => setFormData(prev => ({ ...prev, lifestyle: e.target.value }))}
-                placeholder="Tell us about your ideal living situation (e.g., I'm a nurse working night shifts, so I need a quiet building...)"
-                className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
-                maxLength={500}
-              />
-              <div className="flex justify-between mt-1">
-                <p className="text-[11px] text-gray-500">
-                  Tell us about your work, lifestyle, and what matters to you
-                </p>
-                <p className="text-[11px] text-gray-500">
-                  {formData.lifestyle.length}/500
-                </p>
+          {/* Right Side - Whispers */}
+          <div className="bg-white rounded-2xl border border-gray-200 flex flex-col max-h-[32rem] overflow-hidden">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-100">
+              <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
+                <ChatBubbleLeftIcon className="h-4 w-4 text-gray-600" />
+                Community Whispers
+              </h2>
+              <p className="text-gray-500 text-sm">Housing tips & requests</p>
+            </div>
+
+            {/* Whispers Feed */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 max-h-60">
+              {whispers.map((whisper) => (
+                <div
+                  key={whisper.id}
+                  className="bg-gray-50 rounded-xl border border-gray-100 p-4"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-gray-400">
+                      {whisper.timestamp.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{whisper.content}</p>
+                </div>
+              ))}
+              <div ref={whispersEndRef} />
+            </div>
+
+            {/* Post Whisper */}
+            <div className="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+              <div className="flex gap-2">
+                <textarea
+                  value={newWhisper}
+                  onChange={(e) => setNewWhisper(e.target.value)}
+                  onKeyPress={handleWhisperKeyPress}
+                  placeholder="Share a housing tip..."
+                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 h-12"
+                  rows={1}
+                />
+                <Button
+                  onClick={handleSendWhisper}
+                  disabled={!newWhisper.trim()}
+                  size="sm"
+                  className="h-12 text-sm px-5"
+                >
+                  Post
+                </Button>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Preview Listings */}
-        <div className="mt-8 max-w-7xl mx-auto px-4 pb-12">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Preview Matches
-            </h2>
-            <Button variant="ghost" onClick={() => router.push('/assistant/results')} className="text-primary">
-              View All
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {PREVIEW_LISTINGS.map((listing) => (
-              <ListingCard
-                key={listing.id}
-                listing={listing}
-                mode="pin"
-              />
-            ))}
           </div>
         </div>
       </div>

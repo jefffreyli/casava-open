@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Casava",
   description: "Find your next sublet in days, not weeks.",
   icons: {
-    icon: [{ url: "/casavalogo.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/28favicon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/apple-touch-icon.png" }],
   },
 };

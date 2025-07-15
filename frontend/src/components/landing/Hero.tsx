@@ -105,7 +105,7 @@ const Hero = () => {
         </div>
       </div>
 
-      <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 lg:px-8">
+      <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 lg:px-8 pt-16">
         <div className="relative z-10 mx-auto grid w-full max-w-[77rem] grid-cols-1 items-center gap-x-8 gap-y-4 lg:grid-cols-2">
           {/* Left side - Content */}
           <motion.div
@@ -135,8 +135,7 @@ const Hero = () => {
             </div>
 
             <p className="max-w-md text-sm text-gray-600">
-              Due diligence is overrated. Gain an unbeatable advantage with Casava
-              in only one tab.
+            Skip the deep dive. Casava finds the winner, instantly. All in one tab.
             </p>
 
             {/* CTA Buttons */}
@@ -184,8 +183,8 @@ const Hero = () => {
                 ))}
               </div>
 
-              {/* Scroll Down Caret */}
-              <div className="flex justify-center mt-6">
+
+              {/* <div className="flex justify-center mt-6">
                 <button
                   onClick={scrollToBottom}
                   aria-label="Scroll to demo video"
@@ -202,7 +201,7 @@ const Hero = () => {
                     <ChevronDownIcon className="h-5 w-5" />
                   </motion.div>
                 </button>
-              </div>
+              </div> */}
             </div>
           </motion.div>
 
