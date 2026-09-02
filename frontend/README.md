@@ -34,3 +34,20 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Trust signals
+
+The listing modal loads the authorized trust assessment on demand and explicitly
+distinguishes evaluated, partial, unavailable, and stale results. The panel uses a
+native keyboard-accessible disclosure and always labels the result as decision support,
+not verification. A failed or timed-out request is shown as unavailable, never safe.
+
+Run the UI state test with the backend's existing `tsx` development tool after installing
+both packages:
+
+```bash
+cd frontend
+../backend/node_modules/.bin/tsx --test src/components/explore/listings/TrustSignals.test.tsx
+npx tsc --noEmit
+npm run build
+```

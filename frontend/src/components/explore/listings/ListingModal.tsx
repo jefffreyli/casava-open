@@ -14,6 +14,8 @@ import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { usePinnedListings } from "@/hooks/usePinnedListings";
 import { toast } from "sonner";
 import { Pin } from "lucide-react";
+import { useTrustAssessment } from "@/hooks/useTrustAssessment";
+import { TrustSignals } from "./TrustSignals";
 
 interface ListingModalProps {
   listing: Listing;
@@ -34,6 +36,10 @@ export function ListingModal({
   onSavedToggle = () => {},
 }: ListingModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const { assessment, isLoading, isUnavailable } = useTrustAssessment(
+    listing.id,
+    isOpen
+  );
 
   // Pin functionality
   const { pinListing, unpinListing, checkPinnedStatus } = usePinnedListings();
@@ -412,6 +418,12 @@ export function ListingModal({
             </div>
 
             <div className="overflow-y-auto flex-grow space-y-6 text-sm no-scrollbar pr-1">
+              <TrustSignals
+                assessment={assessment}
+                isLoading={isLoading}
+                isUnavailable={isUnavailable}
+              />
+
               {listing.description && (
                 <div className="border border-gray-200 rounded-lg p-4">
                   <h3 className="text-base font-semibold text-gray-900 mb-3">

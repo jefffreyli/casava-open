@@ -14,17 +14,38 @@ import logger from "../../utils/logger.js";
 import { sanitizeString, sanitizeStringArray } from "./dataCleaning.js";
 import pLimit from "p-limit";
 import crypto from "crypto";
+import { trustAssessmentService } from "../trust-assessment.service.js";
 
 // --- CONFIGURATION FOR UPGRADED (PAID) GEMINI PLAN ---
 const UPGRADED_CONCURRENT_REQUESTS = 20;
 const UPGRADED_BATCH_SIZE = 10;
 const UPGRADED_DELAY_MS = 200;
+const TRUST_ASSESSMENT_BATCH_TIMEOUT_MS = 5_000;
+const TRUST_ASSESSMENT_MAX_OUTSTANDING = 100;
+const trustAssessmentLimit = pLimit(3);
 
 // --- STATE MANAGEMENT ---
 const listingQueue: StandardizedListingInput[] = [];
 let isProcessing = false;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function settleWithTimeout<T>(
+  operation: Promise<T>,
+  timeoutMs: number
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const processQueue = async () => {
   if (isProcessing) return;
@@ -273,6 +294,48 @@ async function saveListingsToDatabase(
     logger.info(
       `[QueueProcessor] Successfully saved ${createdListings.length} listings for feed ${feedId}`
     );
+
+    // Assessment failures are deliberately non-blocking: ingestion and existing
+    // listing retrieval must continue when the optional trust table/provider is
+    // unavailable. The batch and concurrency are both bounded.
+    const assessmentCapacity = Math.max(
+      0,
+      TRUST_ASSESSMENT_MAX_OUTSTANDING -
+        trustAssessmentLimit.activeCount -
+        trustAssessmentLimit.pendingCount
+    );
+    const assessmentListings = createdListings.slice(0, assessmentCapacity);
+    const deferredAssessmentCount = createdListings.length - assessmentListings.length;
+    if (deferredAssessmentCount > 0) {
+      logger.warn("[QueueProcessor] Trust assessment queue is at capacity", {
+        deferredCount: deferredAssessmentCount,
+        maxOutstanding: TRUST_ASSESSMENT_MAX_OUTSTANDING,
+      });
+    }
+    const assessmentResults = await settleWithTimeout(
+      Promise.allSettled(
+        assessmentListings.map((listing) =>
+          trustAssessmentLimit(() =>
+            trustAssessmentService.evaluateAndPersist(listing)
+          )
+        )
+      ),
+      TRUST_ASSESSMENT_BATCH_TIMEOUT_MS
+    );
+    if (!assessmentResults) {
+      logger.warn("[QueueProcessor] Trust assessment batch timed out", {
+        timeoutMs: TRUST_ASSESSMENT_BATCH_TIMEOUT_MS,
+        scheduledCount: assessmentListings.length,
+      });
+    }
+    const failedAssessmentCount =
+      assessmentResults?.filter((result) => result.status === "rejected").length ?? 0;
+    if (failedAssessmentCount > 0) {
+      logger.warn("[QueueProcessor] Some trust assessments were unavailable", {
+        failedCount: failedAssessmentCount,
+        scheduledCount: assessmentListings.length,
+      });
+    }
 
     // Generate embeddings ONLY for listings that were successfully saved to database
     if (createdListings.length > 0) {

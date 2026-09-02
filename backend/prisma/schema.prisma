@@ -154,8 +154,10 @@ model Listing {
   feed                    Feed            @relation(fields: [feedId], references: [id], onDelete: Cascade)
   user                    User?           @relation(fields: [userId], references: [id])
   pinnedByUsers           PinnedListing[]
+  trustAssessments        TrustAssessment[]
   users_UserSavedListings User[]          @relation("UserSavedListings")
 
+  @@index([addressCity, createdAt])
   @@index([addressCity])
   @@index([availableFrom])
   @@index([availableTo])
@@ -171,6 +173,26 @@ model Listing {
   @@index([userId])
   @@index([vectorId])
   @@map("listings")
+}
+
+model TrustAssessment {
+  id                String   @id
+  listingId         String
+  inputDigest       String
+  evaluationVersion String
+  schemaVersion     String
+  status            String
+  riskBand          String
+  payload           Json
+  evaluatedAt       DateTime
+  sourceUpdatedAt   DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  listing           Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, evaluationVersion])
+  @@index([listingId, evaluatedAt])
+  @@map("trust_assessments")
 }
 
 model Embeddings {

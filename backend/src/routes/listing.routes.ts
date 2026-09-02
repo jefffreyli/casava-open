@@ -19,6 +19,9 @@ const router = Router();
 // Get all listings (with optional filtering)
 router.get("/", listingController.queryAllListings);
 
+// Get an authorized, versioned trust assessment for a listing
+router.get("/:id/trust-assessment", listingController.queryTrustAssessment);
+
 // Get listing by ID
 router.get("/:id", listingController.queryListingById);
 
