@@ -9,6 +9,48 @@ import { StandardizedListing } from "../types/listing.types.js";
 import logger from "../utils/logger.js";
 import crypto from "crypto";
 import { processListingService } from "../services/processing/processing.service.js";
+import { trustAssessmentService } from "../services/trust-assessment.service.js";
+
+interface TrustAssessmentHandlerDependencies {
+  findListing: (listingId: string, userId: string) => Promise<unknown | null>;
+  getAssessment: (listing: unknown) => Promise<unknown>;
+}
+
+export function createTrustAssessmentHandler(
+  dependencies: TrustAssessmentHandlerDependencies = {
+    findListing: (listingId, userId) => listingService.findById(listingId, userId),
+    getAssessment: (listing) => trustAssessmentService.getForListing(listing),
+  }
+): RequestHandler {
+  return (async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.id;
+      const { id: listingId } = req.params;
+      if (!userId) {
+        return next(new ForbiddenError("Unauthorized: User not authenticated."));
+      }
+
+      const listing = await dependencies.findListing(listingId, userId);
+      if (!listing) {
+        return next(
+          new NotFoundError(
+            `Listing with ID ${listingId} not found or not accessible by user.`
+          )
+        );
+      }
+
+      const assessment = await dependencies.getAssessment(listing);
+      res.set("Cache-Control", "private, max-age=60");
+      res.json(assessment);
+    } catch (error) {
+      logger.error("[ListingController] Trust assessment request failed", {
+        listingId: req.params.id,
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      });
+      next(error);
+    }
+  }) as RequestHandler;
+}
 
 export const listingController = {
   /**
@@ -115,6 +157,12 @@ export const listingController = {
       next(error);
     }
   }) as RequestHandler,
+
+  /**
+   * Return a versioned trust assessment after applying the same listing-level
+   * authorization as the listing endpoint.
+   */
+  queryTrustAssessment: createTrustAssessmentHandler(),
 
   /**
    * Get listings for a specific user ID (typically for "my listings" views).
